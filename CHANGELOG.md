@@ -13,10 +13,14 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 * **Card "Remédios no posto"** logo abaixo do título, só em cidade com estoque da farmácia SUS.
 
 ### 🔄 Alterações (Changed)
+* **Dinheiro em caixa conferido com o RGF:** o saldo da Prefeitura no Siconfi é comparado ao Relatório de Gestão Fiscal. Até 5% de diferença vale o Siconfi; acima disso vale o valor do RGF, com a nota de fonte e período, e sem a divisão por fonte. Sem RGF, o valor vem marcado como "ainda não conferido". Só a Prefeitura e o RPPS municipal entram no caixa; códigos de outros órgãos ficam de fora, com aviso de qualidade para a equipe. Card, resumo da cidade e página "Saldo de cada entidade" usam o mesmo total.
 * **Cards da home:** Saúde mostra só o mínimo de 15%; Educação traz o Ideb e, no mesmo card, o mínimo de 25%; Gasto com pessoal tem um valor e uma barra com o limite prudencial e o máximo legal; Obras e Caixa usam barra segmentada com legenda; Caixa ganhou os rótulos "Livre para usar" e "Reservado por lei para áreas definidas".
 * **Cidade sem portal da Prefeitura:** o aviso azul do topo virou uma linha sob o título, com "Saiba mais" para "Metodologia e fontes".
 * **Barras de limite (12 px):** o `ThresholdMeter` passou de 14 para 12 px em todas as telas que o usam (pessoal, receitas, educação, saúde, orçamento e home).
 * **"Compartilhar":** saiu dos cards da home; segue no menu lateral e na barra do topo, que compartilham a página atual.
+
+### 🐛 Correções & Refinamentos (Fixed & Polish)
+* **Caixa com saldo negativo por fonte:** a barra não desenha segmento negativo nem calcula percentual sobre valor negativo (acabou o "Livre 100%, Reservado 0%" com saldo negativo), e a variação anual não mostra mais percentuais absurdos sobre base quase zero.
 
 ## [2.3.0] - 2026-12-05
 

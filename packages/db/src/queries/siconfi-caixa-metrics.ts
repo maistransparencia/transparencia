@@ -49,6 +49,9 @@ export type StatusReconciliacaoCaixa = "confere" | "diverge" | "sem_referencia";
 export type FonteTotalCaixa = "siconfi" | "rgf";
 
 /** Fração do caixa total acima da qual o balde "sem fonte" torna a divisão por fonte sem sentido (0,5 = metade). */
+/** Diferença percentual (MSC contra RGF) acima da qual a MSC "diverge"; espelha a var limiar_reconciliacao_caixa do dbt (0,05). */
+export const LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL = 5;
+
 export const LIMITE_SEM_FONTE_NO_DETALHAMENTO = 0.5;
 /** Fração do caixa total a partir da qual um grupo vinculado negativo invalida o detalhamento. */
 export const LIMITE_NEGATIVO_VINCULADO_RELEVANTE = 0.05;

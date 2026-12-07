@@ -1,4 +1,7 @@
-import { getPortalSlugs } from "@transparencia/db";
+import {
+  getPortalSlugs,
+  LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL,
+} from "@transparencia/db";
 import { SectionHeader } from "@transparencia/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -148,6 +151,48 @@ export default async function MetodologiaPage({
             <strong>Emendas federais, arrecadação, despesa e caixa.</strong> São
             números para acompanhar. Não existe limite legal que permita dizer
             se estão bem ou mal, então ficam sempre neutros.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-4" id="caixa-conferido">
+        <SectionHeader
+          title="Como conferimos o dinheiro em caixa?"
+          description="O mesmo número chega ao Tesouro Nacional por dois caminhos."
+        />
+        <p>
+          A Prefeitura informa o saldo em caixa ao Tesouro Nacional na Matriz de
+          Saldos Contábeis (Siconfi) e, a cada quadrimestre (ou semestre, nas
+          cidades menores), no Relatório de Gestão Fiscal (RGF). Comparamos os
+          dois valores no fim de cada período.
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>Confere.</strong> Se a diferença é de até{" "}
+            {LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL}% do valor do RGF, mostramos
+            o saldo do Siconfi, mês a mês.
+          </li>
+          <li>
+            <strong>Diverge.</strong> Se a diferença é maior, mostramos o valor
+            declarado no RGF, do último período disponível, e não mostramos a
+            divisão por fonte de recurso. O RGF vale como valor oficial por ser
+            o demonstrativo da Lei de Responsabilidade Fiscal; ele também é
+            declarado pela própria Prefeitura.
+          </li>
+          <li>
+            <strong>Sem RGF para comparar.</strong> Mostramos o saldo do
+            Siconfi, com a nota de que ainda não foi conferido.
+          </li>
+          <li>
+            <strong>Divisão entre livre e reservado.</strong> Só aparece quando
+            o saldo confere, quando a maior parte do dinheiro está ligada a uma
+            fonte de recurso e quando nenhuma fonte tem saldo negativo
+            relevante. Fora disso, a divisão não pôde ser confirmada.
+          </li>
+          <li>
+            <strong>Variação sobre o ano anterior e histórico.</strong> Só
+            aparecem para períodos que conferem, e a variação só é calculada
+            quando o valor do ano anterior não é próximo de zero.
           </li>
         </ul>
       </section>

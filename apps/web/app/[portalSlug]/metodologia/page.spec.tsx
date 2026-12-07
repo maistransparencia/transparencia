@@ -5,6 +5,7 @@ const { loadMock } = vi.hoisted(() => ({ loadMock: vi.fn() }));
 
 vi.mock("@transparencia/db", () => ({
   getPortalSlugs: vi.fn().mockResolvedValue(["portal_x"]),
+  LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL: 5,
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -78,6 +79,14 @@ describe("MetodologiaPage", () => {
       screen.getByText("Nenhuma lacuna conhecida no momento."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("metodologia-divergencias")).toBeNull();
+  });
+
+  it("explica a conferência do caixa com o RGF e o limiar", async () => {
+    await renderizar([], []);
+    expect(
+      screen.getByText("Como conferimos o dinheiro em caixa?"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/até 5% do valor do RGF/)).toBeInTheDocument();
   });
 
   it("explica cada regra de selo do resumo e o texto de cidades sem portal", async () => {
