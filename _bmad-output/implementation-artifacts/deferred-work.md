@@ -661,3 +661,33 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-populacao-abaixo-de-cada-cidade.md`
   summary: A soma de habitantes da região (`populacaoResidenteTotal`) é parcial quando só parte das cidades tem população, mas aparece ao lado do total de cidades sem aviso.
   evidence: `sumPopulation` em `packages/db/src/portais-agrupamento.ts` soma só quem tem dado. Hoje as 92 cidades têm 2025, então não ocorre; passa a ocorrer ao cadastrar cidade sem população na fonte. Decidir com o Julio: ocultar a soma quando incompleta ou marcar como parcial.
+
+## Deferred from: home-improvement (2026-12-07)
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Conferir no Siconfi se o RGF Anexo 02 do Executivo inclui o RPPS; hoje a reconciliação do caixa compara só o órgão `10131`.
+  evidence: revisão da Story 27.6; só o `contador-publico` humano confirma. Em 2026 o `10131` bate com o RGF em ~1%, o que sugere que não inclui.
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Coletar ou conferir o RGF 2025 sem a linha "Disponibilidade de Caixa Bruta" (porciuncula-rj, natividade-rj, bom-jesus-do-itabapoana-rj, cardoso-moreira-rj); esses anos ficam `sem_referencia`.
+  evidence: fase 7b da Story 27.6; o RGF desses entes só traz "Disponibilidade de Caixa". A bruta não pode ser derivada (a identidade fecha em 7 de 387 casos).
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Miguel Pereira parece ter lançado o RPPS no órgão `10102` ("RPPS Federal" na tabela da STN), com ~R$ 105 mi em investimentos (conta 11411) fora do modelo; a Previdência da cidade pode estar subestimada.
+  evidence: análise de 2026-12-06; só Miguel Pereira usa o `10102`. Teste `assert_msc_caixa_em_orgao_nao_municipal` (`warn`) também lista `10101` (São Fidélis, 2026), `20232` (Rio de Janeiro) e `50511` (Paty do Alferes, 2023).
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Comparador do limite prudencial: a tela usa `>=` e a LRF (art. 22, p.ú., e art. 59, §1º) diz "exceder". Só difere em exatamente 95% do teto; risco aceito pelo dono até o jurista confirmar.
+  evidence: revisão da Story 27.6; `jurista-fiscal` não verificou o comparador.
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Remover `calcularSituacaoHome` e `SituacaoHomeDTO` do db (só servem ao `perfil-cidade.ts`, com regra diferente da home: Ideb em queda não gera atenção) ou migrar o perfil para `calcularVereditosCidade`; renomear `totalOficial` para `totalReferencia` (o RGF é referência, declaração da Prefeitura).
+  evidence: revisões da Story 27.6; adiado por decisão do Julio para manter o PR focado.
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Troca do Hórus pelo e-SUS AF (~15/12/2026): atualizar a entrada `bnafar` de `lib/constants/fontes-oficiais.ts` (nome "BNAFAR/Hórus", usada em `situacao-cidade.ts` e no card de remédios), `components/farmacia/farmacia-fonte-dados.tsx` e os textos de `farmacia/view-model.ts`.
+  evidence: fase 13 da Story 27.6; o card de remédios agora mostra a fonte como link.
+
+- source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
+  summary: Conferência manual antes do merge: contraste AA medido no tema escuro (selo neutro sobre a faixa `line2`), `ThresholdMeter` de 12 px nas telas de pessoal, receitas, educação, saúde e orçamento, leitor de tela no resumo, e a legenda do Caixa em uma cidade com rótulo longo.
+  evidence: as verificações visuais das fases usaram só tokens e servidor local; contraste e leitor de tela não foram medidos.
