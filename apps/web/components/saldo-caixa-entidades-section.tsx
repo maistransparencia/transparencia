@@ -255,7 +255,8 @@ export function SaldoCaixaEntidadesSection({
               </span>{" "}
               A maior parte tem destino definido por lei, como saúde, educação e
               assistência social, e pode já estar reservada para contratos em
-              andamento.
+              andamento. Saldo em contas bancárias não equivale a superávit
+              orçamentário livre.
             </div>
           </AlertBox>
         )}
@@ -305,7 +306,7 @@ export function SaldoCaixaEntidadesSection({
           label="Recursos livres"
           value={fmtCompact(totalLivres)}
           tone="default"
-          note={`Podem ser usados em qualquer despesa${
+          note={`Livres (ordinários): podem ser usados em qualquer despesa${
             totalCaixa > 0 && percentualLivresGeral !== null
               ? ` (${fmtPercent(percentualLivresGeral, 0)} do total)`
               : ""
