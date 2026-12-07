@@ -3,6 +3,8 @@ import {
   agruparVereditos,
   type CalcularVereditosCidadeParams,
   calcularVereditosCidade,
+  estadoDoMinimoLegal,
+  pessoalAcimaDoPrudencial,
   type TemaVeredito,
 } from "../veredito-cidade";
 
@@ -183,5 +185,22 @@ describe("agruparVereditos", () => {
       "obras",
       "ideb",
     ]);
+  });
+});
+
+describe("regras do mínimo e do prudencial no db", () => {
+  it("estadoDoMinimoLegal: abaixo só é abaixo com o ano encerrado", () => {
+    expect(estadoDoMinimoLegal("cumpriu", false)).toBe("normal");
+    expect(estadoDoMinimoLegal("abaixo", true)).toBe("abaixo");
+    expect(estadoDoMinimoLegal("abaixo", false)).toBe("parcial");
+    expect(estadoDoMinimoLegal("parcial", true)).toBe("parcial");
+    expect(estadoDoMinimoLegal("dados_incompletos", true)).toBe("incompleto");
+    expect(estadoDoMinimoLegal("desconhecido", true)).toBeNull();
+    expect(estadoDoMinimoLegal(null, true)).toBeNull();
+  });
+
+  it("pessoalAcimaDoPrudencial: alcançar o prudencial já conta", () => {
+    expect(pessoalAcimaDoPrudencial(51.3, 51.3)).toBe(true);
+    expect(pessoalAcimaDoPrudencial(51.29, 51.3)).toBe(false);
   });
 });

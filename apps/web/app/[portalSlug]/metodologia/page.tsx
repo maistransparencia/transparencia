@@ -103,12 +103,17 @@ export default async function MetodologiaPage({
             <strong>Gasto com pessoal.</strong> A{" "}
             <LeiLink label={LEGISLACAO.lrf.nome} url={LEGISLACAO.lrf.url} />{" "}
             limita quanto da receita da Prefeitura pode ir para salários e
-            encargos. "Abaixo do limite prudencial" quer dizer que o gasto está
-            longe do teto. "Acima do limite prudencial" é a faixa entre o limite
-            de alerta da lei e o teto, em que a Prefeitura já fica impedida de
-            criar novas despesas de pessoal. "No limite máximo ou acima" é
-            quando o teto foi alcançado ou ultrapassado. Usamos o percentual que
-            a própria Prefeitura informou ao Tesouro Nacional.
+            encargos, com três marcas sobre a receita corrente líquida: o limite
+            de alerta (90% do limite máximo, art. 59, § 1º, II), o limite
+            prudencial (95% do limite máximo, art. 22, parágrafo único) e o
+            limite máximo (art. 20, III, "b"). "Abaixo do limite prudencial"
+            quer dizer que o gasto ainda não chegou à faixa em que a Prefeitura
+            fica impedida de criar novas despesas de pessoal. A faixa de alerta,
+            entre 90% e 95% do limite máximo, não gera selo próprio: segue como
+            "em dia". "Acima do limite prudencial" é a faixa entre o prudencial
+            e o limite máximo, com essas restrições. "Acima do limite máximo" é
+            quando o teto foi ultrapassado. Usamos o percentual que a própria
+            Prefeitura informou ao Tesouro Nacional.
           </li>
           <li>
             <strong>Obras.</strong> "Merece atenção" aparece quando há pelo
@@ -122,7 +127,10 @@ export default async function MetodologiaPage({
               url={LEGISLACAO.lcp141.url}
             />{" "}
             manda aplicar em saúde pelo menos 15% da receita de impostos. Se o
-            aplicado é igual ou maior que o mínimo, o selo é "em dia".
+            aplicado é igual ou maior que o mínimo, o selo é "em dia". O
+            percentual é o declarado pelo próprio município ao SIOPS (saúde) e
+            ao SIOPE (educação); é um dado preliminar e pode mudar quando o
+            município retifica a declaração.
           </li>
           <li>
             <strong>Mínimo em educação.</strong> O artigo 212 da{" "}
@@ -142,7 +150,9 @@ export default async function MetodologiaPage({
           <li>
             <strong>Ideb.</strong> Comparamos a nota mais recente com a
             anterior. Se subiu, "em dia"; se ficou igual, neutro; se caiu,
-            "Merece atenção". É só a mudança na nota, sem avaliar o motivo.
+            "Merece atenção". É só a mudança na nota, sem avaliar o motivo. A
+            nota anterior que aparece ("era 5,4") é calculada: a nota atual
+            menos o crescimento em pontos publicado.
           </li>
           <li>
             <strong>Emendas federais, arrecadação, despesa e caixa.</strong> São
@@ -171,19 +181,24 @@ export default async function MetodologiaPage({
           <li>
             <strong>Diverge.</strong> Se a diferença é maior, mostramos o valor
             declarado no RGF, do último período disponível, e não mostramos a
-            divisão por fonte de recurso. O RGF vale como valor oficial por ser
-            o demonstrativo da Lei de Responsabilidade Fiscal; ele também é
-            declarado pela própria Prefeitura.
+            divisão entre dinheiro com e sem destino definido. Usamos o RGF como
+            referência por ser o demonstrativo previsto na Lei de
+            Responsabilidade Fiscal. Ele também é uma declaração da própria
+            Prefeitura, e não uma auditoria; por isso mostramos de onde vem o
+            valor.
           </li>
           <li>
             <strong>Sem RGF para comparar.</strong> Mostramos o saldo do
             Siconfi, com a nota de que ainda não foi conferido.
           </li>
           <li>
-            <strong>Divisão entre livre e reservado.</strong> Só aparece quando
-            o saldo confere, quando a maior parte do dinheiro está ligada a uma
-            fonte de recurso e quando nenhuma fonte tem saldo negativo
-            relevante. Fora disso, a divisão não pôde ser confirmada.
+            <strong>Com e sem destino definido.</strong> "Com destino definido
+            em lei" é o dinheiro que só pode ser usado em uma finalidade, como
+            saúde, educação ou assistência social, por lei ou por convênio. "Sem
+            destino definido em lei" é o restante. A divisão só aparece o saldo
+            confere, mais da metade do dinheiro tem origem identificada e nenhum
+            grupo com destino definido aparece com saldo negativo relevante.
+            Fora disso, a divisão não pôde ser confirmada.
           </li>
           <li>
             <strong>Variação sobre o ano anterior e histórico.</strong> A

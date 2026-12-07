@@ -203,4 +203,70 @@ describe("buildResumoCidade", () => {
       }),
     ).toEqual([]);
   });
+
+  it("selo nunca vazio, para todo status de pessoal, resultado de mínimo e variação do Ideb", () => {
+    const linhasDe = (entrada: ResumoCidadeEntrada) =>
+      buildResumoCidade(entrada).flatMap((grupo) => grupo.linhas);
+    const entradas: ResumoCidadeEntrada[] = [
+      ...(["normal", "alerta", "prudencial", "excedido"] as const).map(
+        (statusLrf) => ({
+          ...comPortal,
+          lrfPessoal: comPortal.lrfPessoal && {
+            ...comPortal.lrfPessoal,
+            statusLrf,
+          },
+        }),
+      ),
+      ...(["cumpriu", "abaixo", "parcial"] as const).flatMap((resultado) =>
+        [true, false].map((anoFechado) => ({
+          ...comPortal,
+          anoExercicio: anoFechado ? 2025 : 2026,
+          minimoSaude: { ...minimo(10, 15), resultado },
+          minimoEducacao: { ...minimo(10, 25), resultado },
+        })),
+      ),
+      ...([5.4, 5.7, 6, null] as const).map((anterior) => ({
+        ...comPortal,
+        ideb: {
+          atual: 5.7,
+          crescimentoPontos: anterior === null ? null : 5.7 - anterior,
+        },
+      })),
+      {
+        ...comPortal,
+        resumoObras: { totalObras: 3, emExecucao: 1, paralisadas: 2 },
+      },
+    ];
+    const vereditos = entradas.flatMap(linhasDe).map((linha) => linha.veredito);
+    expect(vereditos.length).toBeGreaterThan(0);
+    expect(vereditos.every((texto) => texto.trim().length > 0)).toBe(true);
+  });
+
+  it("pessoal excedido usa o texto de acima do limite máximo", () => {
+    const linhas = buildResumoCidade({
+      ...comPortal,
+      lrfPessoal: comPortal.lrfPessoal && {
+        ...comPortal.lrfPessoal,
+        statusLrf: "excedido",
+      },
+    }).flatMap((grupo) => grupo.linhas);
+    expect(linhas.find((linha) => linha.tema === "pessoal")?.veredito).toBe(
+      "Acima do limite máximo",
+    );
+  });
+
+  it("a queda de caixa fica em tom neutro, sem alerta", () => {
+    const linhas = buildResumoCidade({
+      ...comPortal,
+      caixa: {
+        totalOficial: 1_000_000,
+        variacaoAnualPercentual: -30,
+        anoAnterior: 2025,
+      },
+    }).flatMap((grupo) => grupo.linhas);
+    expect(linhas.find((linha) => linha.tema === "caixa")).toMatchObject({
+      tom: "neutro",
+      veredito: "30,0% a menos que em 2025",
+    });
+  });
 });

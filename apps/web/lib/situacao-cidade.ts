@@ -1,4 +1,8 @@
 import type { ResumoObrasDTO } from "@transparencia/db";
+import {
+  estadoDoMinimoLegal,
+  pessoalAcimaDoPrudencial,
+} from "@transparencia/db";
 import type { TomVereditoUi } from "@transparencia/ui";
 import { fmtCompact, fmtDate, fmtNumber, fmtPercent } from "@transparencia/ui";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
@@ -209,20 +213,12 @@ const montarApoioIncompleto = (
   urlBaseLegal: null,
 });
 
-/** Mesma regra do veredito: abaixo do mínimo só é "Ainda não" com o ano encerrado; antes disso, "Em andamento". */
+/** Mesma regra do veredito, vinda do db: abaixo do mínimo só é "Ainda não" com o ano encerrado. */
 const estadoDoMinimo = (
   minimo: MinimoLegalEntrada | null,
   anoFechado: boolean,
-): EstadoApoioMinimo | null => {
-  if (!minimo?.resultado) return null;
-  const estados: Record<string, EstadoApoioMinimo | null> = {
-    cumpriu: "normal",
-    abaixo: anoFechado ? "abaixo" : "parcial",
-    parcial: "parcial",
-    dados_incompletos: "incompleto",
-  };
-  return estados[minimo.resultado] ?? null;
-};
+): EstadoApoioMinimo | null =>
+  estadoDoMinimoLegal(minimo?.resultado, anoFechado);
 
 const montarApoioMinimo = ({
   pergunta,
@@ -546,7 +542,10 @@ const montarMedidorPessoal = (
     prudencialTexto: fmtPercent(limites.prudencial, 2),
     maximoTexto: fmtPercent(limites.maximo, 2),
     aplicadoTexto: fmtPercent(percentualDespesaPessoal, 2),
-    emAlerta: percentualDespesaPessoal >= limites.prudencial,
+    emAlerta: pessoalAcimaDoPrudencial(
+      percentualDespesaPessoal,
+      limites.prudencial,
+    ),
   };
 };
 

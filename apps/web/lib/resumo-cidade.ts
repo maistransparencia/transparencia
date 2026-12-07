@@ -82,14 +82,35 @@ const notaAnterior = (ideb: ResumoCidadeEntrada["ideb"]): number | null =>
 const percentualLegal = (limite: number): string =>
   fmtPercent(limite, Number.isInteger(limite) ? 0 : 1);
 
-const textoMinimo = (codigo: string, limite: number | null): string => {
+type CodigoMinimo =
+  | "saude_minimo_cumprido"
+  | "saude_minimo_nao_cumprido"
+  | "saude_minimo_em_andamento"
+  | "educacao_minimo_cumprido"
+  | "educacao_minimo_nao_cumprido"
+  | "educacao_minimo_em_andamento";
+
+type EstadoTextoMinimo = "cumprido" | "em_andamento" | "nao_cumprido";
+
+/** Mapa exaustivo: código novo no db quebra o typecheck aqui, não gera selo vazio. */
+const ESTADO_POR_CODIGO_MINIMO: Record<CodigoMinimo, EstadoTextoMinimo> = {
+  saude_minimo_cumprido: "cumprido",
+  saude_minimo_nao_cumprido: "nao_cumprido",
+  saude_minimo_em_andamento: "em_andamento",
+  educacao_minimo_cumprido: "cumprido",
+  educacao_minimo_nao_cumprido: "nao_cumprido",
+  educacao_minimo_em_andamento: "em_andamento",
+};
+
+const textoMinimo = (codigo: CodigoMinimo, limite: number | null): string => {
   const limiteTexto = limite === null ? "o mínimo" : percentualLegal(limite);
-  if (codigo.endsWith("_cumprido")) {
+  const estado = ESTADO_POR_CODIGO_MINIMO[codigo];
+  if (estado === "cumprido") {
     return limite === null
       ? "Cumpriu o mínimo exigido"
       : `Acima dos ${limiteTexto} exigidos`;
   }
-  if (codigo.endsWith("_em_andamento")) {
+  if (estado === "em_andamento") {
     return limite === null
       ? "Em andamento no ano"
       : `Em andamento, mínimo de ${limiteTexto} no ano`;
@@ -99,28 +120,39 @@ const textoMinimo = (codigo: string, limite: number | null): string => {
     : `Abaixo do mínimo de ${limiteTexto}`;
 };
 
-const textoObras = (codigo: string, paralisadas: number): string => {
+const textoObras = (
+  codigo: "obras_paradas" | "obras_em_andamento",
+  paralisadas: number,
+): string => {
   if (codigo !== "obras_paradas") return "Nenhuma obra parada";
   return paralisadas === 1
     ? "1 obra parada"
     : `${fmtNumber(paralisadas)} obras paradas`;
 };
 
-const textoIdeb = (codigo: string, anterior: number | null): string => {
+const textoIdeb = (
+  codigo: "ideb_subiu" | "ideb_igual" | "ideb_caiu" | "ideb_sem_comparacao",
+  anterior: number | null,
+): string => {
   const anteriorTexto = anterior === null ? "" : notaTexto(anterior);
-  const textos: Record<string, string> = {
+  const textos: Record<typeof codigo, string> = {
     ideb_subiu: `Subiu, era ${anteriorTexto}`,
     ideb_igual: `Igual ao anterior, ${anteriorTexto}`,
     ideb_caiu: `Caiu, era ${anteriorTexto}`,
     ideb_sem_comparacao: "Sem nota anterior para comparar",
   };
-  return textos[codigo] ?? "";
+  return textos[codigo];
 };
 
-const TEXTO_PESSOAL: Record<string, string> = {
+const TEXTO_PESSOAL: Record<
+  | "pessoal_abaixo_prudencial"
+  | "pessoal_acima_prudencial"
+  | "pessoal_acima_do_limite",
+  string
+> = {
   pessoal_abaixo_prudencial: "Abaixo do limite prudencial",
   pessoal_acima_prudencial: "Acima do limite prudencial",
-  pessoal_no_limite_maximo: "No limite máximo ou acima",
+  pessoal_acima_do_limite: "Acima do limite máximo",
 };
 
 const statusPessoalComVeredito = (
@@ -166,89 +198,116 @@ const montarLinha = (
   entrada: ResumoCidadeEntrada,
 ): ResumoCidadeLinha | null => {
   const base = { tema: item.tema, tom: item.tom };
-  const { lrfPessoal, resumoObras, minimoSaude, minimoEducacao, ideb } =
-    entrada;
-  const { emendasResumo, arrecadacao, despesa, caixa } = entrada;
-  const linhas: Record<TemaVeredito, () => ResumoCidadeLinha | null> = {
-    pessoal: () =>
-      lrfPessoal && {
-        ...base,
-        titulo: "Gasto com pessoal",
-        href: "#limite-pessoal",
-        veredito: TEXTO_PESSOAL[item.codigoVeredito] ?? "",
-        valor: fmtPercent(lrfPessoal.percentualDespesaPessoal, 2),
-      },
-    obras: () =>
-      resumoObras && {
-        ...base,
-        titulo: "Obras",
-        href: "#obras",
-        veredito: textoObras(item.codigoVeredito, resumoObras.paralisadas),
-        valor: `${fmtNumber(resumoObras.emExecucao)} em andamento`,
-      },
-    saude: () =>
-      minimoSaude && {
-        ...base,
-        titulo: "Mínimo em saúde",
-        href: "#saude",
-        veredito: textoMinimo(item.codigoVeredito, minimoSaude.limite),
-        valor: fmtPercent(minimoSaude.percentualAplicado ?? 0, 1),
-      },
-    ideb: () =>
-      ideb?.atual != null
+  switch (item.tema) {
+    case "pessoal":
+      return (
+        entrada.lrfPessoal && {
+          ...base,
+          titulo: "Gasto com pessoal",
+          href: "#limite-pessoal",
+          veredito: TEXTO_PESSOAL[item.codigoVeredito],
+          valor: fmtPercent(entrada.lrfPessoal.percentualDespesaPessoal, 2),
+        }
+      );
+    case "obras":
+      return (
+        entrada.resumoObras && {
+          ...base,
+          titulo: "Obras",
+          href: "#obras",
+          veredito: textoObras(
+            item.codigoVeredito,
+            entrada.resumoObras.paralisadas,
+          ),
+          valor: `${fmtNumber(entrada.resumoObras.emExecucao)} em andamento`,
+        }
+      );
+    case "saude":
+      return (
+        entrada.minimoSaude && {
+          ...base,
+          titulo: "Mínimo em saúde",
+          href: "#saude",
+          veredito: textoMinimo(
+            item.codigoVeredito,
+            entrada.minimoSaude.limite,
+          ),
+          valor: fmtPercent(entrada.minimoSaude.percentualAplicado ?? 0, 1),
+        }
+      );
+    case "ideb":
+      return entrada.ideb?.atual != null
         ? {
             ...base,
             titulo: "Ideb",
             href: "#educacao",
-            veredito: textoIdeb(item.codigoVeredito, notaAnterior(ideb)),
-            valor: notaTexto(ideb.atual),
+            veredito: textoIdeb(
+              item.codigoVeredito,
+              notaAnterior(entrada.ideb),
+            ),
+            valor: notaTexto(entrada.ideb.atual),
           }
-        : null,
-    minimo_educacao: () =>
-      minimoEducacao && {
-        ...base,
-        titulo: "Mínimo em educação",
-        href: "#educacao",
-        veredito: textoMinimo(item.codigoVeredito, minimoEducacao.limite),
-        valor: fmtPercent(minimoEducacao.percentualAplicado ?? 0, 1),
-      },
-    emendas: () =>
-      emendasResumo && {
-        ...base,
-        titulo: "Emendas federais",
-        href: "#emendas-federais",
-        veredito:
-          emendasResumo.quantidadeChegou === 1
-            ? "1 emenda recebida"
-            : `${fmtNumber(emendasResumo.quantidadeChegou)} emendas recebidas`,
-        valor: fmtCompact(emendasResumo.recebidoFavorecido),
-      },
-    arrecadacao: () =>
-      arrecadacao && {
-        ...base,
-        titulo: "Arrecadação",
-        href: "#dinheiro-publico",
-        veredito: `${arrecadacao.percentualPrevisto}% da previsão do ano`,
-        valor: fmtCompact(arrecadacao.totalArrecadado),
-      },
-    despesa: () =>
-      despesa && {
-        ...base,
-        titulo: "Despesa paga",
-        href: "#orcamento-pago",
-        veredito: `${despesa.percentualPago}% do valor autorizado`,
-        valor: fmtCompact(despesa.totalPago),
-      },
-    caixa: () =>
-      caixa && {
-        ...base,
-        titulo: "Dinheiro em caixa",
-        href: "#caixa-bancos",
-        veredito: textoCaixa(caixa.variacaoAnualPercentual, caixa.anoAnterior),
-        valor: fmtCompact(caixa.totalOficial),
-      },
-  };
-  return linhas[item.tema]();
+        : null;
+    case "minimo_educacao":
+      return (
+        entrada.minimoEducacao && {
+          ...base,
+          titulo: "Mínimo em educação",
+          href: "#educacao",
+          veredito: textoMinimo(
+            item.codigoVeredito,
+            entrada.minimoEducacao.limite,
+          ),
+          valor: fmtPercent(entrada.minimoEducacao.percentualAplicado ?? 0, 1),
+        }
+      );
+    case "emendas":
+      return (
+        entrada.emendasResumo && {
+          ...base,
+          titulo: "Emendas federais",
+          href: "#emendas-federais",
+          veredito:
+            entrada.emendasResumo.quantidadeChegou === 1
+              ? "1 emenda recebida"
+              : `${fmtNumber(entrada.emendasResumo.quantidadeChegou)} emendas recebidas`,
+          valor: fmtCompact(entrada.emendasResumo.recebidoFavorecido),
+        }
+      );
+    case "arrecadacao":
+      return (
+        entrada.arrecadacao && {
+          ...base,
+          titulo: "Arrecadação",
+          href: "#dinheiro-publico",
+          veredito: `${fmtPercent(entrada.arrecadacao.percentualPrevisto, 0)} da previsão do ano`,
+          valor: fmtCompact(entrada.arrecadacao.totalArrecadado),
+        }
+      );
+    case "despesa":
+      return (
+        entrada.despesa && {
+          ...base,
+          titulo: "Despesa paga",
+          href: "#orcamento-pago",
+          veredito: `${fmtPercent(entrada.despesa.percentualPago, 0)} do valor autorizado`,
+          valor: fmtCompact(entrada.despesa.totalPago),
+        }
+      );
+    case "caixa":
+      return (
+        entrada.caixa && {
+          ...base,
+          titulo: "Dinheiro em caixa",
+          href: "#caixa-bancos",
+          veredito: textoCaixa(
+            entrada.caixa.variacaoAnualPercentual,
+            entrada.caixa.anoAnterior,
+          ),
+          valor: fmtCompact(entrada.caixa.totalOficial),
+        }
+      );
+  }
 };
 
 /** Resumo da cidade: grupos não vazios, na ordem atenção, em dia, acompanhar. */

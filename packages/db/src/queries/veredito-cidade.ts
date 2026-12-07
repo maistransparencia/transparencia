@@ -20,13 +20,40 @@ export const TEMAS_VEREDITO = [
 
 export type TemaVeredito = (typeof TEMAS_VEREDITO)[number];
 
-export interface VereditoTema {
-  tema: TemaVeredito;
-  tom: TomVeredito;
-  /** Código em lowercase snake_case; a UI o traduz no texto do veredito. */
-  codigoVeredito: string;
-  grupo: GrupoVeredito;
+/** Códigos de veredito de cada tema; um código novo aqui quebra o typecheck da UI até ganhar texto. */
+export interface CodigosVereditoPorTema {
+  saude:
+    | "saude_minimo_cumprido"
+    | "saude_minimo_nao_cumprido"
+    | "saude_minimo_em_andamento";
+  obras: "obras_paradas" | "obras_em_andamento";
+  ideb: "ideb_sem_comparacao" | "ideb_subiu" | "ideb_caiu" | "ideb_igual";
+  minimo_educacao:
+    | "educacao_minimo_cumprido"
+    | "educacao_minimo_nao_cumprido"
+    | "educacao_minimo_em_andamento";
+  pessoal:
+    | "pessoal_acima_do_limite"
+    | "pessoal_acima_prudencial"
+    | "pessoal_abaixo_prudencial";
+  emendas: "emendas_recebidas";
+  arrecadacao: "arrecadacao_do_ano";
+  despesa: "despesa_paga";
+  caixa: "caixa_disponivel";
 }
+
+export type CodigoVeredito = CodigosVereditoPorTema[TemaVeredito];
+
+/** Veredito de um tema, discriminado por `tema`: o código só pode ser um dos do tema. */
+export type VereditoTema = {
+  [T in TemaVeredito]: {
+    tema: T;
+    tom: TomVeredito;
+    /** Código em lowercase snake_case; a UI o traduz no texto do veredito. */
+    codigoVeredito: CodigosVereditoPorTema[T];
+    grupo: GrupoVeredito;
+  };
+}[TemaVeredito];
 
 export interface GrupoVereditos {
   grupo: GrupoVeredito;
@@ -74,7 +101,7 @@ export const grupoDoTom = (tom: TomVeredito): GrupoVeredito =>
 
 const veredito = (
   tom: TomVeredito,
-  codigoVeredito: string,
+  codigoVeredito: CodigoVeredito,
 ): VereditoSemGrupo => ({ tom, codigoVeredito });
 
 const vereditoPessoal = (
@@ -82,7 +109,7 @@ const vereditoPessoal = (
 ): VereditoSemGrupo | null => {
   if (statusLrf === null) return null;
   if (statusLrf === "excedido") {
-    return veredito("danger", "pessoal_no_limite_maximo");
+    return veredito("danger", "pessoal_acima_do_limite");
   }
   if (statusLrf === "prudencial") {
     return veredito("warn", "pessoal_acima_prudencial");
@@ -99,23 +126,40 @@ const vereditoObras = (
     : veredito("neutro", "obras_em_andamento");
 };
 
+export type EstadoMinimoLegal = "normal" | "parcial" | "abaixo" | "incompleto";
+
+/**
+ * Estado do mínimo constitucional (saúde ou educação): abaixo do mínimo só é
+ * "abaixo" com o ano encerrado; antes disso é "parcial" (em andamento).
+ */
+export const estadoDoMinimoLegal = (
+  resultado: ResultadoMinimo | (string & {}) | null | undefined,
+  anoFechado: boolean,
+): EstadoMinimoLegal | null => {
+  if (resultado === "cumpriu") return "normal";
+  if (resultado === "abaixo") return anoFechado ? "abaixo" : "parcial";
+  if (resultado === "parcial") return "parcial";
+  if (resultado === "dados_incompletos") return "incompleto";
+  return null;
+};
+
+/** Despesa com pessoal em alerta quando o percentual alcança o limite prudencial (LRF art. 22, parágrafo único). */
+export const pessoalAcimaDoPrudencial = (
+  percentualDespesaPessoal: number,
+  limitePrudencial: number,
+): boolean => percentualDespesaPessoal >= limitePrudencial;
+
 /** Mesma regra para saúde e educação; `prefixo` só distingue o código. */
 const vereditoMinimo = (
-  prefixo: string,
+  prefixo: "saude_minimo" | "educacao_minimo",
   minimo: { resultado: ResultadoMinimo } | null | undefined,
   anoFechado: boolean,
 ): VereditoSemGrupo | null => {
-  if (!minimo) return null;
-  const { resultado } = minimo;
-  if (resultado === "cumpriu") return veredito("ok", `${prefixo}_cumprido`);
-  if (resultado === "abaixo") {
-    return anoFechado
-      ? veredito("warn", `${prefixo}_nao_cumprido`)
-      : veredito("neutro", `${prefixo}_em_andamento`);
-  }
-  if (resultado === "parcial") {
+  const estado = estadoDoMinimoLegal(minimo?.resultado, anoFechado);
+  if (estado === "normal") return veredito("ok", `${prefixo}_cumprido`);
+  if (estado === "abaixo") return veredito("warn", `${prefixo}_nao_cumprido`);
+  if (estado === "parcial")
     return veredito("neutro", `${prefixo}_em_andamento`);
-  }
   return null;
 };
 
@@ -131,7 +175,7 @@ const vereditoIdeb = (
 
 const vereditoNeutro = (
   presente: boolean | undefined,
-  codigoVeredito: string,
+  codigoVeredito: CodigoVeredito,
 ): VereditoSemGrupo | null =>
   presente ? veredito("neutro", codigoVeredito) : null;
 
@@ -160,7 +204,10 @@ export function calcularVereditosCidade(
   };
   return TEMAS_VEREDITO.flatMap((tema) => {
     const item = porTema[tema];
-    return item ? [{ tema, ...item, grupo: grupoDoTom(item.tom) }] : [];
+    // Cada construtor acima só gera códigos do próprio tema; o cast só religa tema e código.
+    return item
+      ? [{ tema, ...item, grupo: grupoDoTom(item.tom) } as VereditoTema]
+      : [];
   });
 }
 
