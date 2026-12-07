@@ -18,6 +18,10 @@ import { AlertCircle, ExternalLink } from "lucide-react";
 import { composicaoDoCaixa } from "@/lib/composicao-caixa";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import {
+  FRASE_DIVISAO_NAO_CONFIRMADA,
+  notaFonteCaixa,
+} from "@/lib/nota-fonte-caixa";
 import { SaldoCaixaEvolucaoMensalChart } from "./saldo-caixa-evolucao-mensal-chart";
 import { ShowYourWorkButton } from "./show-your-work-button";
 
@@ -176,7 +180,12 @@ export function SaldoCaixaEntidadesSection({
 
   const totalCaixa = isPrevidencia
     ? posicaoFinanceira.totalCaixaPrevidencia
-    : posicaoFinanceira.totalCaixaGeral;
+    : posicaoFinanceira.totalOficial;
+
+  // A divisão por fonte e por entidade só aparece quando confere com o RGF e é confiável; o RPPS não passa por essa regra.
+  const mostraDetalhamento =
+    isPrevidencia || posicaoFinanceira.detalhamentoConfiavel;
+  const notaFonte = isPrevidencia ? null : notaFonteCaixa(posicaoFinanceira);
 
   const totalLivres = isPrevidencia
     ? listaItens.reduce(
@@ -261,7 +270,8 @@ export function SaldoCaixaEntidadesSection({
           </AlertBox>
         )}
 
-        {!isPrevidencia &&
+        {mostraDetalhamento &&
+          !isPrevidencia &&
           !hasSaldoDescoberto &&
           posicaoFinanceira.hasRecursosLivresNegativos && (
             <AlertBox type="warning">
@@ -276,7 +286,7 @@ export function SaldoCaixaEntidadesSection({
             </AlertBox>
           )}
 
-        {hasSaldoDescoberto && (
+        {mostraDetalhamento && hasSaldoDescoberto && (
           <AlertBox type="danger">
             <div className="text-xs leading-relaxed">
               <span className="font-semibold">Merece atenção:</span>{" "}
@@ -296,36 +306,52 @@ export function SaldoCaixaEntidadesSection({
               : "Total em caixa e bancos"
           }
           value={fmtCompact(totalCaixa)}
-          note={
-            variacaoAnualTotal !== undefined && variacaoAnualTotal !== null
-              ? getVariacaoTexto(variacaoAnualTotal, ano - 1)
-              : undefined
-          }
+          note={(() => {
+            if (notaFonte) return notaFonte;
+            if (
+              variacaoAnualTotal !== undefined &&
+              variacaoAnualTotal !== null
+            ) {
+              return getVariacaoTexto(variacaoAnualTotal, ano - 1);
+            }
+            return undefined;
+          })()}
         />
-        <Indicator
-          label="Recursos livres"
-          value={fmtCompact(totalLivres)}
-          tone="default"
-          note={`Livres (ordinários): podem ser usados em qualquer despesa${
-            totalCaixa > 0 && percentualLivresGeral !== null
-              ? ` (${fmtPercent(percentualLivresGeral, 0)} do total)`
-              : ""
-          }`}
-        />
-        <Indicator
-          label={
-            isPrevidencia ? "Recursos vinculados (RPPS)" : "Recursos vinculados"
-          }
-          value={fmtCompact(totalVinculados)}
-          tone={totalVinculados < 0 ? "danger" : "default"}
-          note={`Só podem ser usados na finalidade definida por lei${
-            totalCaixa > 0 && percentualVinculadosGeral !== null
-              ? ` (${fmtPercent(percentualVinculadosGeral, 0)} do total)`
-              : ""
-          }`}
-        />
+        {mostraDetalhamento && (
+          <Indicator
+            label="Recursos livres"
+            value={fmtCompact(totalLivres)}
+            tone="default"
+            note={`Livres (ordinários): podem ser usados em qualquer despesa${
+              totalCaixa > 0 && percentualLivresGeral !== null
+                ? ` (${fmtPercent(percentualLivresGeral, 0)} do total)`
+                : ""
+            }`}
+          />
+        )}
+        {mostraDetalhamento && (
+          <Indicator
+            label={
+              isPrevidencia
+                ? "Recursos vinculados (RPPS)"
+                : "Recursos vinculados"
+            }
+            value={fmtCompact(totalVinculados)}
+            tone={totalVinculados < 0 ? "danger" : "default"}
+            note={`Só podem ser usados na finalidade definida por lei${
+              totalCaixa > 0 && percentualVinculadosGeral !== null
+                ? ` (${fmtPercent(percentualVinculadosGeral, 0)} do total)`
+                : ""
+            }`}
+          />
+        )}
       </IndicatorPanel>
-      {composicao.fraseVinculadosSuperam && (
+      {!mostraDetalhamento && (
+        <p data-testid="caixa-divisao-nao-confirmada">
+          {FRASE_DIVISAO_NAO_CONFIRMADA}
+        </p>
+      )}
+      {mostraDetalhamento && composicao.fraseVinculadosSuperam && (
         <p data-testid="caixa-vinculados-superam">
           {composicao.fraseVinculadosSuperam}
         </p>
@@ -378,7 +404,7 @@ export function SaldoCaixaEntidadesSection({
         </div>
       )}
 
-      {listaItens.length > 0 && (
+      {mostraDetalhamento && listaItens.length > 0 && (
         <div className="space-y-4">
           <div className="space-y-1">
             <h3>{tituloEntidades}</h3>

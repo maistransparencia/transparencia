@@ -70,4 +70,19 @@ describe("BarraSegmentada", () => {
     expect(barra.children[0]).toHaveClass("bg-faint");
     expect(barra.children[1]).toHaveClass("bg-mute3");
   });
+
+  it("não desenha segmento negativo e calcula a largura só sobre os positivos", () => {
+    render(
+      <BarraSegmentada
+        label="Caixa"
+        segmentos={[
+          { rotulo: "Livre", quantidade: 90, tom: "ok" },
+          { rotulo: "Reservado", quantidade: -50, tom: "brand" },
+        ]}
+      />,
+    );
+    const barra = screen.getByRole("img", { name: "Caixa" });
+    expect(barra.children).toHaveLength(1);
+    expect(barra.children[0]).toHaveStyle({ width: "100%" });
+  });
 });

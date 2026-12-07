@@ -45,7 +45,7 @@ const comPortal: ResumoCidadeEntrada = {
     percentualPago: 64,
   },
   caixa: {
-    totalCaixaGeral: 494_900_000,
+    totalOficial: 494_900_000,
     variacaoAnualPercentual: 10.1,
     anoAnterior: 2025,
   },

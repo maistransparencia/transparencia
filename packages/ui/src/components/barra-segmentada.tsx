@@ -44,7 +44,11 @@ export function BarraSegmentada({
   colunasMobile = 2,
   className,
 }: BarraSegmentadaProps) {
-  const total = segmentos.reduce((soma, item) => soma + item.quantidade, 0);
+  // Segmento negativo não é desenhado nem entra no total: a largura é parte de valores positivos.
+  const total = segmentos.reduce(
+    (soma, item) => soma + Math.max(item.quantidade, 0),
+    0,
+  );
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       <div role="img" aria-label={label} className="bg-track flex h-3 w-full">

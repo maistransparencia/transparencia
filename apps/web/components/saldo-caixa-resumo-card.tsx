@@ -1,6 +1,10 @@
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
 import { BarraSegmentada, fmtCompact, fmtPercent } from "@transparencia/ui";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
+import {
+  FRASE_DIVISAO_NAO_CONFIRMADA,
+  notaFonteCaixa,
+} from "@/lib/nota-fonte-caixa";
 import { TemaCard } from "./tema-card";
 
 export interface SaldoCaixaResumoCardProps {
@@ -34,11 +38,16 @@ function getMesNome(mes: number): string {
 
 const PERGUNTA_CAIXA = "Quanto dinheiro a Prefeitura tem em caixa e bancos?";
 
-/** Parte do total em 0 a 100%; sem caixa positivo, zero. */
-const parteDoCaixa = (parte: number, total: number): number => {
-  if (total <= 0) return 0;
-  return Math.min(Math.max((parte / total) * 100, 0), 100);
+/** Parte do total em 0 a 100%; `null` quando a parte ou o total é negativo ou o total é zero (nunca calcula sobre negativo). */
+const parteDoCaixa = (parte: number, total: number): number | null => {
+  if (total <= 0 || parte < 0) return null;
+  return Math.min((parte / total) * 100, 100);
 };
+
+const textoParte = (valor: number, percentual: number | null): string =>
+  percentual === null
+    ? fmtCompact(valor)
+    : `${fmtCompact(valor)} (${fmtPercent(percentual)})`;
 
 /** Frase da variação anual; `null` quando a fonte não traz o ano anterior. */
 const textoVariacao = (variacao: number | null | undefined, ano: number) => {
@@ -91,47 +100,61 @@ export function SaldoCaixaResumoCard({
 
   const {
     mesMaisRecente,
-    totalCaixaGeral,
+    totalOficial,
     totalRecursosLivres,
     totalRecursosVinculados,
+    detalhamentoConfiavel,
   } = posicaoFinanceira;
-  const percentualLivres = parteDoCaixa(totalRecursosLivres, totalCaixaGeral);
+  const percentualLivres = parteDoCaixa(totalRecursosLivres, totalOficial);
   const percentualReservado = parteDoCaixa(
     totalRecursosVinculados,
-    totalCaixaGeral,
+    totalOficial,
   );
   const variacao = textoVariacao(
     posicaoFinanceira.variacaoAnualPercentual,
     ano,
   );
+  const nota = notaFonteCaixa(posicaoFinanceira);
 
   return (
     <TemaCard {...moldura}>
       <p className="stat-value">
-        {fmtCompact(totalCaixaGeral)}
+        {fmtCompact(totalOficial)}
         <span className="caption ml-2 font-sans font-normal">
-          em caixa e bancos, posição de {getMesNome(mesMaisRecente)}/{ano}
-          {variacao ? `, ${variacao}` : ""}
+          {nota
+            ? "em caixa e bancos"
+            : `em caixa e bancos, posição de ${getMesNome(mesMaisRecente)}/${ano}${variacao ? `, ${variacao}` : ""}`}
         </span>
       </p>
-      <BarraSegmentada
-        label="Caixa: parte livre e parte reservada por lei"
-        colunasMobile={1}
-        segmentos={[
-          {
-            rotulo: "Livre para usar",
-            quantidade: Math.max(totalRecursosLivres, 0),
-            quantidadeTexto: `${fmtCompact(totalRecursosLivres)} (${fmtPercent(percentualLivres)})`,
-            tom: "ok",
-          },
-          {
-            rotulo: "Reservado por lei para áreas definidas",
-            quantidade: Math.max(totalRecursosVinculados, 0),
-            quantidadeTexto: `${fmtCompact(totalRecursosVinculados)} (${fmtPercent(percentualReservado)})`,
-            tom: "brand",
-          },
-        ]}
-      />
+      {nota && <p className="caption">{nota}</p>}
+      {detalhamentoConfiavel ? (
+        <BarraSegmentada
+          label="Caixa: parte livre e parte reservada por lei"
+          colunasMobile={1}
+          segmentos={[
+            {
+              rotulo: "Livre para usar",
+              quantidade: totalRecursosLivres,
+              quantidadeTexto: textoParte(
+                totalRecursosLivres,
+                percentualLivres,
+              ),
+              tom: "ok",
+            },
+            {
+              rotulo: "Reservado por lei para áreas definidas",
+              quantidade: totalRecursosVinculados,
+              quantidadeTexto: textoParte(
+                totalRecursosVinculados,
+                percentualReservado,
+              ),
+              tom: "brand",
+            },
+          ]}
+        />
+      ) : (
+        <p className="caption">{FRASE_DIVISAO_NAO_CONFIRMADA}</p>
+      )}
       <p className="caption">
         Dinheiro no banco não quer dizer sobra no orçamento.
       </p>

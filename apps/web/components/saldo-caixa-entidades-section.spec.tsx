@@ -13,6 +13,11 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     mesMaisRecente: 12,
     dataHomologacao: "2024-12-31",
     totalCaixaGeral: 17000000.5,
+    totalOficial: 17000000.5,
+    statusReconciliacao: "confere",
+    fonteTotal: "siconfi",
+    periodoReferencia: { ano: 2026, mes: 1 },
+    detalhamentoConfiavel: true,
     totalRecursosLivres: 3800000.25,
     totalRecursosVinculados: 13200000.25,
     totalCaixaPrevidencia: 1500000,
@@ -97,6 +102,32 @@ describe("SaldoCaixaEntidadesSection Component", () => {
       },
     ],
   };
+
+  it("sem detalhamento confiável: total do RGF, mensagem neutra, sem divisão nem entidades", () => {
+    render(
+      <SaldoCaixaEntidadesSection
+        posicaoFinanceira={{
+          ...samplePosicao,
+          statusReconciliacao: "diverge",
+          fonteTotal: "rgf",
+          totalOficial: 8_400_000,
+          periodoReferencia: { ano: 2024, mes: 8 },
+          detalhamentoConfiavel: false,
+        }}
+        ano={2024}
+      />,
+    );
+
+    expect(
+      screen.getByTestId("caixa-divisao-nao-confirmada"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/posição de agosto de 2024/)).toBeInTheDocument();
+    expect(screen.queryByText("Recursos livres")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Saldo de cada entidade"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Merece atenção/)).not.toBeInTheDocument();
+  });
 
   it("renderiza título, subtítulo e link oficial do SICONFI", () => {
     render(
@@ -382,6 +413,11 @@ describe("SaldoCaixaEntidadesSection Component", () => {
         posicaoFinanceira={{
           ...samplePosicao,
           totalCaixaGeral: 13_000_000,
+          totalOficial: 13_000_000,
+          statusReconciliacao: "confere",
+          fonteTotal: "siconfi",
+          periodoReferencia: { ano: 2024, mes: 12 },
+          detalhamentoConfiavel: true,
           totalRecursosLivres: -35_000_000,
           totalRecursosVinculados: 48_000_000,
           hasSaldoDescoberto: false,

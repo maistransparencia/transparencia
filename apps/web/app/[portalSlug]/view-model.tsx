@@ -270,7 +270,7 @@ function buildLrfPessoalDaHome(
 }
 
 /** Caixa do resumo: sem portal da Prefeitura, só vale com saldo por entidade, como o card da home. */
-function buildCaixaDoResumo(
+export function buildCaixaDoResumo(
   posicaoFinanceira: VisaoGeralRawData["posicaoFinanceira"],
   somenteFederalEstadual: boolean,
   ano: number,
@@ -280,7 +280,7 @@ function buildCaixaDoResumo(
     return null;
   }
   return {
-    totalCaixaGeral: posicaoFinanceira.totalCaixaGeral,
+    totalOficial: posicaoFinanceira.totalOficial,
     variacaoAnualPercentual: posicaoFinanceira.variacaoAnualPercentual ?? null,
     anoAnterior: ano - 1,
   };

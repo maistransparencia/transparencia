@@ -59,7 +59,7 @@ export interface ResumoCidadeEntrada {
     percentualPago: number;
   } | null;
   caixa: {
-    totalCaixaGeral: number;
+    totalOficial: number;
     variacaoAnualPercentual: number | null;
     anoAnterior: number;
   } | null;
@@ -247,7 +247,7 @@ const montarLinha = (
         titulo: "Dinheiro em caixa",
         href: "#caixa-bancos",
         veredito: textoCaixa(caixa.variacaoAnualPercentual, caixa.anoAnterior),
-        valor: fmtCompact(caixa.totalCaixaGeral),
+        valor: fmtCompact(caixa.totalOficial),
       },
   };
   return linhas[item.tema]();
