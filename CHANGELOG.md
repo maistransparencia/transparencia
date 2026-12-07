@@ -5,6 +5,19 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### 🌟 Destaques da Versão (Nova página inicial)
+* **Página inicial reorganizada para o celular:** cada tema (Saúde, Obras, Educação, Gasto com pessoal, Emendas, 13º, Arrecadação, Despesa e Caixa) segue o mesmo formato (pergunta, selo de veredito, valor, barra com a marca do limite e rodapé com a fonte), e o texto jurídico saiu do primeiro plano.
+
+### ✨ Novas Funcionalidades (Added)
+* **Resumo "A cidade está bem?" (celular):** uma linha por tema com valor, em três grupos ("Merece atenção", "Em dia" e "Para acompanhar"), cada linha levando ao card. O veredito vem de limite legal, mínimo constitucional ou mudança objetiva (obra parada, Ideb), e resumo e card usam o mesmo cálculo. As regras estão em "Metodologia e fontes".
+* **Card "Remédios no posto"** logo abaixo do título, só em cidade com estoque da farmácia SUS.
+
+### 🔄 Alterações (Changed)
+* **Cards da home:** Saúde mostra só o mínimo de 15%; Educação traz o Ideb e, no mesmo card, o mínimo de 25%; Gasto com pessoal tem um valor e uma barra com o limite prudencial e o máximo legal; Obras e Caixa usam barra segmentada com legenda; Caixa ganhou os rótulos "Livre para usar" e "Reservado por lei para áreas definidas".
+* **Cidade sem portal da Prefeitura:** o aviso azul do topo virou uma linha sob o título, com "Saiba mais" para "Metodologia e fontes".
+* **Barras de limite (12 px):** o `ThresholdMeter` passou de 14 para 12 px em todas as telas que o usam (pessoal, receitas, educação, saúde, orçamento e home).
+* **"Compartilhar":** saiu dos cards da home; segue no menu lateral e na barra do topo, que compartilham a página atual.
+
 ## [2.3.0] - 2026-12-05
 
 ### 🌟 Destaques da Versão (População e carga diária mais estável)
