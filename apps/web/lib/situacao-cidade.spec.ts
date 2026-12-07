@@ -1,29 +1,26 @@
-import type { ResumoObrasDTO, SituacaoHomeDTO } from "@transparencia/db";
+import type { ResumoObrasDTO } from "@transparencia/db";
 import { describe, expect, it } from "vitest";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import type { LrfDividaEntrada } from "./divida-lrf";
+import type { ResumoCidadeLinha } from "./resumo-cidade";
 import {
   type BuildSituacaoCidadeParams,
   buildSituacaoCidadeCards,
-  juntarSegmentos,
   type LrfPessoalEntrada,
+  montarCardRemedios,
 } from "./situacao-cidade";
 
-const SEM_ATENCAO = { emAtencao: false, motivo: null } as const;
-
-const situacao = (parcial: Partial<SituacaoHomeDTO> = {}): SituacaoHomeDTO => ({
-  saude: { estado: "normal", ...SEM_ATENCAO },
-  obras: { estado: "normal", ...SEM_ATENCAO },
-  educacao: { estado: "normal", ...SEM_ATENCAO },
-  ...parcial,
-});
-
-const minimo = (percentualAplicado: number | null, limite = 15) => ({
+const minimo = (
+  percentualAplicado: number | null,
+  limite = 15,
+  resultado = "cumpriu",
+) => ({
   limite,
   percentualAplicado,
   baseLegal: "CF/88 Art. 198",
   urlBaseLegal: "https://www.planalto.gov.br/exemplo",
+  resultado,
 });
 
 const obras = (parcial: Partial<ResumoObrasDTO> = {}): ResumoObrasDTO => ({
@@ -51,16 +48,28 @@ const educacao = (
     notaAnteriorValorTexto: "5,4",
     evolucaoTom: "destaque",
     metaTexto: null,
+    rankingFraseEstado: "1º entre 92 municípios do estado no Ideb",
     ...parcial,
   }) as EducacaoResumoCardData;
+
+const linha = (
+  tema: ResumoCidadeLinha["tema"],
+  tom: ResumoCidadeLinha["tom"],
+  veredito: string,
+): ResumoCidadeLinha => ({
+  tema,
+  tom,
+  veredito,
+  titulo: tema,
+  href: `#${tema}`,
+  valor: "x",
+});
 
 const base = (
   parcial: Partial<BuildSituacaoCidadeParams> = {},
 ): BuildSituacaoCidadeParams => ({
-  situacao: situacao(),
+  vereditos: [],
   ano: 2024,
-  farmaciaStatus: "conforme",
-  farmaciaDataPosicao: null,
   isCurrentYear: true,
   minimoSaude: minimo(18.2),
   resumoObras: obras(),
@@ -86,281 +95,201 @@ describe("buildSituacaoCidadeCards", () => {
     ]);
   });
 
-  it("estado normal: apoio com 'Sim' e sem etiqueta", () => {
-    const saude = card(base(), "saude");
-    expect(saude?.apoio?.texto).toMatch(/^Sim:/);
-    expect(saude?.motivoAtencao).toBeNull();
-    expect(saude?.tom).toBe("neutro");
+  it("não tem nenhum campo de compartilhar nem etiqueta própria: o selo vem do resumo", () => {
+    const todos = buildSituacaoCidadeCards(base());
+    expect(todos.every((c) => c.selo === null)).toBe(true);
   });
 
-  it("a barra do mínimo usa escala de 0 a 100%, não relativa ao limite", () => {
-    const saude = card(base({ minimoSaude: minimo(30.8, 15) }), "saude");
-    expect(saude?.apoio?.barraPercentual).toBe(30.8);
-    expect(saude?.apoio?.tracoMinimoPercentual).toBe(15);
-
-    const estourado = card(base({ minimoSaude: minimo(120, 15) }), "saude");
-    expect(estourado?.apoio?.barraPercentual).toBe(100);
-  });
-
-  it("dados incompletos: texto sem número, sem barra e sem etiqueta, mesmo com o mínimo informado", () => {
-    const saude = card(
-      base({
-        ano: 2026,
-        situacao: situacao({
-          saude: { estado: "dados_incompletos", ...SEM_ATENCAO },
-        }),
-        minimoSaude: minimo(0),
-      }),
-      "saude",
-    );
-
-    expect(saude?.apoio?.estado).toBe("incompleto");
-    expect(saude?.apoio?.texto).toBe(
-      "Em andamento: ainda não há dados completos de saúde de 2026; o percentual aparece quando forem publicados.",
-    );
-    expect(saude?.apoio?.texto).not.toMatch(/\d+,\d+%/);
-    expect(saude?.apoio?.aplicadoTexto).toBe("");
-    expect(saude?.motivoAtencao).toBeNull();
-    expect(saude?.tom).toBe("neutro");
-  });
-
-  it("dados incompletos sem farmácia: o texto vira a manchete do card, sem número", () => {
-    const saude = card(
-      base({
-        ano: 2026,
-        farmaciaStatus: "indisponivel",
-        situacao: situacao({
-          saude: { estado: "dados_incompletos", ...SEM_ATENCAO },
-        }),
-        minimoSaude: null,
-      }),
-      "saude",
-    );
-
-    expect(saude?.manchete).toMatch(
-      /^Em andamento: ainda não há dados completos/,
-    );
-  });
-
-  it("parcial: 'Em andamento' sem veredito", () => {
-    const saude = card(
-      base({
-        situacao: situacao({
-          saude: { estado: "parcial", ...SEM_ATENCAO },
-        }),
-      }),
-      "saude",
-    );
-    expect(saude?.apoio?.texto).toMatch(/^Em andamento:/);
-    expect(saude?.apoio?.texto).not.toMatch(/Sim|Ainda não/);
-    expect(saude?.motivoAtencao).toBeNull();
-  });
-
-  it("abaixo em ano fechado: 'Ainda não', tom de atenção e motivo escrito", () => {
-    const educacaoCard = card(
-      base({
-        situacao: situacao({
-          educacao: {
-            estado: "abaixo",
-            emAtencao: true,
-            motivo: "abaixo_minimo",
-          },
-        }),
-      }),
-      "educacao",
-    );
-    expect(educacaoCard?.apoio?.texto).toMatch(/^Ainda não:/);
-    expect(educacaoCard?.tom).toBe("atencao");
-    expect(educacaoCard?.motivoAtencao).toBe(
-      "Aplicou menos que o mínimo exigido no ano.",
-    );
-  });
-
-  it("sem_dado: a linha da régua não aparece", () => {
-    const saude = card(
-      base({
-        situacao: situacao({
-          saude: { estado: "sem_dado", ...SEM_ATENCAO },
-        }),
-      }),
-      "saude",
-    );
-    expect(saude?.apoio).toBeNull();
-  });
-
-  it("obra paralisada: etiqueta com motivo no singular e no plural", () => {
-    const parametros = (paralisadas: number) =>
-      base({
-        resumoObras: obras({ paralisadas }),
-        situacao: situacao({
-          obras: {
-            estado: "normal",
-            emAtencao: true,
-            motivo: "obra_paralisada",
-          },
-        }),
+  describe("saúde: só o mínimo", () => {
+    it("valor é o aplicado e a barra tem a marca do mínimo, com a fonte do SIOPS", () => {
+      const saude = card(base(), "saude");
+      expect(saude).toMatchObject({
+        pergunta: "A Prefeitura aplica o mínimo exigido em saúde?",
+        manchete: "18,2%",
+        ancora: "saude",
+        fontes: [FONTES_OFICIAIS.siops],
       });
-    expect(card(parametros(1), "obras")?.motivoAtencao).toBe(
-      "1 obra está parada.",
-    );
-    expect(card(parametros(2), "obras")?.motivoAtencao).toBe(
-      "2 obras estão paradas.",
-    );
-    // O motivo já diz quantas estão paradas; o complemento não repete.
-    expect(card(parametros(1), "obras")?.complemento).toBeNull();
+      expect(saude?.apoio).toMatchObject({
+        barraPercentual: 18.2,
+        tracoMinimoPercentual: 15,
+        estado: "normal",
+      });
+    });
+
+    it("o selo vem da linha do resumo (mesmo veredito)", () => {
+      const saude = card(
+        base({ vereditos: [linha("saude", "ok", "Acima dos 15% exigidos")] }),
+        "saude",
+      );
+      expect(saude?.selo).toEqual({
+        tom: "ok",
+        texto: "Acima dos 15% exigidos",
+      });
+    });
+
+    it("abaixo no ano atual é 'Em andamento'; com o ano encerrado é 'Ainda não'", () => {
+      const abaixo = minimo(10, 15, "abaixo");
+      expect(card(base({ minimoSaude: abaixo }), "saude")?.apoio?.estado).toBe(
+        "parcial",
+      );
+      expect(
+        card(base({ minimoSaude: abaixo, isCurrentYear: false }), "saude")
+          ?.apoio?.estado,
+      ).toBe("abaixo");
+    });
+
+    it("dados incompletos: sem número nem barra, só o texto", () => {
+      const saude = card(
+        base({ minimoSaude: minimo(null, 15, "dados_incompletos") }),
+        "saude",
+      );
+      expect(saude?.manchete).toBeNull();
+      expect(saude?.apoio).toBeNull();
+      expect(saude?.notaPeriodo).toMatch(/ainda não há dados completos/);
+    });
+
+    it("sem mínimo, o card some", () => {
+      expect(card(base({ minimoSaude: null }), "saude")).toBeUndefined();
+    });
   });
 
-  it("sem obra andando nem parada, a manchete mostra as não iniciadas", () => {
-    const obrasCard = card(
-      base({
-        resumoObras: obras({
-          emExecucao: 0,
-          paralisadas: 0,
-          cadastradas: 15,
-          concluidas: 2,
+  describe("obras", () => {
+    it("selo igual ao do resumo, rodapé 'Ver detalhes' e âncora", () => {
+      const cartao = card(
+        base({ vereditos: [linha("obras", "warn", "1 obra parada")] }),
+        "obras",
+      );
+      expect(cartao).toMatchObject({
+        selo: { tom: "warn", texto: "1 obra parada" },
+        rotuloDetalhe: "Ver detalhes",
+        ancora: "obras",
+        manchete: "2 em andamento",
+      });
+    });
+
+    it("sem obra andando nem parada, a manchete mostra as não iniciadas", () => {
+      const cartao = card(
+        base({
+          resumoObras: obras({
+            emExecucao: 0,
+            paralisadas: 0,
+            cadastradas: 3,
+            concluidas: 0,
+          }),
         }),
-      }),
-      "obras",
-    );
-    expect(obrasCard?.manchete).toBe("15 não iniciadas");
-    expect(obrasCard?.complemento).toBe("2 concluídas");
+        "obras",
+      );
+      expect(cartao?.manchete).toBe("3 não iniciadas");
+    });
+
+    it("sem obras, o card não existe", () => {
+      expect(
+        card(base({ resumoObras: obras({ totalObras: 0 }) }), "obras"),
+      ).toBeUndefined();
+    });
   });
 
-  it("obras em andamento sem nenhuma parada dizem isso por extenso", () => {
-    const obrasCard = card(
-      base({ resumoObras: obras({ emExecucao: 3, paralisadas: 0 }) }),
-      "obras",
-    );
-    expect(obrasCard?.manchete).toBe("3 em andamento");
-    expect(obrasCard?.complemento).toBe("nenhuma parada");
-  });
+  describe("educação", () => {
+    it("Ideb como valor com 'era X' e a posição entre os municípios vinda dos dados", () => {
+      const cartao = card(base(), "educacao");
+      expect(cartao).toMatchObject({
+        manchete: "5,9",
+        complemento: "Ideb, era 5,4",
+        sentidoComplemento: "subiu",
+        linhaComplementar: "1º entre 92 municípios do estado no Ideb",
+      });
+    });
 
-  it("farmácia em apagão: sem etiqueta e com borda neutra", () => {
-    const saude = card(base({ farmaciaStatus: "apagao" }), "saude");
-    expect(saude?.manchete).toBe("Sem informação de estoque");
-    expect(saude?.motivoAtencao).toBeNull();
-    expect(saude?.tom).toBe("neutro");
-  });
-
-  it("farmácia indisponível: o mínimo vira a manchete; sem mínimo o card some", () => {
-    const comMinimo = card(base({ farmaciaStatus: "indisponivel" }), "saude");
-    expect(comMinimo?.manchete).toMatch(/^Sim:/);
-    // A barra do mínimo (Aplicado / Exigido por lei) fica, e a fonte é só o SIOPS.
-    expect(comMinimo?.apoio?.barraPercentual).toBeGreaterThan(0);
-    expect(comMinimo?.apoio?.aplicadoTexto).toBeTruthy();
-    expect(comMinimo?.apoio?.limiteTexto).toBeTruthy();
-    expect(comMinimo?.fontes.map((fonte) => fonte.nome)).toEqual([
-      FONTES_OFICIAIS.siops.nome,
-    ]);
-    const semMinimo = card(
-      base({
-        farmaciaStatus: "indisponivel",
-        minimoSaude: null,
-        situacao: situacao({
-          saude: { estado: "indisponivel", ...SEM_ATENCAO },
+    it("tem dois selos: o do Ideb e o do mínimo", () => {
+      const cartao = card(
+        base({
+          vereditos: [
+            linha("ideb", "ok", "Subiu, era 5,4"),
+            linha(
+              "minimo_educacao",
+              "neutro",
+              "Em andamento, mínimo de 25% no ano",
+            ),
+          ],
         }),
-      }),
-      "saude",
-    );
-    expect(semMinimo).toBeUndefined();
-  });
-
-  it("cidade sem obras ou sem Ideb não gera card", () => {
-    expect(
-      card(base({ resumoObras: obras({ totalObras: 0 }) }), "obras"),
-    ).toBeUndefined();
-    expect(card(base({ resumoObras: null }), "obras")).toBeUndefined();
-    expect(
-      card(
-        base({ educacaoResumo: educacao({ notaIdebTexto: "—" }) }),
         "educacao",
-      ),
-    ).toBeUndefined();
-  });
+      );
+      expect(cartao?.selo?.tom).toBe("ok");
+      expect(cartao?.seloApoio?.tom).toBe("neutro");
+      expect(cartao?.apoio?.pergunta).toBe(
+        "E a Prefeitura aplica o mínimo exigido?",
+      );
+    });
 
-  it("Ideb em queda mostra a seta para baixo com era X e nunca gera etiqueta", () => {
-    const educacaoCard = card(
-      base({ educacaoResumo: educacao({ evolucaoTom: "atencao" }) }),
-      "educacao",
-    );
-    expect(educacaoCard?.complemento).toBe("era 5,4");
-    expect(educacaoCard?.sentidoComplemento).toBe("caiu");
-    expect(educacaoCard?.motivoAtencao).toBeNull();
-  });
+    it("Ideb em queda mostra a seta para baixo e o selo do resumo", () => {
+      const cartao = card(
+        base({
+          educacaoResumo: educacao({ evolucaoTom: "atencao" }),
+          vereditos: [linha("ideb", "warn", "Caiu, era 5,4")],
+        }),
+        "educacao",
+      );
+      expect(cartao?.sentidoComplemento).toBe("caiu");
+      expect(cartao?.selo?.tom).toBe("warn");
+    });
 
-  it("as fontes do card apontam para os links oficiais", () => {
-    const obrasCard = card(base(), "obras");
-    expect(obrasCard?.fontes[0]?.url).toMatch(/^https:\/\//);
-  });
-
-  it("o card compartilha a URL da página de detalhe", () => {
-    const obrasCard = card(base(), "obras");
-    expect(obrasCard?.detailUrl).toBeTruthy();
-    expect(obrasCard).not.toHaveProperty("textoCompartilhar");
-  });
-  it("farmácia em dia mostra a data da última posição de estoque", () => {
-    const saude = card(base({ farmaciaDataPosicao: "2026-11-10" }), "saude");
-    expect(saude?.manchete).toBe("Estoque atualizado em 10/11/2026");
-    expect(saude?.notaPeriodo).toBeNull();
-  });
-
-  it("sem data de posição, a manchete da farmácia não inventa data", () => {
-    expect(card(base(), "saude")?.manchete).toBe("Estoque divulgado em dia");
-  });
-
-  it("ano encerrado: o card da farmácia avisa que o estoque é o atual", () => {
-    const saude = card(
-      base({
-        ano: 2025,
-        isCurrentYear: false,
-        farmaciaDataPosicao: "2026-11-10",
-      }),
-      "saude",
-    );
-    expect(saude?.notaPeriodo).toBe("Situação atual, não de 2025.");
-  });
-
-  it("ano encerrado sem farmácia: o mínimo é do ano e não leva aviso", () => {
-    const saude = card(
-      base({ farmaciaStatus: "indisponivel", isCurrentYear: false }),
-      "saude",
-    );
-    expect(saude?.notaPeriodo).toBeNull();
+    it("sem Ideb, o card não existe", () => {
+      expect(card(base({ educacaoResumo: null }), "educacao")).toBeUndefined();
+    });
   });
 });
 
-describe("buildSituacaoCidadeCards - limite de gasto com pessoal (LRF)", () => {
-  const lrfPessoal = {
+describe("card de remédios", () => {
+  const params = {
+    ano: 2024,
+    isCurrentYear: true,
+    farmaciaStatus: "conforme" as const,
+    farmaciaDataPosicao: "2024-05-02",
+    farmaciaDetailUrl: "/farmacia",
+  };
+
+  it("com estoque divulgado: pergunta, data do estoque e fontes", () => {
+    expect(montarCardRemedios(params)).toMatchObject({
+      status: "conforme",
+      pergunta: "Tem remédio no posto de saúde?",
+      legenda: expect.stringContaining("Estoque atualizado em"),
+    });
+  });
+
+  it("sem estoque divulgado (apagão): mantém o card com o aviso", () => {
+    expect(
+      montarCardRemedios({ ...params, farmaciaStatus: "apagao" }),
+    ).toMatchObject({ status: "apagao", legenda: "Sem informação de estoque" });
+  });
+
+  it("sem farmácia, o card não existe", () => {
+    expect(
+      montarCardRemedios({ ...params, farmaciaStatus: "indisponivel" }),
+    ).toBeNull();
+  });
+
+  it("ano encerrado: avisa que o estoque é o atual", () => {
+    expect(
+      montarCardRemedios({ ...params, isCurrentYear: false })?.notaPeriodo,
+    ).toBe("Situação atual, não de 2024.");
+  });
+});
+
+describe("gasto com pessoal (LRF)", () => {
+  const lrfPessoal: LrfPessoalEntrada = {
     ano: 2031,
     periodo: 3,
-    periodicidade: "quadrimestral" as const,
+    periodicidade: "quadrimestral",
     percentualDespesaPessoal: 48.5,
     despesaPessoal12Meses: 123_000_000,
     receitaCorrenteLiquidaAjustada: 250_000_000,
-    statusLrf: "normal" as
-      | "normal"
-      | "alerta"
-      | "prudencial"
-      | "excedido"
-      | null,
-    limites: { maximo: 54, prudencial: 51.3, alerta: 48.6 } as {
-      maximo: number;
-      prudencial: number;
-      alerta: number;
-    } | null,
+    statusLrf: "normal",
+    limites: { maximo: 54, prudencial: 51.3, alerta: 48.6 },
   };
   const comLrf = (parcial: Partial<LrfPessoalEntrada> = {}) =>
     base({
       lrfPessoal: { ...lrfPessoal, ...parcial },
       lrfDetailUrl: "/p/pessoal",
-      emendasResumo: {
-        ano: 2031,
-        recebidoFavorecido: 1,
-        pagoEmenda: 1,
-        quantidadeEmendas: 1,
-        quantidadeChegou: 1,
-      },
-      emendasDetailUrl: "/p/emendas",
     });
 
   it("sem RGF ou sem link de detalhe, o card não existe", () => {
@@ -368,95 +297,51 @@ describe("buildSituacaoCidadeCards - limite de gasto com pessoal (LRF)", () => {
     expect(card(base({ lrfPessoal }), "lrf")).toBeUndefined();
   });
 
-  it("fica depois de Educação e antes de Emendas, com o número oficial do RGF e a fonte", () => {
-    const areas = buildSituacaoCidadeCards(comLrf()).map((c) => c.area);
-    expect(areas.indexOf("lrf")).toBe(areas.indexOf("emendas") - 1);
-    const lrf = card(comLrf(), "lrf");
-    expect(lrf?.pergunta).toBe(
-      "A Prefeitura respeita o limite de gasto com pessoal?",
-    );
-    // Manchete e barra usam a mesma precisão (2 casas).
-    expect(lrf?.manchete).toBe("48,50%");
-    expect(lrf?.notaOrigem).toMatch(
-      /3º quadrimestre de 2031.*não é calculado por nós/,
-    );
-    expect(lrf?.fontes).toEqual([FONTES_OFICIAIS.siconfi]);
-    expect(lrf?.detailUrl).toBe("/p/pessoal");
-    expect(lrf?.linhaComplementar).toMatch(/Dentro do limite legal de 54/);
-  });
-
-  it("a barra traz o par aplicado / limite legal, a base legal e os valores em reais do RGF", () => {
-    const medidor = card(comLrf(), "lrf")?.medidorLimite;
-    expect(medidor?.aplicadoTexto).toBe("48,50%");
-    expect(medidor?.limiteTexto).toMatch(/54,00/);
-    expect(medidor?.barraPercentual).toBe(48.5);
-    expect(medidor?.tracoLimitePercentual).toBe(54);
-    expect(medidor?.emAlerta).toBe(false);
-    expect(medidor?.urlBaseLegal).toMatch(/lcp101\.htm#art20$/);
-    expect(
-      medidor?.valoresSegmentos
-        ?.filter((segmento) => segmento.destaque)
-        .map((segmento) => segmento.texto),
-    ).toHaveLength(2);
-    expect(juntarSegmentos(medidor?.valoresSegmentos ?? [])).toMatch(
-      /123.* em gasto com pessoal, para uma receita corrente líquida de R\$ 250.*oficiais do RGF/,
+  it("um valor só, barra com duas marcas e contexto com o gasto em R$ e a RCL", () => {
+    const pessoal = card(comLrf(), "lrf");
+    expect(pessoal).toMatchObject({
+      manchete: "48,50%",
+      ancora: "limite-pessoal",
+      fontes: [FONTES_OFICIAIS.siconfi],
+      medidorLimite: null,
+    });
+    expect(pessoal?.medidorPessoal).toMatchObject({
+      percentual: 48.5,
+      limitePrudencial: 51.3,
+      limiteMaximo: 54,
+    });
+    expect(pessoal?.linhaComplementar).toMatch(
+      /em gasto com pessoal, para uma receita corrente líquida de .*nos 12 meses até o fim do 3º quadrimestre de 2031/,
     );
   });
 
-  it("a régua abre com a pergunta e a linha de status, sem repetir o par aplicado / limite", () => {
-    const medidor = card(comLrf(), "lrf")?.medidorLimite;
-    expect(medidor?.eyebrow).toBe("O gasto com pessoal passou do limite?");
-    expect(medidor?.linhaStatus).toBe(
-      "48,50% da receita nos 12 meses até o fim do 3º quadrimestre de 2031 (limite de 54,00%).",
+  it("o selo é o do resumo e o limite do ano ausente tira a barra", () => {
+    const pessoal = card(
+      base({
+        lrfPessoal: { ...lrfPessoal, limites: null },
+        lrfDetailUrl: "/p/pessoal",
+        vereditos: [linha("pessoal", "warn", "Acima do limite prudencial")],
+      }),
+      "lrf",
     );
-    expect(medidor?.exibirPar).toBe(false);
-    expect(medidor?.texto).toBe(medidor?.linhaStatus);
+    expect(pessoal?.selo?.tom).toBe("warn");
+    expect(pessoal?.medidorPessoal).toBeNull();
   });
 
-  it.each([
-    ["quadrimestral", 1, true],
-    ["quadrimestral", 2, true],
-    ["quadrimestral", 3, false],
-    ["semestral", 1, true],
-    ["semestral", 2, false],
-  ] as const)(
-    "período %s %i: 'Em andamento' = %s",
-    (periodicidade, periodo, andamento) => {
-      const status = card(comLrf({ periodicidade, periodo }), "lrf")
-        ?.medidorLimite?.linhaStatus;
-      expect(status?.startsWith("Em andamento: ")).toBe(andamento);
-      expect(status).toMatch(
-        /da receita nos 12 meses até o fim do .* \(limite de 54,00%\)\.$/,
-      );
-    },
-  );
-
-  it("acima do limite a barra sinaliza, e sem limite do ano não há barra", () => {
-    expect(
-      card(comLrf({ percentualDespesaPessoal: 55 }), "lrf")?.medidorLimite
-        ?.emAlerta,
-    ).toBe(true);
-    expect(
-      card(comLrf({ limites: null, statusLrf: null }), "lrf")?.medidorLimite,
-    ).toBeNull();
+  it("dado a conferir: sem barra, sem percentual como valor", () => {
+    const pessoal = card(comLrf({ dadoAConferir: true }), "lrf");
+    expect(pessoal?.medidorPessoal).toBeNull();
+    expect(pessoal?.manchete).not.toBe("48,50%");
   });
 
-  it("acima do limite diz qual faixa, sem acusar; sem limite do ano não afirma nada", () => {
-    expect(
-      card(comLrf({ statusLrf: "prudencial" }), "lrf")?.linhaComplementar,
-    ).toMatch(/Acima do limite prudencial/);
-    expect(
-      card(comLrf({ statusLrf: null, limites: null }), "lrf")
-        ?.linhaComplementar,
-    ).toBeNull();
-    // Limites preenchidos com status nulo não podem virar "Dentro do limite".
-    expect(
-      card(comLrf({ statusLrf: null }), "lrf")?.linhaComplementar,
-    ).toBeNull();
+  it("ano anterior oculto: sem valores nem barra", () => {
+    const pessoal = card(comLrf({ ocultoPorAnoAnterior: true }), "lrf");
+    expect(pessoal?.medidorPessoal).toBeNull();
+    expect(pessoal?.linhaComplementar).toBeNull();
   });
 });
 
-describe("buildSituacaoCidadeCards - emendas federais", () => {
+describe("emendas federais", () => {
   const resumo = {
     ano: 2031,
     recebidoFavorecido: 39_878_676,
@@ -476,91 +361,28 @@ describe("buildSituacaoCidadeCards - emendas federais", () => {
     expect(card(base({ emendasResumo: resumo }), "emendas")).toBeUndefined();
   });
 
-  it("vem depois dos demais, com o recebido em destaque, o pago da União sem somar, a fonte e a âncora", () => {
-    const cards = buildSituacaoCidadeCards(comEmendas());
-    expect(cards.at(-1)?.area).toBe("emendas");
+  it("valor e quantidade; a nota do critério da União sai do card (fica no detalhe)", () => {
     const emendas = card(comEmendas(), "emendas");
-    expect(emendas?.pergunta).toBe(
-      "Quanto dinheiro de emendas federais chegou à cidade?",
-    );
-    expect(emendas?.manchete).toMatch(/39,9/);
-    expect(emendas?.complemento).toBe("em 30 emendas");
-    expect(emendas?.linhaComplementar).toMatch(/não se somam/);
-    expect(emendas?.fontes).toEqual([FONTES_OFICIAIS.cguEmendas]);
-    // A data da fonte aparece legível (dd/mm/aaaa), nunca em formato ISO.
-    expect(emendas?.notaOrigem).toBe("Dados de 01/04/2031.");
-    expect(emendas?.ancora).toBe("emendas-federais");
-    expect(emendas?.detailUrl).toBe("/p/emendas?ano=2031");
-    expect(emendas?.tom).toBe("neutro");
+    expect(emendas).toMatchObject({
+      complemento: "em 30 emendas",
+      linhaComplementar: null,
+      selo: null,
+      ancora: "emendas-federais",
+      fontes: [FONTES_OFICIAIS.cguEmendas],
+    });
   });
 
-  it.each([
-    [
-      "recebido e pago",
-      { recebidoFavorecido: 39_900_000, pagoEmenda: 12_000_000 },
-      /^Recebido pela Prefeitura e pelos fundos municipais\. A União registra .+ como pago, por outro critério: os dois não se somam\.$/,
-    ],
-    [
-      "só recebido (pago zero)",
-      { recebidoFavorecido: 39_900_000, pagoEmenda: 0 },
-      /^Recebido pela Prefeitura e pelos fundos municipais\.$/,
-    ],
-    [
-      "só pago (recebido zero)",
-      { recebidoFavorecido: 0, pagoEmenda: 12_000_000, quantidadeChegou: 0 },
-      /^A União registra .+ como pago, mas nenhum valor aparece como recebido pela Prefeitura ou pelos fundos municipais\.$/,
-    ],
-    [
-      "nem recebido nem pago",
-      { recebidoFavorecido: 0, pagoEmenda: 0, quantidadeChegou: 0 },
-      /^A União ainda não registrou pagamento nestas emendas\.$/,
-    ],
-  ])(
-    "linha complementar do card de emendas: %s",
-    (_caso, parcial, esperado) => {
-      expect(card(comEmendas(parcial), "emendas")?.linhaComplementar).toMatch(
-        esperado,
-      );
-    },
-  );
-
-  it("pago zero nunca fala em 'não se somam' nem mostra R$ 0 na linha complementar", () => {
-    const linha = card(
-      comEmendas({ pagoEmenda: 0 }),
-      "emendas",
-    )?.linhaComplementar;
-    expect(linha).not.toMatch(/não se somam|R\$ 0/);
-  });
-
-  it("ano sem pagamento diz isso; emendas sem valor recebido nunca mostram R$ 0", () => {
-    const semPagamento = card(
-      comEmendas({ quantidadeEmendas: 0, quantidadeChegou: 0 }),
+  it("ano sem pagamento diz isso, sem R$ 0", () => {
+    const emendas = card(
+      comEmendas({ quantidadeEmendas: 0, quantidadeChegou: 0, pagoEmenda: 0 }),
       "emendas",
     );
-    expect(semPagamento?.manchete).toBe("Nenhuma emenda paga em 2031");
-    expect(semPagamento?.linhaComplementar).toBeNull();
-    const semRecebido = card(
-      comEmendas({ quantidadeChegou: 0, recebidoFavorecido: 0 }),
-      "emendas",
-    );
-    expect(semRecebido?.manchete).toBe("Nenhum valor recebido ainda");
+    expect(emendas?.manchete).toBe("Nenhuma emenda paga em 2031");
   });
 });
 
-describe("buildSituacaoCidadeCards - dívida da Prefeitura", () => {
-  const lrfPessoal = {
-    ano: 2031,
-    periodo: 3,
-    periodicidade: "quadrimestral" as const,
-    percentualDespesaPessoal: 48.5,
-    despesaPessoal12Meses: 123_000_000,
-    receitaCorrenteLiquidaAjustada: 250_000_000,
-    statusLrf: "normal" as const,
-    limites: { maximo: 54, prudencial: 51.3, alerta: 48.6 },
-  };
-  const divida = (
-    parcial: Partial<LrfDividaEntrada> = {},
-  ): LrfDividaEntrada => ({
+describe("dívida da Prefeitura", () => {
+  const divida: LrfDividaEntrada = {
     ano: 2031,
     periodo: 3,
     periodicidade: "quadrimestral",
@@ -571,164 +393,32 @@ describe("buildSituacaoCidadeCards - dívida da Prefeitura", () => {
     limiteDividaReais: 120_000_000,
     limitePercentualReceita: 120,
     alertaPercentualDoLimite: 90,
-    percentualDoLimite: 50,
-    statusDivida: "abaixo_do_alerta",
+    percentualDoLimite: 95,
+    statusDivida: "perto_do_limite",
     baseLegalLimite: {
       baseLegal: "Res. SF 40/2001 art. 3º II",
       urlBaseLegal: "https://exemplo.gov.br/resolucao-40",
     },
-    ...parcial,
-  });
-  const comDivida = (parcial: Partial<LrfDividaEntrada> | null = {}) =>
-    base({
-      lrfPessoal,
-      lrfDivida: parcial === null ? null : divida(parcial),
-      lrfDetailUrl: "/p/pessoal",
-      orcamentoDividaUrl: "/p/orcamento?ano=2031#divida",
-    });
+  } as LrfDividaEntrada;
 
-  it("o card de pessoal fica com um indicador só, mesmo com dívida em alerta", () => {
-    const lrf = card(
-      comDivida({ statusDivida: "acima_do_limite", percentualDoLimite: 110 }),
-      "lrf",
-    );
-    expect(lrf?.manchete).toBe("48,50%");
-    expect(lrf?.pergunta).toBe(
-      "A Prefeitura respeita o limite de gasto com pessoal?",
-    );
-    expect(lrf?.medidorLimite?.rotuloAplicado).toBeNull();
-    expect(lrf).not.toHaveProperty("dividaCard");
-  });
-
-  it("a home só ganha o card da dívida perto ou acima do limite, com link para /orcamento#divida", () => {
-    const perto = card(
-      comDivida({ statusDivida: "perto_do_limite", percentualDoLimite: 95 }),
+  it("só aparece perto ou acima do limite, sem selo e com link para /orcamento#divida", () => {
+    const cartao = card(
+      base({ lrfDivida: divida, orcamentoDividaUrl: "/p/orcamento#divida" }),
       "divida",
     );
-    const acima = card(
-      comDivida({ statusDivida: "acima_do_limite", percentualDoLimite: 110 }),
-      "divida",
-    );
-    expect(perto?.pergunta).toBe("A Prefeitura deve mais do que tem?");
-    expect(perto?.manchete).toMatch(
-      /^Perto do limite: 95,00% do que a lei permite/,
-    );
-    expect(perto?.medidorLimite).toMatchObject({
-      rotuloAplicado: "Dívida",
-      emAlerta: true,
+    expect(cartao).toMatchObject({
+      selo: null,
+      detailUrl: "/p/orcamento#divida",
+      ancora: "divida",
     });
-    expect(perto?.detailUrl).toBe("/p/orcamento?ano=2031#divida");
-    expect(acima?.manchete).toMatch(/^Acima do limite legal/);
-    expect(acima?.medidorLimite?.barraPercentual).toBe(100);
-  });
-
-  it.each([
-    ["abaixo do alerta", { statusDivida: "abaixo_do_alerta" as const }],
-    [
-      "credor líquido",
-      {
-        statusDivida: "divida_liquida_negativa" as const,
-        dividaConsolidadaLiquida: -10_000_000,
-        percentualDoLimite: null,
-      },
-    ],
-    [
-      "dado a conferir",
-      { statusDivida: "dado_a_conferir" as const, percentualDoLimite: null },
-    ],
-    [
-      "sem limite cadastrado",
-      { statusDivida: "sem_limite_cadastrado" as const },
-    ],
-  ])("em situação normal (%s) a home não mostra a dívida", (_nome, parcial) => {
-    expect(card(comDivida(parcial), "divida")).toBeUndefined();
-  });
-
-  it("sem dívida publicada ou sem destino do link, não há card", () => {
-    expect(card(comDivida(null), "divida")).toBeUndefined();
     expect(
       card(
         base({
-          lrfPessoal,
-          lrfDivida: divida({ statusDivida: "acima_do_limite" }),
-          lrfDetailUrl: "/p/pessoal",
+          lrfDivida: { ...divida, statusDivida: "abaixo_do_alerta" },
+          orcamentoDividaUrl: "/p/orcamento#divida",
         }),
         "divida",
       ),
     ).toBeUndefined();
-  });
-
-  it("a dívida não depende do card de pessoal: existe mesmo sem RGF de pessoal", () => {
-    const cards = buildSituacaoCidadeCards(
-      base({
-        lrfPessoal: null,
-        lrfDivida: divida({
-          statusDivida: "perto_do_limite",
-          percentualDoLimite: 95,
-        }),
-        orcamentoDividaUrl: "/p/orcamento#divida",
-      }),
-    );
-    expect(cards.some((c) => c.area === "lrf")).toBe(false);
-    expect(cards.some((c) => c.area === "divida")).toBe(true);
-  });
-
-  it("gasto com pessoal a conferir: a manchete não é o percentual; mostra os valores enviados, sem barra nem veredito", () => {
-    const lrf = card(
-      base({
-        lrfPessoal: {
-          ...lrfPessoal,
-          percentualDespesaPessoal: 150.89,
-          statusLrf: null,
-          dadoAConferir: true,
-        },
-        lrfDetailUrl: "/p/pessoal",
-      }),
-      "lrf",
-    );
-    expect(lrf?.manchete).toBe("Dado a conferir");
-    expect(lrf?.complemento).toBeNull();
-    expect(lrf?.medidorLimite).toBeNull();
-    expect(lrf?.linhaComplementar).toMatch(
-      /^Gasto com pessoal de .+ nos 12 meses até o fim do .+, para uma receita corrente líquida informada de .+\.$/,
-    );
-    // A nota fica separada da linha dos valores.
-    expect(lrf?.notaPeriodo).toBe(
-      "Os valores enviados ao Tesouro Nacional para este período e para os períodos próximos são inconsistentes entre si. Por isso não mostramos o percentual do limite. O que aparece é o que foi enviado; o gasto em reais pode estar correto.",
-    );
-    expect(lrf?.linhaComplementar).not.toMatch(/inconsistentes/);
-    expect(JSON.stringify(lrf)).not.toMatch(/150,89|Acima do limite/);
-  });
-
-  it("gasto com pessoal de ano anterior oculto: manchete e nota do período oculto, sem valores nem percentual", () => {
-    const lrf = card(
-      base({
-        lrfPessoal: {
-          ...lrfPessoal,
-          percentualDespesaPessoal: 150.89,
-          despesaPessoal12Meses: 34_000_000,
-          receitaCorrenteLiquidaAjustada: 33_000_000,
-          statusLrf: null,
-          dadoAConferir: true,
-          ocultoPorAnoAnterior: true,
-        },
-        lrfDetailUrl: "/p/pessoal",
-      }),
-      "lrf",
-    );
-    expect(lrf?.manchete).toBe("Período não mostrado");
-    expect(lrf?.complemento).toBeNull();
-    expect(lrf?.medidorLimite).toBeNull();
-    expect(lrf?.linhaComplementar).toBeNull();
-    expect(lrf?.notaOrigem).toBeNull();
-    expect(lrf?.notaPeriodo).toMatch(/^Não mostramos este período/);
-    expect(JSON.stringify(lrf)).not.toMatch(
-      /150,89|34,0 mi|33,0 mi|Gasto com pessoal de/,
-    );
-  });
-
-  it("gasto com pessoal consistente continua com o percentual como manchete", () => {
-    const lrf = card(base({ lrfPessoal, lrfDetailUrl: "/p/pessoal" }), "lrf");
-    expect(lrf?.manchete).toMatch(/%$/);
   });
 });

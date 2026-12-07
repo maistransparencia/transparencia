@@ -65,6 +65,11 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
       mesMaisRecente: 12,
       dataHomologacao: "2024-12-31",
       totalCaixaGeral: 12000000,
+      totalOficial: 12000000,
+      statusReconciliacao: "confere",
+      fonteTotal: "siconfi",
+      periodoReferencia: { ano: 2024, mes: 12 },
+      detalhamentoConfiavel: true,
       totalRecursosLivres: 4000000,
       totalRecursosVinculados: 8000000,
       totalCaixaPrevidencia: 0,
@@ -89,11 +94,6 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
     resumoFarmacia: { status: "conforme" },
     minimoSaude: null,
     minimoEducacao: null,
-    situacaoHome: {
-      saude: { estado: "indisponivel", emAtencao: false, motivo: null },
-      obras: { estado: "normal", emAtencao: false, motivo: null },
-      educacao: { estado: "indisponivel", emAtencao: false, motivo: null },
-    },
     resumoObras: {
       totalObras: 5,
       emExecucao: 2,
@@ -119,11 +119,7 @@ const props = {
 };
 
 function blocoDecimoTerceiro(): HTMLElement {
-  const bloco = screen
-    .getByRole("heading", { name: "Dinheiro que entra na cidade" })
-    .closest("section");
-  if (!bloco) throw new Error("bloco do 13º não encontrado");
-  return bloco;
+  return screen.getByRole("article", { name: "13º salário" });
 }
 
 describe("VisaoGeralPage", () => {
@@ -137,17 +133,16 @@ describe("VisaoGeralPage", () => {
     expect(
       screen.queryByText("Do orçamento autorizado ao pagamento"),
     ).toBeNull();
+    const caixa = screen.getByRole("article", { name: "Caixa" });
+    expect(caixa).toHaveTextContent(
+      "Quanto dinheiro a Prefeitura tem em caixa e bancos?",
+    );
     expect(
-      screen.getByRole("heading", {
-        name: /disponibilidade em caixa e bancos/i,
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/total em caixa municipal/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", {
-        name: /ver detalhamento por entidade em execução orçamentária/i,
-      }),
-    ).toBeInTheDocument();
+      within(caixa).getByRole("link", { name: "Ver por entidade" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("#disponibilidade-caixa"),
+    );
     expect(screen.queryByRole("heading", { name: "Em destaque" })).toBeNull();
     expect(screen.queryByText(/Sentinela cívica/i)).not.toBeInTheDocument();
     expect(
@@ -172,15 +167,15 @@ describe("VisaoGeralPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(titulos).toEqual([
+      "Resumo da cidade",
       "Como está a cidade hoje",
-      "Quanto dinheiro entrou",
-      "Para onde vai o dinheiro público",
+      "Dinheiro da Prefeitura",
       "Mais detalhes",
     ]);
     expect(screen.queryByText(/Ano/i, { selector: "select" })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(
-      screen.getByText(/saldo disponível nas contas da prefeitura/i),
+      screen.getByText(/dinheiro no banco não é sobra no orçamento/),
     ).toBeInTheDocument();
     ["Despesas", "Licitações e Contratos", "Pessoal"].forEach((nome) => {
       expect(
@@ -230,17 +225,15 @@ describe("VisaoGeralPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(titulos).toEqual([
+      "Resumo da cidade",
       "Como está a cidade hoje",
-      "Dinheiro que entra na cidade",
-      "Quanto dinheiro entrou",
-      "Para onde vai o dinheiro público",
+      "Dinheiro da Prefeitura",
       "Mais detalhes",
     ]);
     expect(
       screen.getByText("Quanto do 13º a Prefeitura já pagou este ano?"),
     ).toBeInTheDocument();
     expect(screen.getByText(/R\$\s?400/)).toBeInTheDocument();
-    expect(within(blocoDecimoTerceiro()).queryByRole("progressbar")).toBeNull();
     expect(
       screen.getByText(/Ainda não temos a data de cada pagamento/),
     ).toBeInTheDocument();
@@ -274,10 +267,10 @@ describe("VisaoGeralPage", () => {
     render(await VisaoGeralPage(props));
 
     expect(
-      screen.getByText("Ainda sem informação de pagamento"),
+      within(blocoDecimoTerceiro()).getByText("Sem informação de pagamento"),
     ).toBeInTheDocument();
+    expect(within(blocoDecimoTerceiro()).getByText(/^—/)).toBeInTheDocument();
     expect(screen.queryByText("Servidores ativos")).toBeNull();
-    expect(within(blocoDecimoTerceiro()).queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/atrasad|não pagou/i)).toBeNull();
   });
 
@@ -285,9 +278,7 @@ describe("VisaoGeralPage", () => {
     loadVisaoGeralDataMock.mockResolvedValue(makeRaw({ decimoTerceiro: null }));
     render(await VisaoGeralPage(props));
 
-    expect(
-      screen.queryByRole("heading", { name: "Dinheiro que entra na cidade" }),
-    ).toBeNull();
+    expect(screen.queryByRole("article", { name: "13º salário" })).toBeNull();
     expect(
       screen.queryByText("Quanto do 13º a Prefeitura já pagou este ano?"),
     ).toBeNull();
@@ -344,18 +335,19 @@ describe("VisaoGeralPage", () => {
     );
     render(await VisaoGeralPage(props));
     const card = screen.getByRole("article", { name: "Educação" });
-    expect(card).toHaveTextContent("Ideb 5,9");
+    expect(card).toHaveTextContent("5,9");
+    expect(card).toHaveTextContent("Ideb");
     expect(
       within(card).getByRole("link", { name: /Ver detalhes/ }),
     ).toHaveAttribute("href", expect.stringContaining("/educacao"));
   });
 
-  it("apagao da farmacia mostra Sem informação de estoque, sem etiqueta e com Ver detalhes", async () => {
+  it("apagao da farmacia: card Remédios no posto com o aviso, sem busca e com Ver detalhes", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({ resumoFarmacia: { status: "apagao" } }),
     );
     render(await VisaoGeralPage(props));
-    const card = screen.getByRole("article", { name: "Saúde" });
+    const card = screen.getByRole("article", { name: "Remédios no posto" });
     expect(card).toHaveTextContent("Sem informação de estoque");
     expect(card).toHaveTextContent(/não quer dizer que falta remédio/);
     expect(within(card).queryByText("Merece atenção")).toBeNull();
@@ -364,7 +356,7 @@ describe("VisaoGeralPage", () => {
     ).toBeNull();
     expect(
       within(card).getByRole("link", { name: /Ver detalhes/ }),
-    ).toHaveAttribute("href", expect.stringContaining("/saude"));
+    ).toHaveAttribute("href", expect.stringContaining("/farmacia"));
   });
 
   it("conforme da farmacia mostra o campo de busca", async () => {
@@ -403,27 +395,48 @@ describe("VisaoGeralPage", () => {
     expect(pilula.getAttribute("href")).toContain("/farmacia?q=dipirona");
   });
 
-  it("obra paralisada mostra Merece atenção sempre com o motivo escrito", async () => {
+  it("obra paralisada: o card mostra o mesmo selo do resumo, com o motivo escrito", async () => {
+    loadVisaoGeralDataMock.mockResolvedValue(makeRaw());
+    const { container } = render(await VisaoGeralPage(props));
+    const card = screen.getByRole("article", { name: "Obras" });
+    expect(card).toHaveTextContent("1 obra parada");
+    const resumo = container.querySelector("#resumo-cidade") as HTMLElement;
+    expect(
+      within(resumo).getByRole("link", { name: /Obras/ }),
+    ).toHaveTextContent("1 obra parada");
+  });
+
+  it("Ideb em queda: resumo e card dizem o mesmo (Merece atenção nos dois)", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({
-        situacaoHome: {
-          saude: { estado: "indisponivel", emAtencao: false, motivo: null },
-          obras: {
-            estado: "normal",
-            emAtencao: true,
-            motivo: "obra_paralisada",
-          },
-          educacao: { estado: "indisponivel", emAtencao: false, motivo: null },
+        resumoEducacao: {
+          portalSlug: "porciuncula-rj",
+          ano: 2023,
+          notaIdeb: 5.1,
+          crescimentoPontosIdeb: -0.3,
+          atingiuMeta: false,
+          posicaoRanking: 3,
+          totalMunicipios: 92,
+          variacaoPosicoes: -1,
+          despesaLiquidadaEducacao: 1000000,
+          anosIniciais: { notaIdeb: 5.1 },
+          anosFinais: { notaIdeb: 5.3 },
         },
       }),
     );
-    render(await VisaoGeralPage(props));
-    const card = screen.getByRole("article", { name: "Obras" });
-    expect(card).toHaveTextContent("Merece atenção");
-    expect(card).toHaveTextContent("1 obra está parada.");
+    const { container } = render(await VisaoGeralPage(props));
+    const card = screen.getByRole("article", { name: "Educação" });
+    expect(card).toHaveTextContent("Caiu, era 5,4");
+    const resumo = container.querySelector("#resumo-cidade") as HTMLElement;
+    expect(
+      within(within(resumo).getByTestId("resumo-grupo-atencao")).getByRole(
+        "link",
+        { name: /Ideb/ },
+      ),
+    ).toHaveTextContent("Caiu, era 5,4");
   });
 
-  it("ordena Saúde, Obras e Educação antes do radar e do pipeline", async () => {
+  it("ordena Remédios, Obras e Educação antes do dinheiro que entrou", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({
         resumoFarmacia: { status: "apagao" },
@@ -443,12 +456,10 @@ describe("VisaoGeralPage", () => {
       }),
     );
     render(await VisaoGeralPage(props));
-    const saude = screen.getByRole("article", { name: "Saúde" });
+    const saude = screen.getByRole("article", { name: "Remédios no posto" });
     const obras = screen.getByRole("article", { name: "Obras" });
     const educacao = screen.getByRole("article", { name: "Educação" });
-    const dinheiro = screen.getByRole("heading", {
-      name: "Quanto dinheiro entrou",
-    });
+    const dinheiro = screen.getByRole("article", { name: "Arrecadação" });
     const precede = (anterior: Element, posterior: Element) =>
       Boolean(
         anterior.compareDocumentPosition(posterior) &
@@ -509,18 +520,22 @@ describe("VisaoGeralPage", () => {
     expect(screen.queryByRole("article", { name: "Educação" })).toBeNull();
   });
 
-  it("cada seção abre com SectionHeader (filete de 2px) e espaçamento responsivo", async () => {
+  it("os cards de dinheiro seguem o padrão dos temas e a página tem espaçamento responsivo", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({ resumoFarmacia: { status: "apagao" } }),
     );
     const { container } = render(await VisaoGeralPage(props));
-    const titulos = ["Quanto dinheiro entrou", "Mais detalhes"];
-    titulos.forEach((titulo) => {
-      const cabecalho = screen
-        .getByRole("heading", { name: titulo })
-        .closest("header");
-      expect(cabecalho).toHaveClass("border-t-2", "border-ink");
+    ["Arrecadação", "Despesa", "Caixa"].forEach((nome) => {
+      const card = screen.getByRole("article", { name: nome });
+      expect(card).toHaveClass("panel");
+      expect(
+        within(card).getByRole("heading", { level: 3 }),
+      ).toBeInTheDocument();
     });
+    const cabecalho = screen
+      .getByRole("heading", { name: "Mais detalhes" })
+      .closest("header");
+    expect(cabecalho).toHaveClass("border-t-2", "border-ink");
     const raiz = container.firstElementChild;
     expect(raiz).toHaveClass("space-y-12", "md:space-y-16", "bg-page");
   });
@@ -606,6 +621,57 @@ describe("VisaoGeralPage", () => {
     expect(screen.getByText(/Dados de 2027/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/Porci[uú]ncula|Natividade/);
   });
+  describe("resumo da cidade nas quatro combinações de portal e farmácia", () => {
+    it.each([
+      {
+        nome: "sem portal e sem farmácia",
+        portal: false,
+        farmacia: "indisponivel",
+      },
+      { nome: "com portal e com farmácia", portal: true, farmacia: "conforme" },
+      { nome: "só com portal", portal: true, farmacia: "indisponivel" },
+      { nome: "só com farmácia", portal: false, farmacia: "conforme" },
+    ])("$nome", async ({ portal, farmacia }) => {
+      loadVisaoGeralDataMock.mockResolvedValue(
+        makeRaw({
+          semProvedorMunicipal: !portal,
+          resumoFarmacia: { status: farmacia },
+          fonte: { totalArrecadado: 90, totalPrevisto: 100 },
+        }),
+      );
+      const { container } = render(await VisaoGeralPage(props));
+      const resumo = container.querySelector("#resumo-cidade") as HTMLElement;
+      expect(resumo).toHaveClass("md:hidden");
+      expect(
+        within(resumo).getByRole("heading", {
+          level: 2,
+          name: "Resumo da cidade",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(resumo).getByRole("link", { name: /Obras/ }),
+      ).toHaveAttribute("href", "#obras");
+      expect(container.querySelector("#obras")).not.toBeNull();
+      expect(within(resumo).queryByText("Remédios no posto")).toBeNull();
+      const temArrecadacao = within(resumo).queryByRole("link", {
+        name: /Arrecadação/,
+      });
+      expect(temArrecadacao !== null).toBe(portal);
+    });
+
+    it("grupo vazio não aparece: sem obra parada, nenhum Merece atenção", async () => {
+      loadVisaoGeralDataMock.mockResolvedValue(
+        makeRaw({
+          resumoObras: { ...makeRaw().resumoObras, paralisadas: 0 },
+        }),
+      );
+      const { container } = render(await VisaoGeralPage(props));
+      expect(
+        container.querySelector('[data-testid="resumo-grupo-atencao"]'),
+      ).toBeNull();
+    });
+  });
+
   describe("cidade só com dados federais e estaduais", () => {
     const renderSoFederalEstadual = async (overrides = {}) => {
       loadVisaoGeralDataMock.mockResolvedValue(
@@ -626,14 +692,24 @@ describe("VisaoGeralPage", () => {
     it("mostra a faixa sem link para o bloco de cobertura e sem Merece atenção", async () => {
       const { container } = await renderSoFederalEstadual();
       expect(
-        screen.getByText(/Os dados vêm de órgãos federais e estaduais/),
+        screen.getByText(
+          /de órgãos federais e estaduais\. Este site ainda não tem os da Prefeitura\./,
+        ),
       ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Saiba mais" })).toHaveAttribute(
+        "href",
+        "/outra_cidade_prefeitura/metodologia#cidades-sem-portal",
+      );
+      expect(
+        screen.queryByText("De onde vêm os dados desta cidade"),
+      ).toBeNull();
       expect(container.querySelector("#cobertura")).toBeNull();
       expect(screen.queryByText("O que este portal cobre")).toBeNull();
       expect(
         screen.queryByRole("link", { name: "O que este portal cobre" }),
       ).toBeNull();
-      expect(screen.queryByText("Merece atenção")).not.toBeInTheDocument();
+      const cards = container.querySelector("#situacao-cidade") as HTMLElement;
+      expect(within(cards).queryByText("Merece atenção")).toBeNull();
       expect(container.textContent).not.toMatch(/obrigat|descumpr/i);
     });
 
@@ -670,7 +746,7 @@ describe("VisaoGeralPage", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        within(secao).getByText(/não equivale a superávit orçamentário livre/),
+        within(secao).getByText(/dinheiro no banco não é sobra no orçamento/),
       ).toBeInTheDocument();
       expect(
         within(secao).queryByRole("link", { name: /Execução Orçamentária/ }),

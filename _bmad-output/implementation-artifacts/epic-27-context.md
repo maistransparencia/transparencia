@@ -50,3 +50,4 @@ A home deixa de abrir pela arrecadação e passa a abrir pela pergunta "Como est
 - 27.4 altera o `pago_13` de `/pessoal` (testes de paridade e `DecimoTerceiroCard` ajustados).
 - 27.5 atualiza a Story 23.5 (Epic 23) com o mesmo rótulo de erro/sugestão por indicador.
 - Release: 27.1 a 27.3 no release; 27.4 entra se ficar pronta (janela do 13º é nov/dez).
+- 27.6 (2026-12-07, em revisão na branch `feature/home-improvement`) depende de 27.1 a 27.5 e **substitui** duas decisões do épico: Ideb em queda passa a dar "Merece atenção" e o "Compartilhar" sai dos cards. Mexe em dbt (`fct_saldo_caixa_siconfi`, `fct_caixa_reconciliacao_rgf`, seed de poder/órgão), `@transparencia/db`, `packages/ui` e na home; ver a Story 27.6 em `epics.md`.

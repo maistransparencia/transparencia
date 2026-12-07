@@ -11,6 +11,10 @@ export const LEGISLACAO = {
     nome: "Lei de Responsabilidade Fiscal (LC 101/2000)",
     url: `${PLANALTO}/leis/lcp/lcp101.htm`,
   },
+  lcp141: {
+    nome: "Lei Complementar 141/2012 (gasto mínimo em saúde)",
+    url: `${PLANALTO}/leis/lcp/lcp141.htm`,
+  },
   lcp131: {
     nome: "Lei da Transparência (LC 131/2009)",
     url: `${PLANALTO}/leis/lcp/lcp131.htm`,

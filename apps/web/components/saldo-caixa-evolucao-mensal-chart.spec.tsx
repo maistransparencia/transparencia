@@ -10,6 +10,7 @@ const pontos = [
     saldoCaixaBancos: 3000,
     saldoRecursosLivres: 1000,
     saldoRecursosVinculados: 2000,
+    statusReconciliacao: "confere" as const,
   },
   {
     mesReferencia: 2,
@@ -18,6 +19,7 @@ const pontos = [
     saldoCaixaBancos: 4000,
     saldoRecursosLivres: 1500,
     saldoRecursosVinculados: 2500,
+    statusReconciliacao: "confere" as const,
   },
 ];
 

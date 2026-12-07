@@ -4308,6 +4308,8 @@ So that the migration of the remaining tables (Story 26.3 onward) is executed in
 
 ## Epic 27: Home: a Situação da Cidade Primeiro
 
+> **Atualização 2026-12-07:** a Story 27.6 (resumo da cidade e cards de tema redesenhados) substitui quatro decisões deste épico: (1) o Ideb em queda **passa a gerar** "Merece atenção" (decisão do Julio); (2) a etiqueta deixa de ter só dois gatilhos e segue a tabela de vereditos da 27.6 (pessoal, obras, mínimos, Ideb); (3) o "Compartilhar" **sai de cada card** (fica o compartilhar global do menu lateral e da barra do topo); (4) a home ganha o **resumo da cidade** no celular e os cards de Pessoal e Caixa entram no padrão dos cards de tema.
+
 A página inicial deixa de abrir pela arrecadação e passa a abrir pela pergunta "Como está a minha cidade hoje?". Os três temas que mais pesam em cidade pequena (saúde, obras e educação) viram cards de situação, cada um com a pergunta do cidadão, a resposta em uma frase e a régua que a sustenta. O dinheiro fica logo abaixo, em duas perguntas separadas: "Dinheiro que entra na cidade" (o 13º dos servidores, só na época) e "Para onde vai o dinheiro público" (o hero fiscal rebaixado). Origem: sessão de produto e UX de 2026-11-09 com mockups em `https://claude.ai/artifact/E27agKixrsAExv4Pgwb5ih` (canvas privado do Julio; a decisão final está neste texto, não no canvas). Depois das refatorações de Educação (Epic 24) e Saúde (Epic 25), a home é a última página que ainda abre como relatório contábil.
 
 **Público (informado pelo Julio em 2026-11-09):** hoje, pessoas com mais de 30 anos vindas do Facebook; a meta é alcançar a faixa anterior, vinda do Instagram. Quase todos leigos. Os municípios são pequenos e os próximos também serão. Daí: celular primeiro, uma resposta curta por card, botão "Compartilhar" em cada card e nada de jargão. O 13º interessa sobretudo ao **comerciante local** (o dinheiro da folha vira venda na cidade), não ao servidor.
@@ -4510,6 +4512,42 @@ So that I decide where to go without guessing, the person I share with sees the 
 **Fora do escopo:** "Reportar erro" por indicador (Story 23.5); "Direito de resposta" está no backlog; lembrar a sidebar recolhida; mudanças no menu do celular.
 
 **Dependências:** Stories 27.2 e 27.3 (done).
+
+### Story 27.6: Resumo da Cidade e Cards de Tema Redesenhados (Home no Celular)
+
+As a citizen,  
+I want the home to tell me in ten seconds whether the city is doing well and where to look first,  
+So that I do not have to read every card to find what needs attention.
+
+**Origem:** incômodo do Julio com a disposição da home no celular (2026-12-06), análise de design e handoff aprovado por ele (referência visual: canvas privado `0f772979-d08b-4297-8597-c85bcef27811`, quatro telas de 360 px: Campos dos Goytacazes e Porciúncula, antes e depois). Orquestração em sessões separadas (implementação e revisão). Implementada na branch `feature/home-improvement` (29 commits sobre `69db03d6`); **status: em revisão**, merge local pelo Julio.
+
+**Acceptance Criteria:**
+
+*Veredito por tema (`@transparencia/db`, `queries/veredito-cidade.ts`)*
+- **Given** os dados já calculados do município
+- **When** o veredito é montado
+- **Then** uma **única função** (`calcularVereditosCidade`) devolve tom (`ok`, `warn`, `danger`, `neutro`), código em snake_case e grupo derivado do tom (`atencao`, `em_dia`, `acompanhar`), e **resumo e card usam o mesmo resultado**; o texto vem de mapas exaustivos por código no web.
+- **And** regras: pessoal `ok` abaixo do prudencial (95% do limite, LRF art. 22 p.ú.), `warn` entre o prudencial e o máximo, `danger` no máximo ou acima; obras `warn` com obra paralisada, senão neutro; mínimo de saúde e de educação `ok` se cumprido, abaixo vira `neutro` "Em andamento" no ano atual e `warn` no ano encerrado; Ideb `ok` se subiu, `neutro` se igual ou sem nota anterior, **`warn` se caiu** (decisão do Julio, 2026-12-07); emendas, arrecadação, despesa e caixa **sempre neutro**. A faixa de alerta (90%, art. 59) não gera selo. Cada regra tem teste unitário e está documentada em "Metodologia e fontes".
+- **And** o ano fechado vem de `anoExercicio < anoAtual` injetados, nunca de relógio escondido; a nota anterior do Ideb é calculada (nota atual menos crescimento publicado) e a Metodologia diz isso.
+
+*Resumo da cidade (celular, `md:hidden`)*
+- **And** a faixa "Resumo da cidade" (fundo `line2`, exceção ao `DESIGN.md` aprovada pelo Julio) lista uma linha por card com valor, em três grupos (Merece atenção, Em dia, Para acompanhar; danger antes de warn; grupo vazio não aparece). Cada linha é link para o card (âncora), tem 60 px de altura mínima e mostra tema, veredito com ícone e valor. Remédios no posto fica acima do resumo.
+
+*Cards de tema (todas as larguras)*
+- **And** `TemaCard`: eyebrow, pergunta em serifa, selo de veredito (`VereditoBadge`), valor com caption, barra (`ThresholdMeter` com `MeterMarker`, ou `BarraSegmentada`), frase de contexto e rodapé "Fonte: … / Ver detalhes" (`CardRodape`). Saúde (só o mínimo), Obras (barra segmentada e mini-mapa), Educação (Ideb e mínimo), Gasto com pessoal (um valor e duas marcas), Emendas, 13º, Arrecadação, Despesa e Caixa. Citações de lei e notas longas vão para o detalhe, sem remover informação do site.
+- **And** o **"Compartilhar" sai dos cards** (substitui a 27.5); o evento `situacao_card_compartilhado` deixa de existir.
+
+*Caixa conferido com o RGF*
+- **And** o caixa da Prefeitura (órgão `10131` da MSC) é comparado com a Disponibilidade de Caixa Bruta do RGF Anexo 02 (`fct_caixa_reconciliacao_rgf`, limiar 5% em `limiar_reconciliacao_caixa`): `confere` usa o Siconfi; `diverge` usa o **RGF como referência** (declaração da própria Prefeitura, com nota de fonte e período); `sem_referencia` mostra o Siconfi como "ainda sem conferência". A divisão por fonte de recurso só aparece com detalhamento confiável (status `confere`, "sem fonte" até 0,5 do total, sem saldo negativo relevante). Só os órgãos `10131` (Prefeitura) e `10132` (RPPS municipal) entram; outros códigos geram aviso `warn` do dbt para a equipe.
+
+*Qualidade*
+- **And** `make test`, `make check`, `pnpm test`, `pnpm typecheck` e `tokens-contraste.spec` passam; `CHANGELOG.md`, `llms.txt` e `llms-full.txt` atualizados (Regra 12); `DESIGN.md` e `EXPERIENCE.md` atualizados (Regra 25). Dois reviews (completo e enxuto) com os achados corrigidos.
+
+**Substitui:** decisões do Epic 27 sobre os dois gatilhos de "Merece atenção" (Ideb em queda agora dispara) e sobre o compartilhar por card; o "Compartilhar" da Story 27.5 para os cards.
+
+**Fora do escopo / pendências:** ver `deferred-work.md` ("Deferred from: home-improvement (2026-12-07)"): RGF e RPPS, RPPS de Miguel Pereira no `10102`, remoção de `calcularSituacaoHome`, renomear `totalOficial`, comparador do prudencial para o jurista confirmar e a conferência manual de contraste AA.
+
+**Dependências:** Stories 27.1 a 27.5 (done).
 
 ---
 

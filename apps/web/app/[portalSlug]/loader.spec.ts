@@ -18,7 +18,6 @@ const {
   getSaudeMinimoConstitucionalMock,
   getEducacaoSiopeMock,
   getDecimoTerceiroHomeMock,
-  calcularSituacaoHomeMock,
   notFoundMock,
 } = vi.hoisted(() => ({
   getEntidadesMock: vi.fn(),
@@ -38,7 +37,6 @@ const {
   getSaudeMinimoConstitucionalMock: vi.fn().mockResolvedValue(null),
   getEducacaoSiopeMock: vi.fn().mockResolvedValue(null),
   getDecimoTerceiroHomeMock: vi.fn().mockResolvedValue(null),
-  calcularSituacaoHomeMock: vi.fn().mockReturnValue({ sentinela: true }),
   notFoundMock: vi.fn(() => {
     throw new Error("NEXT_NOT_FOUND");
   }),
@@ -91,7 +89,6 @@ vi.mock("@transparencia/db", () => ({
   getSaudeMinimoConstitucional: getSaudeMinimoConstitucionalMock,
   getEducacaoSiope: getEducacaoSiopeMock,
   getDecimoTerceiroHome: getDecimoTerceiroHomeMock,
-  calcularSituacaoHome: calcularSituacaoHomeMock,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -486,14 +483,6 @@ describe("loadVisaoGeralData", () => {
       });
       expect(result.minimoSaude).toBe(minimoSaude);
       expect(result.minimoEducacao).toBe(minimoEducacao);
-      expect(calcularSituacaoHomeMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          anoFechado: true,
-          minimoSaude,
-          minimoEducacao,
-        }),
-      );
-      expect(result.situacaoHome).toEqual({ sentinela: true });
     });
 
     it("não derruba a página quando uma fonte falha: área indisponível", async () => {
@@ -506,22 +495,6 @@ describe("loadVisaoGeralData", () => {
 
       expect(result.minimoSaude).toBeNull();
       expect(result.minimoEducacao).toBeNull();
-      expect(calcularSituacaoHomeMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({ minimoSaude: null, minimoEducacao: null }),
-      );
-    });
-
-    it("trata o ano corrente como não fechado", async () => {
-      getEntidadesMock.mockResolvedValue([{ id: "empresa-1" }]);
-      getPosicaoFiscalMetricsMock.mockResolvedValue(null);
-      getSaudeMinimoConstitucionalMock.mockResolvedValue(null);
-      getEducacaoSiopeMock.mockResolvedValue(null);
-
-      await loadVisaoGeralData("porciuncula", {});
-
-      expect(calcularSituacaoHomeMock).toHaveBeenLastCalledWith(
-        expect.objectContaining({ anoFechado: false }),
-      );
     });
   });
 });

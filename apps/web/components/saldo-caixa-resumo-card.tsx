@@ -1,18 +1,21 @@
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
-import { ExternalLinkPill, fmtCompact, fmtPercent } from "@transparencia/ui";
-import { AlertCircle, ArrowRight, Info } from "lucide-react";
-import Link from "next/link";
-import type React from "react";
+import { BarraSegmentada, fmtCompact, fmtPercent } from "@transparencia/ui";
+import { caixaDaHome, textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
-import { BarraComposicaoSaldo } from "./barra-composicao-saldo";
+import {
+  FRASE_DIVISAO_NAO_CONFIRMADA,
+  notaFonteCaixa,
+} from "@/lib/nota-fonte-caixa";
+import { TemaCard } from "./tema-card";
 
 export interface SaldoCaixaResumoCardProps {
   posicaoFinanceira?: SiconfiPosicaoFinanceiraDTO | null;
   ano: number;
-  /** Página do detalhamento por entidade; sem ela (cidade sem portal municipal) os links não aparecem. */
-  detailUrl?: string;
+  /** Página do detalhamento; sempre presente na home, onde o card tem o link do rodapé. */
+  detailUrl: string;
+  /** "Ver por entidade" onde existe detalhe por entidade; "Ver detalhes" nos demais. */
+  rotuloDetalhe?: string;
   hasEntityFilter?: boolean;
-  className?: string;
 }
 
 const MESES_NOMES: Record<number, string> = {
@@ -34,214 +37,123 @@ function getMesNome(mes: number): string {
   return MESES_NOMES[mes] ?? `Mês ${String(mes).padStart(2, "0")}`;
 }
 
-function getVariacaoTextClass(variacao: number): string {
-  if (variacao > 0) return "text-ok-text";
-  if (variacao < 0) return "text-danger-text";
-  return "text-mute2";
-}
+const PERGUNTA_CAIXA = "Quanto dinheiro a Prefeitura tem em caixa e bancos?";
 
-/** Subseção da mesma seção do pipeline: sem régua própria, título serif menor. */
-function CabecalhoDisponibilidade({
-  description,
-  action,
-}: {
-  description?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <header className="pb-4">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h3>Disponibilidade em Caixa e Bancos</h3>
-        {action}
-      </div>
-      {description && <p className="text-mute2 mt-1 text-xs">{description}</p>}
-    </header>
-  );
-}
+/** Parte do total em 0 a 100%; `null` quando a parte ou o total é negativo ou o total é zero (nunca calcula sobre negativo). */
+const parteDoCaixa = (parte: number, total: number): number | null => {
+  if (total <= 0 || parte < 0) return null;
+  return Math.min((parte / total) * 100, 100);
+};
 
+const textoParte = (valor: number, percentual: number | null): string =>
+  percentual === null
+    ? fmtCompact(valor)
+    : `${fmtCompact(valor)} (${fmtPercent(percentual)})`;
+
+/** Card do caixa: um título só e o mesmo padrão dos outros temas; SICONFI é a linha de fonte. */
 export function SaldoCaixaResumoCard({
   posicaoFinanceira,
   ano,
   detailUrl,
+  rotuloDetalhe = "Ver detalhes",
   hasEntityFilter = false,
-  className = "",
 }: SaldoCaixaResumoCardProps) {
+  const moldura = {
+    id: "caixa-bancos",
+    eyebrow: "Caixa",
+    pergunta: PERGUNTA_CAIXA,
+    fontes: [FONTES_OFICIAIS.siconfi],
+    href: detailUrl,
+    rotuloDetalhe,
+  };
+
   if (hasEntityFilter) {
     return (
-      <section
-        aria-label="Disponibilidade Financeira em Caixa"
-        className={className}
-      >
-        <CabecalhoDisponibilidade
-          description="Contas bancárias e aplicações homologadas pelo Tesouro Nacional (SICONFI MSC)"
-          action={
-            <span className="border-line text-mute2 inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium">
-              Visão Consolidada
-            </span>
-          }
-        />
-
-        <div className="border-line text-ink flex items-start gap-3 border-y py-4 text-xs">
-          <Info className="text-brand mt-0.5 h-4 w-4 shrink-0" />
-          <div className="leading-relaxed">
-            <span className="text-ink font-semibold">
-              Disponibilidade contábil exibida na visão consolidada municipal.
-            </span>{" "}
-            A disponibilidade em caixa do Tesouro Nacional reflete o montante
-            macro de todo o Poder Executivo. Para visualizá-la, selecione{" "}
-            <strong>Todas as entidades</strong>.
-          </div>
-        </div>
-      </section>
+      <TemaCard {...moldura}>
+        <p>
+          <strong>
+            A disponibilidade em caixa é da visão consolidada municipal.
+          </strong>{" "}
+          O saldo do Tesouro Nacional reflete o total de todo o Poder Executivo.
+          Para vê-lo, selecione <strong>Todas as entidades</strong>.
+        </p>
+      </TemaCard>
     );
   }
 
   if (!posicaoFinanceira || posicaoFinanceira.entidades.length === 0) {
     return (
-      <section
-        aria-label="Disponibilidade Financeira em Caixa"
-        className={className}
-      >
-        <CabecalhoDisponibilidade
-          description="Contas bancárias e aplicações homologadas pelo Tesouro Nacional (SICONFI MSC)"
-          action={
-            <ExternalLinkPill
-              href={FONTES_OFICIAIS.siconfi.url}
-              title="Matriz de Saldos Contábeis (MSC) homologada pela Secretaria do Tesouro Nacional"
-            >
-              SICONFI
-            </ExternalLinkPill>
-          }
-        />
-
-        <div className="border-line flex flex-col items-center justify-center border-y p-6 text-center">
-          <AlertCircle className="text-mute3 mb-2 h-6 w-6" />
-          <p className="text-ink text-sm font-medium">
-            Aguardando homologação da remessa MSC pelo Tesouro Nacional para o
-            exercício de {ano}.
-          </p>
-          {detailUrl && (
-            <div className="mt-3">
-              <Link
-                href={detailUrl}
-                className="text-brand inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-              >
-                <span>Ver execução orçamentária municipal</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
+      <TemaCard {...moldura}>
+        <p className="caption">
+          Aguardando homologação da remessa MSC pelo Tesouro Nacional para o
+          exercício de {ano}.
+        </p>
+      </TemaCard>
     );
   }
 
   const {
-    mesMaisRecente,
-    totalCaixaGeral,
+    periodoReferencia,
+    totalOficial,
     totalRecursosLivres,
     totalRecursosVinculados,
+    detalhamentoConfiavel,
   } = posicaoFinanceira;
-  const mesExtenso = getMesNome(mesMaisRecente);
-
-  const pctLivres = (() => {
-    if (totalCaixaGeral <= 0) return 0;
-    return Math.min(
-      Math.max((totalRecursosLivres / totalCaixaGeral) * 100, 0),
-      100,
-    );
-  })();
-
-  const pctVinculados = (() => {
-    if (totalCaixaGeral <= 0) return 0;
-    return Math.min(
-      Math.max((totalRecursosVinculados / totalCaixaGeral) * 100, 0),
-      100,
-    );
-  })();
+  const percentualLivres = parteDoCaixa(totalRecursosLivres, totalOficial);
+  const percentualReservado = parteDoCaixa(
+    totalRecursosVinculados,
+    totalOficial,
+  );
+  const caixa = caixaDaHome(posicaoFinanceira, false);
+  const variacao = caixa
+    ? textoVariacaoCaixa(caixa.variacaoAnualPercentual, caixa.anoAnterior)
+    : null;
+  const nota = notaFonteCaixa(posicaoFinanceira);
 
   return (
-    <section
-      aria-label="Disponibilidade Financeira em Caixa"
-      className={className}
-    >
-      <CabecalhoDisponibilidade
-        description="Saldo disponível nas contas da Prefeitura, conforme o Tesouro Nacional (SICONFI MSC)"
-        action={
-          <ExternalLinkPill
-            href={FONTES_OFICIAIS.siconfi.url}
-            className="eyebrow"
-          >
-            SICONFI
-          </ExternalLinkPill>
-        }
-      />
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[auto_1fr] md:gap-12">
-        <div>
-          <span className="text-mute2 text-xs">
-            Posição: {mesExtenso}/{ano}
-          </span>
-          <p className="sr-only">Total em Caixa Municipal</p>
-          <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <p className="text-ink font-sans text-3xl font-bold tracking-tight">
-              {fmtCompact(totalCaixaGeral)}
-            </p>
-            {posicaoFinanceira.variacaoAnualPercentual !== undefined &&
-              posicaoFinanceira.variacaoAnualPercentual !== null && (
-                <span
-                  className={`text-xs font-semibold ${getVariacaoTextClass(
-                    posicaoFinanceira.variacaoAnualPercentual,
-                  )}`}
-                >
-                  {posicaoFinanceira.variacaoAnualPercentual > 0
-                    ? `+${posicaoFinanceira.variacaoAnualPercentual}%`
-                    : `${posicaoFinanceira.variacaoAnualPercentual}%`}{" "}
-                  vs. {ano - 1}
-                </span>
-              )}
-          </div>
-        </div>
-
-        <div className="space-y-2 md:pt-6">
-          <BarraComposicaoSaldo
-            percentualLivres={pctLivres}
-            percentualVinculados={pctVinculados}
-          />
-
-          <div className="text-mute2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-            <p>
-              Livres (Ordinários):{" "}
-              <strong className="text-ink font-semibold">
-                {fmtCompact(totalRecursosLivres)} ({fmtPercent(pctLivres)})
-              </strong>
-            </p>
-            <p>
-              Vinculados:{" "}
-              <strong className="text-ink font-semibold">
-                {fmtCompact(totalRecursosVinculados)} (
-                {fmtPercent(pctVinculados)})
-              </strong>
-            </p>
-          </div>
-
-          <p className="text-mute2 text-xs">
-            Saldo em contas bancárias não equivale a superávit orçamentário
-            livre.
-          </p>
-          {detailUrl && (
-            <Link
-              href={detailUrl}
-              className="text-brand inline-flex items-center gap-1 text-xs font-medium hover:underline"
-            >
-              <span>
-                Ver detalhamento por entidade em Execução Orçamentária
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
-      </div>
-    </section>
+    <TemaCard {...moldura}>
+      <p className="stat-value">
+        {fmtCompact(totalOficial)}
+        <span className="caption mt-1 block font-sans font-normal md:mt-0 md:ml-2 md:inline">
+          em caixa e bancos, posição de {getMesNome(periodoReferencia.mes)}/
+          {periodoReferencia.ano}
+          {variacao ? `, ${variacao}` : ""}
+        </span>
+      </p>
+      {nota && <p className="caption">{nota}</p>}
+      {detalhamentoConfiavel ? (
+        <BarraSegmentada
+          label="Caixa: parte sem destino definido em lei e parte com destino definido em lei"
+          colunasMobile={1}
+          legenda="empilhada"
+          segmentos={[
+            {
+              rotulo: "Sem destino definido em lei",
+              quantidade: totalRecursosLivres,
+              quantidadeTexto: textoParte(
+                totalRecursosLivres,
+                percentualLivres,
+              ),
+              tom: "ok",
+            },
+            {
+              rotulo: "Com destino definido em lei",
+              quantidade: totalRecursosVinculados,
+              quantidadeTexto: textoParte(
+                totalRecursosVinculados,
+                percentualReservado,
+              ),
+              tom: "brand",
+            },
+          ]}
+        />
+      ) : (
+        <p className="caption">{FRASE_DIVISAO_NAO_CONFIRMADA}</p>
+      )}
+      <p className="caption">
+        Parte do dinheiro em caixa já tem destino definido, então dinheiro no
+        banco não é sobra no orçamento.
+      </p>
+    </TemaCard>
   );
 }

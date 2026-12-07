@@ -96,6 +96,13 @@ Nomes iguais aos de `DESIGN.md > Components`.
 - **Deep link:** `?compra=` abre o modal mesmo quando a compra não está na página atual (o servidor a busca à parte); `?modalidade=` e `?ano=` pré-filtram a lista (vindos do Radar).
 - **Cobertura:** aviso no topo diz a partir de que ano a lista existe; vem do primeiro ano com dados, nunca de um ano fixo.
 
+**Resumo da cidade (home).** Responde "a cidade está bem?" em dez segundos; no celular, logo abaixo do título (e do card de remédios, se houver) e acima dos cards de tema; `md:hidden`.
+- Uma linha por card com valor, em três grupos: **Merece atenção** (`warn` e `danger`), **Em dia** (`ok`) e **Para acompanhar** (`neutro`). O grupo vem do tom do veredito, nunca escrito à mão; danger antes de warn, depois a ordem dos temas; grupo vazio não aparece.
+- A linha leva ao card do tema por âncora e mostra o **mesmo valor e o mesmo veredito** do card (uma função só em `@transparencia/db`). Educação tem duas linhas (mínimo e Ideb) para o mesmo card. Card sem valor não gera linha.
+- Todo veredito vem de limite legal, mínimo constitucional ou mudança objetiva (Ideb subiu ou caiu, obra paralisada), nunca de juízo editorial; cada regra está em "Metodologia e fontes". O caixa e os valores de arrecadação, despesa e emendas são sempre neutros.
+
+**Caixa conferido com o RGF.** O total do caixa da Prefeitura segue o status da conferência com o RGF: `confere` mostra o Siconfi; `diverge` mostra o valor do RGF, com a nota de fonte e do período ("declarado pela Prefeitura no Relatório de Gestão Fiscal"); `sem_referencia` mostra o Siconfi com a nota "ainda sem conferência". Mês e ano da posição ficam sempre visíveis. Sem detalhamento confiável (divisão por fonte inconsistente), o card mostra só o total, sem barra, sem selos por entidade e com uma frase neutra, sem apontar de quem é a falha. Variação anual só quando o total vem do Siconfi e a base não é quase zero.
+
 **`ModalDialog`.** Componente existente do design system (regra 24), usado para o detalhamento completo. Este spec não o altera: o conteúdo interno segue os elementos base e papéis, e o título do modal é um `h2`.
 
 **`link`.** No texto corre o estilo base. Link para lei ou norma segue a regra 20: `target="_blank"`, `rel="noopener noreferrer"` e ícone `ExternalLink`. Links de navegação e de ação são componentes, não usam o estilo base.

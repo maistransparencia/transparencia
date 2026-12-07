@@ -101,7 +101,7 @@ export function ThresholdMeter({
       className={cn("block", className)}
     >
       {/* Marcadores ancorados no trilho: o contêiner pode ser esticado pelo layout (grid) */}
-      <span className="bg-track relative block h-3.5 w-full">
+      <span className="bg-track relative block h-3 w-full">
         {bands ? (
           <>
             <span className="flex h-full w-full overflow-hidden">

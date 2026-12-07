@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: fct_saldo_caixa_siconfi
-    description: "Mart canônico de disponibilidade e saldo de caixa e bancos por entidade contábil do município (SICONFI MSC Patrimonial - Classe 1)"
+    description: "Mart canônico de disponibilidade e saldo de caixa e bancos por entidade contábil do município (SICONFI MSC Patrimonial - Classe 1). Só entram Prefeitura (10131) e RPPS municipal (10132). Aviso de qualidade (teste singular assert_msc_caixa_em_orgao_nao_municipal, severidade warn, só equipe): lista portal_slug, ano, código e saldo de caixa/investimentos lançados em órgão que não é Prefeitura, RPPS municipal nem Câmara; esses valores ficam fora deste mart."
     columns:
       - name: saldo_caixa_id
         description: "Chave surrogate (portal_slug | cod_ibge | ano | mes_referencia | poder_orgao | grupo_destinacao)"
@@ -29,6 +29,12 @@ models:
         description: "Código de poder/órgão contábil na MSC"
         tests:
           - not_null
+      - name: classificacao_orgao
+        description: "Classificação do código de poder/órgão (seed_siconfi_poder_orgao): prefeitura ou rpps_municipal. Órgãos não municipais ficam fora do mart."
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['prefeitura', 'rpps_municipal']
       - name: grupo_destinacao
         description: "Grupo de destinação da fonte STN (livre, saude, assistencia_social, educacao, etc.)"
         tests:

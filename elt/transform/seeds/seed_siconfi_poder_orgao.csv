@@ -1,0 +1,10 @@
+poder_orgao,descricao,classificacao
+10101,Poder Executivo - Governo Federal,nao_municipal
+10102,Poder Executivo - RPPS Federal,nao_municipal
+10111,Poder Executivo - Governo Estadual,nao_municipal
+10112,Poder Executivo - RPPS Estadual,nao_municipal
+10121,Poder Executivo - Governo do Distrito Federal,nao_municipal
+10122,Poder Executivo - RPPS do Distrito Federal,nao_municipal
+10131,Poder Executivo - Prefeitura Municipal,prefeitura
+10132,Poder Executivo - RPPS Municipal,rpps_municipal
+20231,Poder Legislativo - Câmara Municipal,legislativo_municipal

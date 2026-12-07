@@ -279,7 +279,7 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
     periodoRgfRotulo,
     rgf,
     notaFonteLrf: rgf
-      ? `Relatório oficial da Prefeitura, ${periodoRgfRotulo}: gasto com pessoal nos últimos 12 meses em relação à receita.`
+      ? `Relatório oficial da Prefeitura, ${periodoRgfRotulo}: gasto com pessoal nos últimos 12 meses em relação à receita.${rgf.periodo === (rgf.periodicidade === "semestral" ? 2 : 3) ? "" : " Em andamento: o relatório do último período do ano ainda não saiu."}`
       : isEntidadeFiltrada
         ? "Conta do portal só para este órgão. O número oficial vale para a Prefeitura inteira e não muda com o filtro."
         : "Estimativa do portal: folha paga no ano em relação à receita. O relatório oficial deste ano ainda não saiu, então não dá para dizer se o limite da lei foi respeitado.",

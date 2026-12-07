@@ -88,6 +88,11 @@ const situacaoDasObras = (
  * Estado e etiqueta "Merece atenção" de cada área da home. Dois gatilhos, ambos fatos
  * com régua: mínimo `abaixo` em ano fechado e obra paralisada. `parcial`, `sem_dado`,
  * apagão da farmácia e queda do Ideb não disparam; a tela só traduz os códigos.
+ *
+ * Atenção: o resumo da home usa `calcularVereditosCidade` (veredito-cidade.ts), onde a queda do
+ * Ideb é `warn` (mudança objetiva, padrão do handoff da home mobile; regra isolada em
+ * `vereditoIdeb`). Os cards da home também usam o veredito; este cálculo só resta no perfil da cidade
+ * (`perfil-cidade.ts`), que lê o estado de cada área.
  */
 export function calcularSituacaoHome({
   anoFechado,

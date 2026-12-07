@@ -336,11 +336,11 @@ Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading
 
 O padrão inicial do `panel` é **sem arredondamento** (borda lateral). O raio entra pela variável `--panel-radius` se o formato mudar. `table` e linhas sem raio. **Controles têm leve arredondamento** (`rounded-md`, `{rounded.md}`): botões (ver `button`), campos e seletores. Blocos de conteúdo (`panel`, `alert-box`, `table`) e dados (barras) continuam quadrados.
 
-**Barras de progresso e comparação são quadradas**: trilho `bg-track` de `h-3` com preenchimento `bg-*-fill`, sem `rounded-*` no trilho nem no preenchimento. Barra é dado, não controle: o raio é reservado a controles e a camadas flutuantes. A ponta reta mostra com precisão onde o valor termina; com cantos arredondados, valores pequenos viram uma bolinha. Com marcador de mínimo ou meta, use `ThresholdMeter` (`packages/ui`, trilho `h-3.5`). Referência: `decimo-terceiro-card.tsx` e o hero de saúde.
+**Barras de progresso e comparação são quadradas**: trilho `bg-track` de `h-3` com preenchimento `bg-*-fill`, sem `rounded-*` no trilho nem no preenchimento. Barra é dado, não controle: o raio é reservado a controles e a camadas flutuantes. A ponta reta mostra com precisão onde o valor termina; com cantos arredondados, valores pequenos viram uma bolinha. Com marcador de mínimo ou meta, use `ThresholdMeter` (`packages/ui`, trilho `h-3`). Referência: `decimo-terceiro-card.tsx` e o hero de saúde.
 
 **Marcador vertical de barra** (mínimo, teto, meta, média ou o próprio valor sobre uma escala de faixas): sempre o `MeterMarker` (`packages/ui`). Traço de 4px (`w-1`), centrado na posição (`-translate-x-1/2`), passando 2px acima e abaixo do trilho; `ink` para a referência principal e `warn` para a segunda (média do estado, limite prudencial). Quando a pergunta é em que faixa o valor está (ex.: limites da LRF), `ThresholdMeter` recebe `bands` e o valor vira um único marcador sobre as faixas verde, âmbar e vermelha, como no termômetro de "Outros". Proibido desenhar marcador à mão, com outra largura ou outra cor. Referência: o termômetro de "Outros" em despesas.
 
-**Barra segmentada** (proporção por situação, como as obras da home): `flex h-3 gap-px` sobre `bg-track`, cada parte com `bg-*-fill` e largura por `flex-grow`, para o `gap-px` não estourar a largura. O total é a **soma das partes desenhadas**: toda parte da barra tem item na legenda, nunca sobra trilho sem status. Partes em ordem de sentido (o ciclo da obra: concluídas, em andamento, paradas, não iniciadas), com `faint` para a parte neutra ("não iniciadas"). Referência: `situacao-cidade-section.tsx`.
+**Barra segmentada** (proporção por situação, como as obras da home): `flex h-3 gap-px` sobre `bg-track`, cada parte com `bg-*-fill` e largura por `flex-grow`, para o `gap-px` não estourar a largura. O total é a **soma das partes desenhadas**: toda parte da barra tem item na legenda, nunca sobra trilho sem status. Partes em ordem de sentido (o ciclo da obra: concluídas, em andamento, paradas, não iniciadas), com `faint` para a parte neutra ("não iniciadas"). Referência: `situacao-cidade-section.tsx`. Componente `BarraSegmentada` (`packages/ui`), usado por Obras e Caixa. A legenda tem duas variantes: `linha` (padrão) com marca, rótulo e valor colados, e `empilhada` (só onde rótulo e valor são longos, como o Caixa) com o rótulo inteiro em cima e o valor sob ele no celular; do `md` em diante as duas são inline. O valor da legenda é serifa tabular, nunca `font-mono`. Segmento negativo não é desenhado e a barra nunca calcula percentual sobre valor negativo ou total menor ou igual a zero.
 
 ## Components
 
@@ -436,6 +436,15 @@ Lista de compras do PNCP em `/licitacoes`: usa a `DenseTable` sem variação (ca
 ### `ModalDialog`
 
 O detalhamento completo abre em `ModalDialog` do design system (regra 24). Este spec não altera o `ModalDialog`; só exige que o conteúdo use os elementos base e papéis.
+
+### `veredito-badge`, `resumo-linha` e `card-rodape`
+
+Peças da home (`packages/ui`), montadas sobre elementos e papéis.
+- **`VereditoBadge`:** sobre o `Badge`, com ícone lucide de 16px e texto. Tom `ok` (`CircleCheck`, `success`), `warn` (`TriangleAlert`, `warning`), `danger` (`OctagonAlert`, `danger`) e `neutro` (**`Info`**, `default`, com `bg-page`). A cor nunca é o único sinal: texto e ícone acompanham o tom.
+- **`ResumoLinha`:** linha inteira como link para o card do tema, altura mínima de 60px, tema e veredito à esquerda e o valor em `stat-value-sm` (serifa tabular). Hover `bg-pill`; foco com `{colors.focus-ring}`.
+- **Faixa do resumo da cidade:** fundo `{colors.line2}` de borda a borda no celular, margem lateral mínima de 16px. **Exceção aprovada pelo dono (2026-12-07):** `line2` era só divisor e hover. Se a revisão visual reprovar, o recuo é fundo `page` com filete `line` acima e abaixo.
+- **`CardRodape`:** "Fonte: {fonte}" em `caption` à esquerda (os links vêm de `FontesLinks`) e a ação ("Ver detalhes", "Ver por entidade" ou "Ver todos de A a Z") à direita, altura mínima `{spacing.touch-target}`. Sem fonte, a linha da fonte some.
+- **Link dentro de texto corrido:** estilo de link (`{colors.brand-text}`, sublinhado, `underline-offset-2`), inline. O alvo de toque de 44px **não pode aumentar a altura da linha**: estenda a área de clique com `relative` e um pseudo-elemento `after` absoluto (`after:inset-x-0 after:-inset-y-4`), nunca com `inline-flex min-h-*`. Em contêiner flex (rodapé do card) `min-h-11` é seguro.
 
 ### Papéis
 
