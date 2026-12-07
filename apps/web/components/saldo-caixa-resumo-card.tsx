@@ -125,6 +125,7 @@ export function SaldoCaixaResumoCard({
         <BarraSegmentada
           label="Caixa: parte sem destino definido em lei e parte com destino definido em lei"
           colunasMobile={1}
+          legenda="empilhada"
           segmentos={[
             {
               rotulo: "Sem destino definido em lei",

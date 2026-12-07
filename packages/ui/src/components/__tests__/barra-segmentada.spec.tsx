@@ -27,7 +27,12 @@ describe("BarraSegmentada", () => {
     const lista = screen.getByRole("list");
     expect(lista).toHaveClass("grid-cols-2", "md:flex", "md:flex-wrap");
     const valor = screen.getByText("0");
-    expect(valor).toHaveClass("md:font-serif", "md:ml-0");
+    expect(valor).toHaveClass(
+      "font-serif",
+      "tabular-nums",
+      "ml-auto",
+      "md:ml-0",
+    );
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByText("Concluídas").parentElement).toHaveTextContent("0");
   });
@@ -84,5 +89,17 @@ describe("BarraSegmentada", () => {
     const barra = screen.getByRole("img", { name: "Caixa" });
     expect(barra.children).toHaveLength(1);
     expect(barra.children[0]).toHaveStyle({ width: "100%" });
+  });
+
+  it("legenda empilhada põe o valor sob o rótulo no celular; a padrão mantém tudo na mesma linha", () => {
+    const { rerender } = render(
+      <BarraSegmentada segmentos={segmentos} label="x" legenda="empilhada" />,
+    );
+    expect(screen.getByText("0")).toHaveClass("col-start-2", "md:col-auto");
+    expect(screen.getByText("0").className).not.toMatch(/font-mono/);
+    expect(screen.getAllByRole("listitem")[0]).toHaveClass("grid");
+    rerender(<BarraSegmentada segmentos={segmentos} label="x" />);
+    expect(screen.getAllByRole("listitem")[0]).toHaveClass("flex");
+    expect(screen.getByText("0")).not.toHaveClass("col-start-2");
   });
 });

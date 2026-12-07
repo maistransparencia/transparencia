@@ -34,14 +34,17 @@ export interface BarraSegmentadaProps {
   label: string;
   /** Colunas da legenda no celular (2 por padrão; 1 quando os rótulos são longos). No desktop ela é sempre inline. */
   colunasMobile?: 1 | 2;
+  /** Legenda no celular: `linha` (padrão) deixa marca, rótulo e valor na mesma linha; `empilhada` põe o valor numa linha abaixo do rótulo, para rótulo e valor longos (Caixa). No desktop é sempre inline. */
+  legenda?: "linha" | "empilhada";
   className?: string;
 }
 
-/** Barra de 12 px sobre track, sem cantos arredondados, com legenda em colunas no celular e inline no desktop (marca, rótulo e valor colados). */
+/** Barra de 12 px sobre track, sem cantos arredondados, com legenda em colunas no celular (rótulo em cima, valor embaixo, alinhado ao rótulo) e inline no desktop (marca, rótulo e valor colados). */
 export function BarraSegmentada({
   segmentos,
   label,
   colunasMobile = 2,
+  legenda = "linha",
   className,
 }: BarraSegmentadaProps) {
   // Segmento negativo não é desenhado nem entra no total: a largura é parte de valores positivos.
@@ -71,14 +74,26 @@ export function BarraSegmentada({
         {segmentos.map((item) => (
           <li
             key={item.rotulo}
-            className="flex items-center gap-2 text-sm md:gap-1.5"
+            className={cn(
+              "text-sm",
+              legenda === "empilhada"
+                ? "grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-0.5 md:flex md:gap-1.5"
+                : "flex items-center gap-2 md:gap-1.5",
+            )}
           >
             <span
               aria-hidden="true"
               className={cn("block size-3 shrink-0", PREENCHIMENTO[item.tom])}
             />
             <span className="text-mute2 min-w-0">{item.rotulo}</span>
-            <span className="numeric text-ink ml-auto font-semibold md:ml-0 md:text-left md:font-serif">
+            <span
+              className={cn(
+                "text-ink font-serif font-semibold tabular-nums md:text-left",
+                legenda === "empilhada"
+                  ? "col-start-2 md:col-auto"
+                  : "ml-auto md:ml-0",
+              )}
+            >
               {item.quantidadeTexto ?? item.quantidade}
             </span>
           </li>
