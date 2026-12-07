@@ -116,6 +116,7 @@ export function SaldoCaixaResumoCard({
       </p>
       <BarraSegmentada
         label="Caixa: parte livre e parte reservada por lei"
+        colunasMobile={1}
         segmentos={[
           {
             rotulo: "Livre para usar",

@@ -76,13 +76,13 @@ describe("SituacaoCidadeSection", () => {
   });
 
   describe("obras", () => {
-    it("barra segmentada com legenda inline e a contagem de cada situação", () => {
+    it("barra segmentada com legenda (colunas no celular, inline no desktop) e a contagem de cada situação", () => {
       render(<SituacaoCidadeSection {...propsBase} />);
       const obras = screen.getByRole("article", { name: "Obras" });
       expect(
         within(obras).getByRole("img", { name: "Obras por situação" }),
       ).toHaveClass("h-3");
-      expect(within(obras).getByRole("list")).toHaveClass("flex-wrap");
+      expect(within(obras).getByRole("list")).toHaveClass("md:flex-wrap");
       expect(
         within(obras).getByText("Paradas").parentElement,
       ).toHaveTextContent("1");

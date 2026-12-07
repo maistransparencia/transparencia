@@ -32,13 +32,16 @@ export interface BarraSegmentadaProps {
   segmentos: BarraSegmento[];
   /** Nome acessível da barra. */
   label: string;
+  /** Colunas da legenda no celular (2 por padrão; 1 quando os rótulos são longos). No desktop ela é sempre inline. */
+  colunasMobile?: 1 | 2;
   className?: string;
 }
 
-/** Barra de 12 px sobre track, sem cantos arredondados, com legenda inline: marca, rótulo e valor colados. */
+/** Barra de 12 px sobre track, sem cantos arredondados, com legenda em colunas no celular e inline no desktop (marca, rótulo e valor colados). */
 export function BarraSegmentada({
   segmentos,
   label,
+  colunasMobile = 2,
   className,
 }: BarraSegmentadaProps) {
   const total = segmentos.reduce((soma, item) => soma + item.quantidade, 0);
@@ -55,15 +58,23 @@ export function BarraSegmentada({
             />
           ))}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+      <ul
+        className={cn(
+          "grid gap-x-4 gap-y-2 md:flex md:flex-wrap md:gap-y-1",
+          colunasMobile === 1 ? "grid-cols-1" : "grid-cols-2",
+        )}
+      >
         {segmentos.map((item) => (
-          <li key={item.rotulo} className="flex items-center gap-1.5 text-sm">
+          <li
+            key={item.rotulo}
+            className="flex items-center gap-2 text-sm md:gap-1.5"
+          >
             <span
               aria-hidden="true"
               className={cn("block size-3 shrink-0", PREENCHIMENTO[item.tom])}
             />
-            <span className="text-mute2">{item.rotulo}</span>
-            <span className="text-ink font-serif font-semibold tabular-nums">
+            <span className="text-mute2 min-w-0">{item.rotulo}</span>
+            <span className="numeric text-ink ml-auto font-semibold md:ml-0 md:text-left md:font-serif">
               {item.quantidadeTexto ?? item.quantidade}
             </span>
           </li>

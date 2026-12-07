@@ -22,16 +22,21 @@ describe("BarraSegmentada", () => {
     expect(barra.children[1]).toHaveClass("bg-warn-fill");
   });
 
-  it("legenda inline com marca, rótulo e valor colados, e a contagem de cada situação, inclusive zero", () => {
+  it("legenda em colunas no celular e inline no desktop, com a contagem de cada situação, inclusive zero", () => {
     render(<BarraSegmentada segmentos={segmentos} label="x" />);
     const lista = screen.getByRole("list");
-    expect(lista).toHaveClass("flex", "flex-wrap");
-    expect(lista.className).not.toMatch(/grid/);
+    expect(lista).toHaveClass("grid-cols-2", "md:flex", "md:flex-wrap");
     const valor = screen.getByText("0");
-    expect(valor).toHaveClass("font-serif", "tabular-nums");
-    expect(valor.className).not.toMatch(/font-mono|numeric/);
+    expect(valor).toHaveClass("md:font-serif", "md:ml-0");
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByText("Concluídas").parentElement).toHaveTextContent("0");
+  });
+
+  it("aceita uma coluna no celular para rótulos longos", () => {
+    render(
+      <BarraSegmentada label="x" colunasMobile={1} segmentos={segmentos} />,
+    );
+    expect(screen.getByRole("list")).toHaveClass("grid-cols-1", "md:flex");
   });
 
   it("usa o texto da contagem quando informado", () => {
