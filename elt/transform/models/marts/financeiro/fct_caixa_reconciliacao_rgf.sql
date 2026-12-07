@@ -16,8 +16,12 @@ msc_prefeitura as (
     from {{ ref('fct_saldo_caixa_siconfi') }} f
     where classificacao_orgao = 'prefeitura'
         and (
-            mes_referencia in (4, 8, 12)
+            mes_referencia = 12
+            -- ano semestral fecha em 6 e 12; os demais anos, em 4, 8 e 12
             or (mes_referencia = 6 and exists (
+                select 1 from anos_semestrais a where a.portal_slug = f.portal_slug and a.ano = f.ano
+            ))
+            or (mes_referencia in (4, 8) and not exists (
                 select 1 from anos_semestrais a where a.portal_slug = f.portal_slug and a.ano = f.ano
             ))
         )
@@ -66,6 +70,7 @@ select
     diferenca_percentual,
     case
         when caixa_bruta_rgf is null then 'sem_referencia'
+        -- RGF declarado e MSC sem caixa da Prefeitura no mês: vale o RGF (diverge); os meses anteriores do período ficam de fora do histórico
         when caixa_siconfi_prefeitura is null then 'diverge'
         when caixa_siconfi_prefeitura = caixa_bruta_rgf then 'confere'
         when diferenca_percentual is null then 'diverge'

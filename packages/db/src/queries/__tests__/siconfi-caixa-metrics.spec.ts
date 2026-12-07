@@ -845,10 +845,23 @@ describe("funções puras da reconciliação", () => {
     expect(statusDoPeriodoDoMes(linhas, 2025, 3)).toBe("sem_referencia");
   });
 
-  it("statusDoPeriodoDoMes no semestral fecha em 6 e 12", () => {
-    const linhas = [linha(2026, 6)];
-    expect(statusDoPeriodoDoMes(linhas, 2026, 3)).toBe("confere");
-    expect(statusDoPeriodoDoMes(linhas, 2026, 7)).toBe("sem_referencia");
+  it("statusDoPeriodoDoMes no semestral fecha em 6 e 12, mesmo com linhas 4 e 8 sem RGF", () => {
+    const semRgf = (mesFimPeriodo: number) => ({
+      ...linha(2026, mesFimPeriodo),
+      caixaBrutaRgf: null,
+      statusReconciliacao: "sem_referencia" as const,
+    });
+    const linhas = [
+      semRgf(4),
+      semRgf(8),
+      { ...linha(2026, 6), statusReconciliacao: "diverge" as const },
+      linha(2026, 12),
+    ];
+    expect(statusDoPeriodoDoMes(linhas, 2026, 3)).toBe("diverge");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 4)).toBe("diverge");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 7)).toBe("confere");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 8)).toBe("confere");
+    expect(statusDoPeriodoDoMes([semRgf(4)], 2026, 3)).toBe("sem_referencia");
   });
 
   it("referenciaReconciliacao ignora período sem RGF", () => {

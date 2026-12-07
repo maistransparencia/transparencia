@@ -39,7 +39,7 @@ models:
       - name: diferenca_percentual
         description: "Valor absoluto da diferença dividido pelo valor absoluto do RGF (fração; 0,05 = 5%); nulo se o RGF é zero ou ausente"
       - name: status_reconciliacao
-        description: "confere (diferença até o limiar), diverge (acima do limiar, ou RGF sem MSC, ou RGF zero com MSC diferente de zero) ou sem_referencia (sem RGF para comparar)"
+        description: "confere (diferença até o limiar), diverge (acima do limiar; ou RGF declarado sem caixa da Prefeitura na MSC no mês, caso em que vale o RGF por decisão do dono e os meses anteriores do período saem do histórico; ou RGF zero com MSC diferente de zero) ou sem_referencia (sem RGF para comparar)"
         tests:
           - not_null
           - accepted_values:

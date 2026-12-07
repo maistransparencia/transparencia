@@ -2,6 +2,8 @@ import { db } from "../client";
 
 export interface EntidadeSaldoCaixaDTO {
   poderOrgao: string;
+  /** `prefeitura` ou `rpps_municipal` (seed_siconfi_poder_orgao); a regra do RPPS usa este campo, não o código. */
+  classificacaoOrgao?: string | null;
   entidadeNome: string | null;
   cnpj: string | null;
   empresaId: string | null;
@@ -96,16 +98,15 @@ export const statusDoPeriodoDoMes = (
   linhas: LinhaReconciliacaoCaixa[],
   ano: number,
   mes: number,
-): StatusReconciliacaoCaixa =>
-  linhas
+): StatusReconciliacaoCaixa => {
+  const seguintes = linhas
     .filter((l) => l.ano === ano && l.mesFimPeriodo >= mes)
-    .reduce<LinhaReconciliacaoCaixa | null>(
-      (primeira, l) =>
-        primeira === null || l.mesFimPeriodo < primeira.mesFimPeriodo
-          ? l
-          : primeira,
-      null,
-    )?.statusReconciliacao ?? "sem_referencia";
+    .sort((a, b) => a.mesFimPeriodo - b.mesFimPeriodo);
+  // Período sem RGF só vale quando nenhum período seguinte tem RGF (ex.: linhas 4 e 8 de um ano semestral).
+  const escolhida =
+    seguintes.find((l) => l.caixaBrutaRgf !== null) ?? seguintes[0];
+  return escolhida?.statusReconciliacao ?? "sem_referencia";
+};
 
 export interface SaldoPorGrupoCaixa {
   grupoDestinacao: string;
@@ -202,11 +203,13 @@ export const temSaldoDescoberto = (saldoCaixaBancos: number): boolean =>
  * todo vinculado por natureza (o negativo ali é resíduo de classificação).
  */
 export const temRecursosLivresNegativos = (
-  poderOrgao: string,
+  classificacaoOrgao: string | null | undefined,
   saldoCaixaBancos: number,
   saldoRecursosLivres: number,
 ): boolean =>
-  poderOrgao !== "10132" && saldoCaixaBancos >= 0 && saldoRecursosLivres < 0;
+  classificacaoOrgao !== "rpps_municipal" &&
+  saldoCaixaBancos >= 0 &&
+  saldoRecursosLivres < 0;
 
 /**
  * Alertas de uma entidade-grupo (fatia do caixa por destinação) considerando o
@@ -228,7 +231,7 @@ export const classificarAlertasCaixa = (
   if (
     entidade.grupoDestinacao === "livre" &&
     entidade.saldoCaixaBancos < 0 &&
-    entidade.poderOrgao !== "10132" &&
+    entidade.classificacaoOrgao !== "rpps_municipal" &&
     caixaTotalPoderOrgao >= 0
   ) {
     return { saldoDescobertoFlag: false, recursosLivresNegativosFlag: true };
@@ -242,6 +245,7 @@ export const classificarAlertasCaixa = (
 function agruparEntidades(
   rowsList: Array<{
     poder_orgao: string;
+    classificacao_orgao: string | null;
     entidade_nome: string | null;
     cnpj: string | null;
     empresa_id: string | null;
@@ -256,7 +260,7 @@ function agruparEntidades(
   return rowsList.reduce<Map<string, EntidadeSaldoCaixaDTO>>((map, r) => {
     const nomeTratado = (() => {
       if (
-        r.poder_orgao === "10131" &&
+        r.classificacao_orgao === "prefeitura" &&
         (r.grupo_destinacao === "previdencia" ||
           (r.entidade_nome ?? "").toLowerCase().trim() === "previdencia")
       ) {
@@ -300,7 +304,7 @@ function agruparEntidades(
             : existente.grupoDestinacao,
         saldoDescobertoFlag: temSaldoDescoberto(novoSaldoCaixa),
         recursosLivresNegativosFlag: temRecursosLivresNegativos(
-          r.poder_orgao,
+          r.classificacao_orgao,
           novoSaldoCaixa,
           novoSaldoLivres,
         ),
@@ -308,6 +312,7 @@ function agruparEntidades(
     } else {
       map.set(chave, {
         poderOrgao: r.poder_orgao,
+        classificacaoOrgao: r.classificacao_orgao,
         entidadeNome: nomeTratado,
         cnpj: r.cnpj ?? null,
         empresaId: r.empresa_id ? String(r.empresa_id) : null,
@@ -319,7 +324,7 @@ function agruparEntidades(
         dataReferencia: dataRef,
         saldoDescobertoFlag: temSaldoDescoberto(saldoCaixa),
         recursosLivresNegativosFlag: temRecursosLivresNegativos(
-          r.poder_orgao,
+          r.classificacao_orgao,
           saldoCaixa,
           saldoLivres,
         ),
@@ -379,7 +384,7 @@ export async function getSiconfiPosicaoFinanceira(
   const entidadesAnteriorMap = agruparEntidades(rowsAnterior);
 
   const isPrevidencia = (ent: EntidadeSaldoCaixaDTO) =>
-    ent.poderOrgao === "10132";
+    ent.classificacaoOrgao === "rpps_municipal";
 
   const caixaTotalPorPoderOrgao = Array.from(
     entidadesAgrupadasMap.values(),

@@ -514,3 +514,31 @@ def test_fct_caixa_reconciliacao_rgf_sem_msc_no_mes_diverge(conn):
     linha = _reconciliacao(conn, 8, 1000000.0, periodo=2, coluna="Até o 2º Quadrimestre")
     assert linha[0] is None
     assert linha[2] == "diverge"
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+def test_fct_caixa_reconciliacao_rgf_ano_semestral_nao_gera_linhas_4_e_8(conn):
+    """Ano semestral fecha em 6 e 12: a MSC dos meses 4 e 8 não vira linha sem RGF."""
+    conn.execute(
+        text(
+            """
+            INSERT INTO raw_siconfi.siconfi_msc_patrimonial
+            SELECT portal_slug, ano, m, cod_ibge, tipo_matriz, classe_conta, conta_contabil, poder_orgao,
+                   financeiro_permanente, ano_fonte_recursos, fonte_recursos, valor, natureza_conta, tipo_valor,
+                   entrada_msc, complemento_fonte, data_referencia, data_extracao
+            FROM raw_siconfi.siconfi_msc_patrimonial, (VALUES (4), (6), (8)) AS meses(m)
+            WHERE ano = 2024 AND mes_referencia = 12 AND poder_orgao = '10131' AND conta_contabil = '111110200'
+            """
+        )
+    )
+    conn.commit()
+    _reconciliacao(conn, 12, 5100000.0, periodicidade="S", periodo=2, coluna="Até o 2º Semestre")
+    meses = conn.execute(
+        text(
+            """
+            SELECT mes_fim_periodo, status_reconciliacao FROM analytics.fct_caixa_reconciliacao_rgf
+            WHERE portal_slug = 'porciuncula-rj' AND ano = 2024 ORDER BY 1
+            """
+        )
+    ).fetchall()
+    assert [(m, st) for m, st in meses] == [(6, "sem_referencia"), (12, "confere")]
