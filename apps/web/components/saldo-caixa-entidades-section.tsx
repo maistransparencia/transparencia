@@ -357,52 +357,60 @@ export function SaldoCaixaEntidadesSection({
         </p>
       )}
 
-      {evolucaoMensal && evolucaoMensal.pontos.length > 0 && (
-        <div className="panel panel-brand space-y-5 rounded-md! border! p-4! sm:p-6!">
-          <div className="space-y-1">
-            <h3>Como o caixa mudou mês a mês</h3>
-            <p className="text-mute2 text-sm leading-relaxed">
-              {descricaoPeriodoEvolucao(evolucaoMensal.pontos)}
-            </p>
+      {mostraDetalhamento &&
+        evolucaoMensal &&
+        evolucaoMensal.pontos.length > 0 && (
+          <div className="panel panel-brand space-y-5 rounded-md! border! p-4! sm:p-6!">
+            <div className="space-y-1">
+              <h3>Como o caixa mudou mês a mês</h3>
+              <p className="text-mute2 text-sm leading-relaxed">
+                {descricaoPeriodoEvolucao(evolucaoMensal.pontos)}
+              </p>
+              {evolucaoMensal.temMesesNaoConferidos && (
+                <p className="text-mute2 text-sm leading-relaxed">
+                  Parte dos meses ainda não foi conferida com o Relatório de
+                  Gestão Fiscal.
+                </p>
+              )}
+            </div>
+
+            <IndicatorPanel bare size="sm">
+              <Indicator
+                label="Média mensal dos recursos livres"
+                value={fmtCompact(evolucaoMensal.mediaRecursosLivres)}
+                note="média dos saldos dos meses informados"
+              />
+              <Indicator
+                label="Menor saldo do ano"
+                value={fmtCompact(evolucaoMensal.minRecursosLivres)}
+                note={`em ${(
+                  evolucaoMensal.pontos.find(
+                    (p) =>
+                      p.mesReferencia === evolucaoMensal.mesMinRecursosLivres,
+                  )?.mesNome ?? `mês ${evolucaoMensal.mesMinRecursosLivres}`
+                ).toLowerCase()}`}
+              />
+              <Indicator
+                label="Queda desde o maior saldo"
+                value={
+                  evolucaoMensal.queimaPicoRecursosLivres > 0
+                    ? fmtCompact(evolucaoMensal.queimaPicoRecursosLivres)
+                    : "Sem queda"
+                }
+                note={
+                  evolucaoMensal.queimaPicoRecursosLivres > 0
+                    ? "do mês de maior saldo até o último mês informado"
+                    : "o último mês tem o maior saldo do ano"
+                }
+              />
+            </IndicatorPanel>
+
+            <SaldoCaixaEvolucaoMensalChart
+              pontos={evolucaoMensal.pontos}
+              ano={ano}
+            />
           </div>
-
-          <IndicatorPanel bare size="sm">
-            <Indicator
-              label="Média mensal dos recursos livres"
-              value={fmtCompact(evolucaoMensal.mediaRecursosLivres)}
-              note="média dos saldos dos meses informados"
-            />
-            <Indicator
-              label="Menor saldo do ano"
-              value={fmtCompact(evolucaoMensal.minRecursosLivres)}
-              note={`em ${(
-                evolucaoMensal.pontos.find(
-                  (p) =>
-                    p.mesReferencia === evolucaoMensal.mesMinRecursosLivres,
-                )?.mesNome ?? `mês ${evolucaoMensal.mesMinRecursosLivres}`
-              ).toLowerCase()}`}
-            />
-            <Indicator
-              label="Queda desde o maior saldo"
-              value={
-                evolucaoMensal.queimaPicoRecursosLivres > 0
-                  ? fmtCompact(evolucaoMensal.queimaPicoRecursosLivres)
-                  : "Sem queda"
-              }
-              note={
-                evolucaoMensal.queimaPicoRecursosLivres > 0
-                  ? "do mês de maior saldo até o último mês informado"
-                  : "o último mês tem o maior saldo do ano"
-              }
-            />
-          </IndicatorPanel>
-
-          <SaldoCaixaEvolucaoMensalChart
-            pontos={evolucaoMensal.pontos}
-            ano={ano}
-          />
-        </div>
-      )}
+        )}
 
       {mostraDetalhamento && listaItens.length > 0 && (
         <div className="space-y-4">

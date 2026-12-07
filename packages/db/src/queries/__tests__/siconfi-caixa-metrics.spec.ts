@@ -717,7 +717,7 @@ describe("reconciliação do caixa com o RGF", () => {
     expect(result?.variacaoAnualPercentual).toBe(20);
   });
 
-  it("histórico mensal só traz meses que conferem", async () => {
+  it("histórico mensal deixa de fora os meses que divergem e marca os sem RGF como não conferidos", async () => {
     await seedCaixa({
       mesReferencia: 4,
       grupoDestinacao: "livre",
@@ -750,6 +750,21 @@ describe("reconciliação do caixa com o RGF", () => {
     });
     const result = await getSiconfiEvolucaoMensal(PORTAL, 2026);
     expect(result?.pontos.map((p) => p.mesReferencia)).toEqual([4]);
+    expect(result?.temMesesNaoConferidos).toBe(false);
+  });
+
+  it("histórico mensal sem RGF entra marcado como não conferido", async () => {
+    await seedCaixa({
+      mesReferencia: 4,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 1_000_000,
+      saldoRecursosLivres: 1_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    const result = await getSiconfiEvolucaoMensal(PORTAL, 2026);
+    expect(result?.pontos).toHaveLength(1);
+    expect(result?.pontos[0].statusReconciliacao).toBe("sem_referencia");
+    expect(result?.temMesesNaoConferidos).toBe(true);
   });
 });
 

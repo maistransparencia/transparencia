@@ -530,12 +530,16 @@ export interface SiconfiEvolucaoMensalPontoDTO {
   saldoCaixaBancos: number;
   saldoRecursosLivres: number;
   saldoRecursosVinculados: number;
+  /** `sem_referencia` quando o mês não pôde ser conferido com o RGF; `null` no RPPS, que não passa por essa conferência. */
+  statusReconciliacao: StatusReconciliacaoCaixa | null;
 }
 
 export interface SiconfiEvolucaoMensalDTO {
   portalSlug: string;
   ano: number;
   pontos: SiconfiEvolucaoMensalPontoDTO[];
+  /** Algum mês da série ainda não foi conferido com o RGF (mesma nota do card). */
+  temMesesNaoConferidos: boolean;
   mediaRecursosLivres: number;
   minRecursosLivres: number;
   mesMinRecursosLivres: number;
@@ -585,19 +589,18 @@ export async function getSiconfiEvolucaoMensal(
   })();
 
   const todasRows = await filteredQuery.execute();
-  // O histórico da Prefeitura só mostra meses cuja posição confere com o RGF; o RPPS não tem RGF próprio.
+  // O histórico da Prefeitura deixa de fora os meses cuja posição diverge do RGF; os sem RGF entram marcados como não conferidos. O RPPS não tem RGF próprio.
   const linhasReconciliacao =
     scope === "executivo"
       ? await buscarLinhasReconciliacao(portalSlug, [ano, ano - 1])
       : [];
+  const statusDoMes = (mes: number): StatusReconciliacaoCaixa | null =>
+    scope === "previdencia"
+      ? null
+      : (referenciaReconciliacao(linhasReconciliacao, ano, mes)
+          ?.statusReconciliacao ?? "sem_referencia");
   const rows = todasRows.filter(
-    (row) =>
-      scope === "previdencia" ||
-      referenciaReconciliacao(
-        linhasReconciliacao,
-        ano,
-        Number(row.mes_referencia),
-      )?.statusReconciliacao === "confere",
+    (row) => statusDoMes(Number(row.mes_referencia)) !== "diverge",
   );
   if (rows.length === 0) {
     return null;
@@ -649,6 +652,7 @@ export async function getSiconfiEvolucaoMensal(
       saldoCaixaBancos: dados.caixa,
       saldoRecursosLivres: dados.livres,
       saldoRecursosVinculados: dados.vinculados,
+      statusReconciliacao: statusDoMes(mes),
     };
   });
 
@@ -686,6 +690,9 @@ export async function getSiconfiEvolucaoMensal(
     portalSlug,
     ano,
     pontos,
+    temMesesNaoConferidos: pontos.some(
+      (p) => p.statusReconciliacao === "sem_referencia",
+    ),
     mediaRecursosLivres,
     minRecursosLivres: pontoMin.saldoRecursosLivres,
     mesMinRecursosLivres: pontoMin.mesReferencia,

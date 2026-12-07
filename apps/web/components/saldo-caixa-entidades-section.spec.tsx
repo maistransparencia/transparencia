@@ -353,10 +353,48 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     expect(screen.getByText("5% a menos que em 2023")).toBeInTheDocument();
   });
 
+  it("avisa que parte dos meses do histórico ainda não foi conferida", () => {
+    render(
+      <SaldoCaixaEntidadesSection
+        posicaoFinanceira={samplePosicao}
+        ano={2024}
+        evolucaoMensal={{
+          portalSlug: "porciuncula",
+          ano: 2024,
+          temMesesNaoConferidos: true,
+          pontos: [
+            {
+              mesReferencia: 1,
+              mesAbreviado: "Jan",
+              mesNome: "Janeiro",
+              saldoCaixaBancos: 1,
+              saldoRecursosLivres: 1,
+              saldoRecursosVinculados: 0,
+              statusReconciliacao: "sem_referencia",
+            },
+          ],
+          mediaRecursosLivres: 1,
+          minRecursosLivres: 1,
+          mesMinRecursosLivres: 1,
+          maxRecursosLivres: 1,
+          mesMaxRecursosLivres: 1,
+          variacaoIntraAnualLivresPct: null,
+          queimaPicoRecursosLivres: 0,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /ainda não foi conferida com o Relatório de Gestão Fiscal/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("renderiza a seção de evolução mensal, KPIs de média, piso e queima quando evolucaoMensal for fornecido", () => {
     const sampleEvolucao: SiconfiEvolucaoMensalDTO = {
       portalSlug: "porciuncula",
       ano: 2024,
+      temMesesNaoConferidos: false,
       mediaRecursosLivres: 8000000,
       minRecursosLivres: 2000000,
       mesMinRecursosLivres: 12,
@@ -372,6 +410,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
           saldoCaixaBancos: 18000000,
           saldoRecursosLivres: 16000000,
           saldoRecursosVinculados: 2000000,
+          statusReconciliacao: "confere",
         },
         {
           mesReferencia: 12,
@@ -380,6 +419,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
           saldoCaixaBancos: 4000000,
           saldoRecursosLivres: 2000000,
           saldoRecursosVinculados: 2000000,
+          statusReconciliacao: "confere",
         },
       ],
     };

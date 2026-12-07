@@ -190,9 +190,10 @@ export default async function MetodologiaPage({
             relevante. Fora disso, a divisão não pôde ser confirmada.
           </li>
           <li>
-            <strong>Variação sobre o ano anterior e histórico.</strong> Só
-            aparecem para períodos que conferem, e a variação só é calculada
-            quando o valor do ano anterior não é próximo de zero.
+            <strong>Variação sobre o ano anterior e histórico.</strong> A
+            variação só aparece quando os dois anos conferem e o valor do ano
+            anterior não é próximo de zero. O histórico mensal deixa de fora os
+            meses que divergem do RGF e marca os que ainda não foram conferidos.
           </li>
         </ul>
       </section>
