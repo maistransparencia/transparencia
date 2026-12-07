@@ -1,0 +1,48 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { BarraSegmentada } from "../barra-segmentada";
+
+const segmentos = [
+  { rotulo: "Em andamento", quantidade: 30, tom: "ok" as const },
+  { rotulo: "Paradas", quantidade: 10, tom: "warn" as const },
+  { rotulo: "Concluídas", quantidade: 0, tom: "brand" as const },
+];
+
+describe("BarraSegmentada", () => {
+  it("desenha 12 px sobre track com larguras proporcionais e sem cantos arredondados", () => {
+    render(
+      <BarraSegmentada segmentos={segmentos} label="Obras por situação" />,
+    );
+    const barra = screen.getByRole("img", { name: "Obras por situação" });
+    expect(barra).toHaveClass("h-3", "bg-track");
+    expect(barra.className).not.toMatch(/rounded/);
+    expect(barra.children).toHaveLength(2);
+    expect(barra.children[0]).toHaveStyle({ width: "75%" });
+    expect(barra.children[0]).toHaveClass("bg-ok-fill");
+    expect(barra.children[1]).toHaveClass("bg-warn-fill");
+  });
+
+  it("legenda em duas colunas com a contagem de cada situação, inclusive zero", () => {
+    render(<BarraSegmentada segmentos={segmentos} label="x" />);
+    expect(screen.getByRole("list")).toHaveClass("grid-cols-2");
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByText("Concluídas").parentElement).toHaveTextContent("0");
+  });
+
+  it("usa o texto da contagem quando informado", () => {
+    render(
+      <BarraSegmentada
+        label="x"
+        segmentos={[
+          {
+            rotulo: "Livre",
+            quantidade: 4,
+            quantidadeTexto: "R$ 4 mi",
+            tom: "ok",
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("R$ 4 mi")).toBeInTheDocument();
+  });
+});
