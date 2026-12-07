@@ -675,7 +675,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     resumoObras: raw.resumoObras,
     minimoSaude: raw.minimoSaude,
     minimoEducacao: raw.minimoEducacao,
-    situacaoHome: raw.situacaoHome,
     resumoCidade: buildResumoCidade({
       anoExercicio: selectedYear,
       anoAtual: raw.context.currentYear,

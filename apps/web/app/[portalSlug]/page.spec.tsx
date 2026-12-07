@@ -89,11 +89,6 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
     resumoFarmacia: { status: "conforme" },
     minimoSaude: null,
     minimoEducacao: null,
-    situacaoHome: {
-      saude: { estado: "indisponivel", emAtencao: false, motivo: null },
-      obras: { estado: "normal", emAtencao: false, motivo: null },
-      educacao: { estado: "indisponivel", emAtencao: false, motivo: null },
-    },
     resumoObras: {
       totalObras: 5,
       emExecucao: 2,
@@ -346,18 +341,19 @@ describe("VisaoGeralPage", () => {
     );
     render(await VisaoGeralPage(props));
     const card = screen.getByRole("article", { name: "Educação" });
-    expect(card).toHaveTextContent("Ideb 5,9");
+    expect(card).toHaveTextContent("5,9");
+    expect(card).toHaveTextContent("Ideb");
     expect(
       within(card).getByRole("link", { name: /Ver detalhes/ }),
     ).toHaveAttribute("href", expect.stringContaining("/educacao"));
   });
 
-  it("apagao da farmacia mostra Sem informação de estoque, sem etiqueta e com Ver detalhes", async () => {
+  it("apagao da farmacia: card Remédios no posto com o aviso, sem busca e com Ver detalhes", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({ resumoFarmacia: { status: "apagao" } }),
     );
     render(await VisaoGeralPage(props));
-    const card = screen.getByRole("article", { name: "Saúde" });
+    const card = screen.getByRole("article", { name: "Remédios no posto" });
     expect(card).toHaveTextContent("Sem informação de estoque");
     expect(card).toHaveTextContent(/não quer dizer que falta remédio/);
     expect(within(card).queryByText("Merece atenção")).toBeNull();
@@ -366,7 +362,7 @@ describe("VisaoGeralPage", () => {
     ).toBeNull();
     expect(
       within(card).getByRole("link", { name: /Ver detalhes/ }),
-    ).toHaveAttribute("href", expect.stringContaining("/saude"));
+    ).toHaveAttribute("href", expect.stringContaining("/farmacia"));
   });
 
   it("conforme da farmacia mostra o campo de busca", async () => {
@@ -405,27 +401,48 @@ describe("VisaoGeralPage", () => {
     expect(pilula.getAttribute("href")).toContain("/farmacia?q=dipirona");
   });
 
-  it("obra paralisada mostra Merece atenção sempre com o motivo escrito", async () => {
+  it("obra paralisada: o card mostra o mesmo selo do resumo, com o motivo escrito", async () => {
+    loadVisaoGeralDataMock.mockResolvedValue(makeRaw());
+    const { container } = render(await VisaoGeralPage(props));
+    const card = screen.getByRole("article", { name: "Obras" });
+    expect(card).toHaveTextContent("1 obra parada");
+    const resumo = container.querySelector("#resumo-cidade") as HTMLElement;
+    expect(
+      within(resumo).getByRole("link", { name: /Obras/ }),
+    ).toHaveTextContent("1 obra parada");
+  });
+
+  it("Ideb em queda: resumo e card dizem o mesmo (Merece atenção nos dois)", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({
-        situacaoHome: {
-          saude: { estado: "indisponivel", emAtencao: false, motivo: null },
-          obras: {
-            estado: "normal",
-            emAtencao: true,
-            motivo: "obra_paralisada",
-          },
-          educacao: { estado: "indisponivel", emAtencao: false, motivo: null },
+        resumoEducacao: {
+          portalSlug: "porciuncula-rj",
+          ano: 2023,
+          notaIdeb: 5.1,
+          crescimentoPontosIdeb: -0.3,
+          atingiuMeta: false,
+          posicaoRanking: 3,
+          totalMunicipios: 92,
+          variacaoPosicoes: -1,
+          despesaLiquidadaEducacao: 1000000,
+          anosIniciais: { notaIdeb: 5.1 },
+          anosFinais: { notaIdeb: 5.3 },
         },
       }),
     );
-    render(await VisaoGeralPage(props));
-    const card = screen.getByRole("article", { name: "Obras" });
-    expect(card).toHaveTextContent("Merece atenção");
-    expect(card).toHaveTextContent("1 obra está parada.");
+    const { container } = render(await VisaoGeralPage(props));
+    const card = screen.getByRole("article", { name: "Educação" });
+    expect(card).toHaveTextContent("Caiu, era 5,4");
+    const resumo = container.querySelector("#resumo-cidade") as HTMLElement;
+    expect(
+      within(within(resumo).getByTestId("resumo-grupo-atencao")).getByRole(
+        "link",
+        { name: /Ideb/ },
+      ),
+    ).toHaveTextContent("Caiu, era 5,4");
   });
 
-  it("ordena Saúde, Obras e Educação antes do radar e do pipeline", async () => {
+  it("ordena Remédios, Obras e Educação antes do dinheiro que entrou", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({
         resumoFarmacia: { status: "apagao" },
@@ -445,7 +462,7 @@ describe("VisaoGeralPage", () => {
       }),
     );
     render(await VisaoGeralPage(props));
-    const saude = screen.getByRole("article", { name: "Saúde" });
+    const saude = screen.getByRole("article", { name: "Remédios no posto" });
     const obras = screen.getByRole("article", { name: "Obras" });
     const educacao = screen.getByRole("article", { name: "Educação" });
     const dinheiro = screen.getByRole("heading", {

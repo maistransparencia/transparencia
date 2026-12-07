@@ -7,6 +7,7 @@ import { DinheiroPublicoSection } from "@/components/dinheiro-publico-section";
 import { DinheiroQueEntraSection } from "@/components/dinheiro-que-entra-section";
 import { MaisDetalhesSection } from "@/components/mais-detalhes-section";
 import { OrcamentoPagoSection } from "@/components/orcamento-pago-section";
+import { RemediosCard } from "@/components/remedios-card";
 import { ResumoCidadeSection } from "@/components/resumo-cidade-section";
 import { SaldoCaixaResumoCard } from "@/components/saldo-caixa-resumo-card";
 import { SectionWithHeader } from "@/components/section-with-header";
@@ -61,14 +62,24 @@ export default async function VisaoGeralPage({
           metodologiaHref={`/${portalSlug}/metodologia`}
         />
 
+        <RemediosCard
+          ano={viewModel.selectedYear}
+          isCurrentYear={viewModel.isCurrentYear}
+          farmaciaStatus={viewModel.farmaciaStatus}
+          farmaciaDataPosicao={viewModel.farmaciaDataPosicao}
+          farmaciaDetailUrl={viewModel.farmaciaDetailUrl}
+          farmaciaIndiceUrl={viewModel.farmaciaIndiceUrl}
+          farmaciaRequerimento={viewModel.farmaciaRequerimento}
+          farmaciaTextoWhatsApp={viewModel.farmaciaTextoWhatsApp}
+          farmaciaExemplos={viewModel.farmaciaExemplos}
+        />
+
         <ResumoCidadeSection grupos={viewModel.resumoCidade} />
 
         <SituacaoCidadeSection
           title={viewModel.situacaoTitle}
-          situacao={viewModel.situacaoHome}
+          vereditos={viewModel.resumoCidade.flatMap((grupo) => grupo.linhas)}
           ano={viewModel.selectedYear}
-          farmaciaStatus={viewModel.farmaciaStatus}
-          farmaciaDataPosicao={viewModel.farmaciaDataPosicao}
           isCurrentYear={viewModel.isCurrentYear}
           minimoSaude={viewModel.minimoSaude}
           resumoObras={viewModel.resumoObras}
@@ -83,11 +94,6 @@ export default async function VisaoGeralPage({
           lrfDetailUrl={viewModel.lrfDetailUrl}
           emendasResumo={viewModel.emendasResumo}
           emendasDetailUrl={viewModel.emendasDetailUrl}
-          farmaciaDetailUrl={viewModel.farmaciaDetailUrl}
-          farmaciaIndiceUrl={viewModel.farmaciaIndiceUrl}
-          farmaciaRequerimento={viewModel.farmaciaRequerimento}
-          farmaciaTextoWhatsApp={viewModel.farmaciaTextoWhatsApp}
-          farmaciaExemplos={viewModel.farmaciaExemplos}
           obrasMarkers={viewModel.obrasMiniMapMarkers}
           obrasCenter={viewModel.obrasMapCenter}
         />

@@ -1037,22 +1037,17 @@ describe("buildVisaoGeralViewModel - contrato de situação da home", () => {
         urlBaseLegal: "https://example.test/lc141",
       },
       minimoEducacao: null,
-      situacaoHome: {
-        saude: { estado: "abaixo", emAtencao: true, motivo: "abaixo_minimo" },
-        obras: {
-          estado: "normal",
-          emAtencao: true,
-          motivo: "obra_paralisada",
-        },
-        educacao: { estado: "indisponivel", emAtencao: false, motivo: null },
-      },
     });
 
     const vm = buildVisaoGeralViewModel(raw);
 
     expect(vm.minimoSaude).toBe(raw.minimoSaude);
     expect(vm.minimoEducacao).toBeNull();
-    expect(vm.situacaoHome).toBe(raw.situacaoHome);
+    expect(
+      vm.resumoCidade.flatMap((grupo) =>
+        grupo.linhas.map((linha) => linha.tema),
+      ),
+    ).toContain("obras");
   });
 });
 

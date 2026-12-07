@@ -1,6 +1,13 @@
 import { cn } from "../utils/cn";
 
-export type BarraSegmentoTom = "brand" | "ok" | "warn" | "danger" | "ink";
+export type BarraSegmentoTom =
+  | "brand"
+  | "ok"
+  | "warn"
+  | "danger"
+  | "ink"
+  | "faint"
+  | "mute";
 
 const PREENCHIMENTO: Record<BarraSegmentoTom, string> = {
   brand: "bg-brand-fill",
@@ -8,6 +15,8 @@ const PREENCHIMENTO: Record<BarraSegmentoTom, string> = {
   warn: "bg-warn-fill",
   danger: "bg-danger-fill",
   ink: "bg-ink",
+  faint: "bg-faint",
+  mute: "bg-mute3",
 };
 
 export interface BarraSegmento {

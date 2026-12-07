@@ -3,7 +3,6 @@ import type {
   ResumoFarmaciaSusDTO,
 } from "@transparencia/db";
 import {
-  calcularSituacaoHome,
   getContratosServicosVigentes,
   getDecimoTerceiroHome,
   getDistribucaoModalidadesMetrics,
@@ -333,14 +332,6 @@ async function fetchRawVisaoGeralData(
 
   const minimoSaude = minimoSaudeDto?.minimo ?? null;
   const minimoEducacao = siopeEducacao?.minimos.mde ?? null;
-  const situacaoHome = calcularSituacaoHome({
-    anoFechado: selectedYear < context.currentYear,
-    minimoSaude,
-    farmaciaStatus: resumoFarmacia?.status,
-    resumoObras: resumoObras ?? null,
-    minimoEducacao,
-    crescimentoPontosIdeb: resumoEducacao?.crescimentoPontosIdeb,
-  });
 
   const sentinelasFarmacia =
     resumoFarmacia?.status === "conforme"
@@ -404,7 +395,6 @@ async function fetchRawVisaoGeralData(
     sentinelasFarmacia,
     minimoSaude,
     minimoEducacao,
-    situacaoHome,
     semProvedorMunicipal,
     decimoTerceiro,
     totalContratacoes: modalidades.reduce(

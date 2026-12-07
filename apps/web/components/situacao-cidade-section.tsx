@@ -1,23 +1,17 @@
-"use client";
-
 import type { ResumoObrasDTO } from "@transparencia/db";
-import { Badge, ShareButton, ThresholdMeter } from "@transparencia/ui";
 import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-  MapPin,
-} from "lucide-react";
+  BarraSegmentada,
+  ThresholdMeter,
+  VereditoBadge,
+} from "@transparencia/ui";
+import { ArrowDown, ArrowUp, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import posthog from "posthog-js";
-import type { FonteOficial } from "@/lib/constants/fontes-oficiais";
-import { urlLegislacao } from "@/lib/constants/legislacao";
 import {
   type ApoioMinimoModel,
   type BuildSituacaoCidadeParams,
   buildSituacaoCidadeCards,
+  type MedidorPessoalModel,
   ROTULO_SENTIDO,
   type SentidoVariacao,
   type SituacaoCidadeCardModel,
@@ -27,88 +21,56 @@ import {
   TILE_SIZE_PX,
   tilesAroundCenter,
 } from "@/lib/tile-calc";
-import { CLASSE_ACAO_DESTAQUE } from "./destaque-linha";
-import { FarmaciaAcoesCivicas } from "./farmacia/farmacia-acoes-civicas";
-import {
-  FarmaciaBuscaForm,
-  type FarmaciaBuscaFormProps,
-} from "./farmacia/farmacia-busca-form";
-import { CLASSE_LINK_LEI, MedidorLimite } from "./medidor-limite";
+import { MedidorLimite } from "./medidor-limite";
 import type { ObraMiniMapMarker } from "./obras-resumo-card";
+import { TemaCard } from "./tema-card";
 
 export interface SituacaoCidadeSectionProps extends BuildSituacaoCidadeParams {
   /** Título da seção, lido só por leitor de tela; acompanha o ano escolhido. */
   title: string;
-  farmaciaDetailUrl: string;
-  /** Página da farmácia já rolada até o índice alfabético. */
-  farmaciaIndiceUrl: string;
-  farmaciaRequerimento?: string;
-  farmaciaTextoWhatsApp?: string;
-  farmaciaExemplos?: {
-    codigoPrincipioAtivo: string;
-    nomePrincipioAtivo: string;
-    href: string;
-  }[];
   obrasMarkers?: ObraMiniMapMarker[];
   obrasCenter?: [number, number];
 }
 
-const CLASSE_BORDA_POR_TOM = {
-  neutro: "",
-  atencao: "panel-warn",
-} as const;
-
-function LinhaApoioMinimo({
-  apoio,
-  somenteBarra = false,
-}: {
-  apoio: ApoioMinimoModel;
-  /** A manchete do card já diz a resposta: aqui só a barra, no mesmo par Aplicado / Exigido de /saude. */
-  somenteBarra?: boolean;
-}) {
-  // Dados do ano ainda incompletos: sem barra nem percentuais; a manchete do card, quando é o mesmo texto, já basta.
+/** Barra do mínimo legal: a marca é o mínimo exigido, dito na legenda. */
+function BarraMinimo({ apoio }: { apoio: ApoioMinimoModel }) {
   if (apoio.estado === "incompleto") {
-    if (somenteBarra) return null;
-    return (
-      <div className="border-line space-y-1.5 border-t pt-3 md:first:border-t-0 md:first:pt-0">
-        <p className="eyebrow">{apoio.pergunta}</p>
-        <p className="text-ink text-sm">{apoio.texto}</p>
-      </div>
-    );
+    return <p className="caption">{apoio.texto}</p>;
   }
-  const tom = apoio.estado === "abaixo" ? "warn" : "brand";
-  const classeTexto = apoio.estado === "abaixo" ? "text-warn-text" : "text-ink";
   return (
-    <div className="border-line space-y-1.5 border-t pt-3 md:first:border-t-0 md:first:pt-0">
-      {somenteBarra ? (
-        <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-          <span>Aplicado: {apoio.aplicadoTexto}</span>
-          <span>Exigido por lei: {apoio.limiteTexto}</span>
-        </p>
-      ) : (
-        <>
-          <p className="eyebrow">{apoio.pergunta}</p>
-          <p className={`text-sm ${classeTexto}`}>{apoio.texto}</p>
-        </>
-      )}
+    <div className="space-y-2">
       <ThresholdMeter
         value={apoio.barraPercentual}
         threshold={apoio.tracoMinimoPercentual}
         label={apoio.pergunta}
         valueText={apoio.texto}
-        tone={tom}
-        className="my-2"
+        tone={apoio.estado === "abaixo" ? "warn" : "brand"}
       />
-      {apoio.baseLegal && apoio.urlBaseLegal && (
-        <a
-          href={apoio.urlBaseLegal}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`caption ${CLASSE_LINK_LEI}`}
-        >
-          {apoio.baseLegal}
-        </a>
-      )}
+      <p className="caption">
+        A marca é o mínimo exigido: {apoio.limiteTexto}.
+      </p>
+    </div>
+  );
+}
+
+/** Gasto com pessoal: duas marcas, o limite prudencial (warn) e o máximo legal (ink). */
+function BarraPessoal({ medidor }: { medidor: MedidorPessoalModel }) {
+  return (
+    <div className="space-y-2">
+      <ThresholdMeter
+        value={medidor.percentual}
+        threshold={medidor.limiteMaximo}
+        secondaryThreshold={medidor.limitePrudencial}
+        label="Gasto com pessoal em relação aos limites da lei"
+        valueText={`${medidor.aplicadoTexto} da receita; limite prudencial de ${medidor.prudencialTexto} e máximo de ${medidor.maximoTexto}`}
+        tone={medidor.emAlerta ? "warn" : "brand"}
+      />
+      <ul className="caption space-y-0.5">
+        <li>
+          A marca de alerta é o limite prudencial: {medidor.prudencialTexto}.
+        </li>
+        <li>A marca escura é o limite máximo da lei: {medidor.maximoTexto}.</li>
+      </ul>
     </div>
   );
 }
@@ -198,145 +160,31 @@ const CLASSE_COR_SITUACAO_OBRA: Record<string, string> = {
 
 function BarraSituacaoObras({ resumo }: { resumo: ResumoObrasDTO }) {
   // Ordem do ciclo da obra: pronta, andando, parada, sem começar.
-  const partes = [
+  const segmentos = [
+    { rotulo: "Concluídas", quantidade: resumo.concluidas, tom: "ok" as const },
     {
-      chave: "concluidas",
-      rotulo: "Concluídas",
-      valor: resumo.concluidas,
-      classe: "bg-ok-fill",
-    },
-    {
-      chave: "emExecucao",
       rotulo: "Em andamento",
-      valor: resumo.emExecucao,
-      classe: "bg-brand-fill",
+      quantidade: resumo.emExecucao,
+      tom: "brand" as const,
     },
+    { rotulo: "Paradas", quantidade: resumo.paralisadas, tom: "warn" as const },
     {
-      chave: "paralisadas",
-      rotulo: "Paradas",
-      valor: resumo.paralisadas,
-      classe: "bg-warn-fill",
-    },
-    {
-      chave: "cadastradas",
       rotulo: "Não iniciadas",
-      valor: resumo.cadastradas,
-      classe: "bg-faint",
+      quantidade: resumo.cadastradas,
+      tom: "faint" as const,
     },
-    {
-      chave: "canceladas",
-      rotulo: "Canceladas",
-      valor: resumo.canceladas,
-      classe: "bg-mute3",
-      // Só aparece quando existe: obra cancelada é exceção, não etapa do ciclo.
-      opcional: true,
-    },
-  ].filter((parte) => !parte.opcional || parte.valor > 0);
-  // A barra é a soma das partes desenhadas: nenhum pedaço fica sem status na legenda.
-  const total = Math.max(
-    partes.reduce((soma, parte) => soma + parte.valor, 0),
-    1,
-  );
-  return (
-    <div className="space-y-2">
-      <div
-        className="bg-track flex h-3 w-full gap-px"
-        role="img"
-        aria-label={partes.map((p) => `${p.rotulo}: ${p.valor}`).join(", ")}
-      >
-        {partes
-          .filter((parte) => parte.valor > 0)
-          .map((parte) => (
-            <div
-              key={parte.chave}
-              className={parte.classe}
-              // Proporção pelo flex-grow: o gap-px entre as partes não estoura a largura.
-              style={{ flex: `${parte.valor / total} 1 0` }}
-            />
-          ))}
-      </div>
-      <ul className="caption flex flex-wrap gap-x-3 gap-y-1">
-        {partes.map((parte) => (
-          <li key={parte.chave} className="flex items-center gap-1.5">
-            <span
-              className={`h-2 w-2 shrink-0 ${parte.classe}`}
-              aria-hidden="true"
-            />
-            {parte.rotulo}: {parte.valor}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ExtrasSaude({
-  card,
-  props,
-}: {
-  card: SituacaoCidadeCardModel;
-  props: SituacaoCidadeSectionProps;
-}) {
-  if (props.farmaciaStatus === "apagao") {
-    return (
-      <div className="space-y-3">
-        <p className="text-sm">
-          Não encontramos estoque divulgado nos últimos 15 dias. Isso não quer
-          dizer que falta remédio: pode ser que a informação não tenha sido
-          publicada. A{" "}
-          <a
-            href={urlLegislacao("lei14654")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={CLASSE_LINK_LEI}
-          >
-            Lei 14.654/2023
-          </a>{" "}
-          pede divulgação atualizada.
-        </p>
-        {props.farmaciaRequerimento && props.farmaciaTextoWhatsApp && (
-          <FarmaciaAcoesCivicas
-            requerimento={props.farmaciaRequerimento}
-            textoWhatsApp={props.farmaciaTextoWhatsApp}
-            caminhoCompartilhamento={card.detailUrl}
-          />
-        )}
-      </div>
-    );
-  }
-  if (props.farmaciaStatus === "conforme") {
-    const propsBusca: FarmaciaBuscaFormProps = {
-      action: props.farmaciaDetailUrl,
-    };
-    return (
-      <div className="space-y-2">
-        <FarmaciaBuscaForm {...propsBusca} />
-        {(props.farmaciaExemplos ?? []).length > 0 && (
-          <div className="caption flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-mute2">Remédios comuns:</span>
-            {/* biome-ignore lint/a11y/noRedundantRoles: display: contents apaga a semântica de lista no Safari; o role explícito a devolve */}
-            <ul role="list" className="contents">
-              {(props.farmaciaExemplos ?? []).map((exemplo) => (
-                <li key={exemplo.codigoPrincipioAtivo}>
-                  <Link
-                    href={exemplo.href}
-                    className="text-brand-text inline-flex min-h-8 items-center underline underline-offset-2"
-                  >
-                    {exemplo.nomePrincipioAtivo}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <Link href={props.farmaciaIndiceUrl} className={CLASSE_ACAO_DESTAQUE}>
-          <span>Ver todos os remédios de A a Z</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-    );
-  }
-  return null;
+    // Só aparece quando existe: obra cancelada é exceção, não etapa do ciclo.
+    ...(resumo.canceladas > 0
+      ? [
+          {
+            rotulo: "Canceladas",
+            quantidade: resumo.canceladas,
+            tom: "mute" as const,
+          },
+        ]
+      : []),
+  ];
+  return <BarraSegmentada label="Obras por situação" segmentos={segmentos} />;
 }
 
 const ICONE_SENTIDO: Record<SentidoVariacao, typeof ArrowUp> = {
@@ -375,33 +223,27 @@ function Complemento({
   );
 }
 
-function LinhaFontes({
-  fontes,
-  nota,
-}: {
-  fontes: FonteOficial[];
-  nota: string | null;
-}) {
+function BlocoMinimoEducacao({ card }: { card: SituacaoCidadeCardModel }) {
+  const { apoio } = card;
+  if (!apoio) return null;
   return (
-    <p className="caption mt-1">
-      Fonte:{" "}
-      {fontes.map((fonte, indice) => (
-        <span key={fonte.url}>
-          {indice > 0 && " e "}
-          <a
-            href={fonte.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center ${CLASSE_LINK_LEI}`}
-          >
-            {fonte.nome}
-            <ArrowUpRight className="ml-0.5 h-3 w-3" aria-hidden="true" />
-            <span className="sr-only"> (abre em nova aba)</span>
-          </a>
-        </span>
-      ))}
-      .{nota && ` ${nota}`}
-    </p>
+    <div className="border-line space-y-3 border-t pt-4">
+      <h4>{apoio.pergunta}</h4>
+      {card.seloApoio ? (
+        <VereditoBadge tom={card.seloApoio.tom}>
+          {card.seloApoio.texto}
+        </VereditoBadge>
+      ) : null}
+      {apoio.estado === "incompleto" ? null : (
+        <p className="stat-value">
+          {apoio.aplicadoTexto}
+          <span className="caption ml-2 font-sans font-normal">
+            aplicados em educação
+          </span>
+        </p>
+      )}
+      <BarraMinimo apoio={apoio} />
+    </div>
   );
 }
 
@@ -412,108 +254,53 @@ function SituacaoCard({
   card: SituacaoCidadeCardModel;
   props: SituacaoCidadeSectionProps;
 }) {
-  const extrasSaude =
-    card.area === "saude" ? <ExtrasSaude card={card} props={props} /> : null;
-  const extrasObras =
-    card.area === "obras" && props.resumoObras ? (
-      <>
-        <BarraSituacaoObras resumo={props.resumoObras} />
-        {props.obrasCenter && (
-          <MiniMapaObras
-            markers={props.obrasMarkers ?? []}
-            center={props.obrasCenter}
-            detailUrl={card.detailUrl}
-          />
-        )}
-      </>
-    ) : null;
-  const temDetalhe = Boolean(
-    extrasSaude || extrasObras || card.apoio || card.medidorLimite,
-  );
-
-  // Resposta à esquerda e detalhe (busca, barra, mapa, mínimo) à direita a
-  // partir de md, com as ações embaixo da resposta; no celular tudo empilha
-  // na ordem de leitura e as ações fecham o card. Sem detalhe, a coluna única
-  // ocupa a largura toda, em vez de deixar a metade direita vazia.
   return (
-    <article
+    <TemaCard
       id={card.ancora ?? undefined}
-      aria-label={card.eyebrow}
-      className={`panel panel-top ${CLASSE_BORDA_POR_TOM[card.tom]}`}
+      eyebrow={card.eyebrow}
+      pergunta={card.pergunta}
+      selo={card.selo}
+      fontes={card.fontes}
+      href={card.detailUrl}
+      rotuloDetalhe={card.rotuloDetalhe}
     >
-      <div
-        className={`grid gap-x-10 gap-y-5 ${temDetalhe ? "md:grid-cols-2 md:grid-rows-[auto_1fr]" : ""}`}
-      >
-        <div className="min-w-0 md:col-start-1 md:row-start-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow">{card.eyebrow}</p>
-            {card.motivoAtencao && (
-              <Badge variant="warning">Merece atenção</Badge>
-            )}
-          </div>
-          <h3 className="mt-1">{card.pergunta}</h3>
-          {card.manchete && (
-            <p className="stat-value mt-2">
-              {card.manchete}
-              {card.complemento && (
-                <Complemento
-                  texto={card.complemento}
-                  sentido={card.sentidoComplemento}
-                />
-              )}
-            </p>
+      {card.manchete && (
+        <p className="stat-value">
+          {card.manchete}
+          {card.complemento && (
+            <Complemento
+              texto={card.complemento}
+              sentido={card.sentidoComplemento}
+            />
           )}
-          {card.linhaComplementar && (
-            <p className="mt-1">{card.linhaComplementar}</p>
+        </p>
+      )}
+      {card.area === "saude" && card.apoio ? (
+        <BarraMinimo apoio={card.apoio} />
+      ) : null}
+      {card.medidorPessoal ? (
+        <BarraPessoal medidor={card.medidorPessoal} />
+      ) : null}
+      {card.medidorLimite ? (
+        <MedidorLimite medidor={card.medidorLimite} />
+      ) : null}
+      {card.area === "obras" && props.resumoObras ? (
+        <>
+          <BarraSituacaoObras resumo={props.resumoObras} />
+          {props.obrasCenter && (
+            <MiniMapaObras
+              markers={props.obrasMarkers ?? []}
+              center={props.obrasCenter}
+              detailUrl={card.detailUrl}
+            />
           )}
-          {card.notaPeriodo && (
-            <p className="caption text-mute2 mt-1">{card.notaPeriodo}</p>
-          )}
-          {card.motivoAtencao && (
-            <p className="text-warn-text mt-1 text-sm">{card.motivoAtencao}</p>
-          )}
-          <LinhaFontes fontes={card.fontes} nota={card.notaOrigem} />
-        </div>
-        {temDetalhe && (
-          <div className="min-w-0 space-y-4 md:col-start-2 md:row-span-2 md:row-start-1">
-            {extrasSaude}
-            {extrasObras}
-            {card.apoio && (
-              <LinhaApoioMinimo
-                apoio={card.apoio}
-                somenteBarra={card.manchete === card.apoio.texto}
-              />
-            )}
-            {card.medidorLimite && (
-              <div className="border-line border-t pt-3 md:first:border-t-0 md:first:pt-0">
-                <MedidorLimite medidor={card.medidorLimite} />
-              </div>
-            )}
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 md:col-start-1 md:row-start-2 md:self-end">
-          <Link href={card.detailUrl} className={CLASSE_ACAO_DESTAQUE}>
-            <span>Ver detalhes</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <ShareButton
-            variant="inline"
-            url={card.detailUrl}
-            title={card.pergunta}
-            onShare={({ method }) => {
-              try {
-                posthog.capture("situacao_card_compartilhado", {
-                  area: card.area,
-                  method,
-                });
-              } catch {
-                // Silencia erros de telemetria
-              }
-            }}
-          />
-        </div>
-      </div>
-    </article>
+        </>
+      ) : null}
+      {card.linhaComplementar && <p>{card.linhaComplementar}</p>}
+      {card.notaPeriodo && <p className="caption">{card.notaPeriodo}</p>}
+      {card.notaOrigem && <p className="caption">{card.notaOrigem}</p>}
+      {card.area === "educacao" ? <BlocoMinimoEducacao card={card} /> : null}
+    </TemaCard>
   );
 }
 

@@ -45,4 +45,19 @@ describe("BarraSegmentada", () => {
     );
     expect(screen.getByText("R$ 4 mi")).toBeInTheDocument();
   });
+
+  it("aceita os tons faint e mute para situações sem cor de alerta", () => {
+    render(
+      <BarraSegmentada
+        label="x"
+        segmentos={[
+          { rotulo: "Não iniciadas", quantidade: 1, tom: "faint" },
+          { rotulo: "Canceladas", quantidade: 1, tom: "mute" },
+        ]}
+      />,
+    );
+    const barra = screen.getByRole("img", { name: "x" });
+    expect(barra.children[0]).toHaveClass("bg-faint");
+    expect(barra.children[1]).toHaveClass("bg-mute3");
+  });
 });
