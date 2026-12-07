@@ -13,7 +13,7 @@ export function ResumoCidadeSection({ grupos }: ResumoCidadeSectionProps) {
     <section
       id="resumo-cidade"
       aria-labelledby="resumo-cidade-titulo"
-      className="bg-line2 space-y-4 px-4 py-4 md:hidden"
+      className="bg-line2 -mx-4 space-y-4 px-4 py-4 sm:-mx-6 sm:px-6 md:hidden"
     >
       <h2 id="resumo-cidade-titulo">Resumo da cidade</h2>
       {grupos.map((grupo) => (
