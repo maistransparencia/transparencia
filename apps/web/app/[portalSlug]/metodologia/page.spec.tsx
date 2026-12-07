@@ -93,6 +93,16 @@ describe("MetodologiaPage", () => {
     expect(dbtProject).toMatch(/limiar_reconciliacao_caixa:\s*0\.05\b/);
   });
 
+  it("explica o caso do RGF sem caixa no Siconfi e a nota do Ideb anterior calculado", async () => {
+    await renderizar([], []);
+    expect(
+      screen.getByText("RGF sem caixa da Prefeitura no Siconfi."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/A nota anterior que aparece \("era 5,4"\) é calculada/),
+    ).toBeInTheDocument();
+  });
+
   it("explica a conferência do caixa com o RGF e o limiar", async () => {
     await renderizar([], []);
     expect(

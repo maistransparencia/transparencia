@@ -129,6 +129,11 @@ describe("buildVisaoGeralViewModel - despesasCardData", () => {
 });
 
 describe("buildVisaoGeralViewModel - pessoalCardData", () => {
+  it('o "Ver detalhes" do card de pessoal leva à página /pessoal, onde estão a base legal e os valores do RGF', () => {
+    const vm = buildVisaoGeralViewModel(makeRawVisaoGeral());
+    expect(vm.lrfDetailUrl).toMatch(/\/pessoal(\?|$)/);
+  });
+
   it("monta pessoalCardData com limite LRF dinâmico vindo da constante fiscal", () => {
     const raw = makeRawVisaoGeral({ lrfLimiteMaximo: 54 });
     const vm = buildVisaoGeralViewModel(raw);

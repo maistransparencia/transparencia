@@ -1,6 +1,6 @@
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
 import { BarraSegmentada, fmtCompact, fmtPercent } from "@transparencia/ui";
-import { textoVariacaoCaixa } from "@/lib/caixa-da-home";
+import { caixaDaHome, textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import {
   FRASE_DIVISAO_NAO_CONFIRMADA,
@@ -104,10 +104,10 @@ export function SaldoCaixaResumoCard({
     totalRecursosVinculados,
     totalOficial,
   );
-  const variacao = textoVariacaoCaixa(
-    posicaoFinanceira.variacaoAnualPercentual,
-    ano - 1,
-  );
+  const caixa = caixaDaHome(posicaoFinanceira, false);
+  const variacao = caixa
+    ? textoVariacaoCaixa(caixa.variacaoAnualPercentual, caixa.anoAnterior)
+    : null;
   const nota = notaFonteCaixa(posicaoFinanceira);
 
   return (

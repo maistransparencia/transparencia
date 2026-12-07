@@ -78,7 +78,11 @@ export interface CalcularVereditosCidadeParams {
   caixa?: boolean;
 }
 
-type VereditoSemGrupo = Pick<VereditoTema, "tom" | "codigoVeredito">;
+/** Veredito de um tema antes do grupo: o código só pode ser um dos do tema. */
+interface VereditoSemGrupo<T extends TemaVeredito> {
+  tom: TomVeredito;
+  codigoVeredito: CodigosVereditoPorTema[T];
+}
 
 const GRUPO_POR_TOM: Record<TomVeredito, GrupoVeredito> = {
   danger: "atencao",
@@ -99,31 +103,31 @@ const ORDEM_GRUPOS: GrupoVeredito[] = ["atencao", "em_dia", "acompanhar"];
 export const grupoDoTom = (tom: TomVeredito): GrupoVeredito =>
   GRUPO_POR_TOM[tom];
 
-const veredito = (
+const veredito = <T extends TemaVeredito>(
   tom: TomVeredito,
-  codigoVeredito: CodigoVeredito,
-): VereditoSemGrupo => ({ tom, codigoVeredito });
+  codigoVeredito: CodigosVereditoPorTema[T],
+): VereditoSemGrupo<T> => ({ tom, codigoVeredito });
 
 const vereditoPessoal = (
   statusLrf: StatusLrfPessoal | null,
-): VereditoSemGrupo | null => {
+): VereditoSemGrupo<"pessoal"> | null => {
   if (statusLrf === null) return null;
   if (statusLrf === "excedido") {
-    return veredito("danger", "pessoal_acima_do_limite");
+    return veredito<"pessoal">("danger", "pessoal_acima_do_limite");
   }
   if (statusLrf === "prudencial") {
-    return veredito("warn", "pessoal_acima_prudencial");
+    return veredito<"pessoal">("warn", "pessoal_acima_prudencial");
   }
-  return veredito("ok", "pessoal_abaixo_prudencial");
+  return veredito<"pessoal">("ok", "pessoal_abaixo_prudencial");
 };
 
 const vereditoObras = (
   resumo: CalcularVereditosCidadeParams["obras"],
-): VereditoSemGrupo | null => {
+): VereditoSemGrupo<"obras"> | null => {
   if (!resumo || resumo.totalObras === 0) return null;
   return resumo.paralisadas > 0
-    ? veredito("warn", "obras_paradas")
-    : veredito("neutro", "obras_em_andamento");
+    ? veredito<"obras">("warn", "obras_paradas")
+    : veredito<"obras">("neutro", "obras_em_andamento");
 };
 
 export type EstadoMinimoLegal = "normal" | "parcial" | "abaixo" | "incompleto";
@@ -149,35 +153,75 @@ export const pessoalAcimaDoPrudencial = (
   limitePrudencial: number,
 ): boolean => percentualDespesaPessoal >= limitePrudencial;
 
-/** Mesma regra para saúde e educação; `prefixo` só distingue o código. */
-const vereditoMinimo = (
-  prefixo: "saude_minimo" | "educacao_minimo",
+/** Mesma regra para saúde e educação; `codigos` só distingue o código de cada tema. */
+const vereditoMinimo = <T extends "saude" | "minimo_educacao">(
+  codigos: {
+    cumprido: CodigosVereditoPorTema[T];
+    naoCumprido: CodigosVereditoPorTema[T];
+    emAndamento: CodigosVereditoPorTema[T];
+  },
   minimo: { resultado: ResultadoMinimo } | null | undefined,
   anoFechado: boolean,
-): VereditoSemGrupo | null => {
+): VereditoSemGrupo<T> | null => {
   const estado = estadoDoMinimoLegal(minimo?.resultado, anoFechado);
-  if (estado === "normal") return veredito("ok", `${prefixo}_cumprido`);
-  if (estado === "abaixo") return veredito("warn", `${prefixo}_nao_cumprido`);
-  if (estado === "parcial")
-    return veredito("neutro", `${prefixo}_em_andamento`);
+  if (estado === "normal") return veredito<T>("ok", codigos.cumprido);
+  if (estado === "abaixo") return veredito<T>("warn", codigos.naoCumprido);
+  if (estado === "parcial") return veredito<T>("neutro", codigos.emAndamento);
   return null;
 };
 
+const CODIGOS_MINIMO_SAUDE = {
+  cumprido: "saude_minimo_cumprido",
+  naoCumprido: "saude_minimo_nao_cumprido",
+  emAndamento: "saude_minimo_em_andamento",
+} as const;
+
+const CODIGOS_MINIMO_EDUCACAO = {
+  cumprido: "educacao_minimo_cumprido",
+  naoCumprido: "educacao_minimo_nao_cumprido",
+  emAndamento: "educacao_minimo_em_andamento",
+} as const;
+
 const vereditoIdeb = (
   ideb: CalcularVereditosCidadeParams["ideb"],
-): VereditoSemGrupo | null => {
+): VereditoSemGrupo<"ideb"> | null => {
   if (!ideb || ideb.atual === null) return null;
-  if (ideb.anterior === null) return veredito("neutro", "ideb_sem_comparacao");
-  if (ideb.atual > ideb.anterior) return veredito("ok", "ideb_subiu");
-  if (ideb.atual < ideb.anterior) return veredito("warn", "ideb_caiu");
-  return veredito("neutro", "ideb_igual");
+  if (ideb.anterior === null) {
+    return veredito<"ideb">("neutro", "ideb_sem_comparacao");
+  }
+  if (ideb.atual > ideb.anterior) return veredito<"ideb">("ok", "ideb_subiu");
+  if (ideb.atual < ideb.anterior) return veredito<"ideb">("warn", "ideb_caiu");
+  return veredito<"ideb">("neutro", "ideb_igual");
 };
 
-const vereditoNeutro = (
+const vereditoNeutro = <
+  T extends "emendas" | "arrecadacao" | "despesa" | "caixa",
+>(
   presente: boolean | undefined,
-  codigoVeredito: CodigoVeredito,
-): VereditoSemGrupo | null =>
-  presente ? veredito("neutro", codigoVeredito) : null;
+  codigoVeredito: CodigosVereditoPorTema[T],
+): VereditoSemGrupo<T> | null =>
+  presente ? veredito<T>("neutro", codigoVeredito) : null;
+
+/** Liga o tema ao veredito e calcula o grupo pelo tom; tema sem valor não gera linha. */
+const entrada = <T extends TemaVeredito>(
+  tema: T,
+  item: VereditoSemGrupo<T> | null,
+): Array<{
+  tema: T;
+  tom: TomVeredito;
+  codigoVeredito: CodigosVereditoPorTema[T];
+  grupo: GrupoVeredito;
+}> =>
+  item
+    ? [
+        {
+          tema,
+          tom: item.tom,
+          codigoVeredito: item.codigoVeredito,
+          grupo: grupoDoTom(item.tom),
+        },
+      ]
+    : [];
 
 /**
  * Veredito por tema da home: fonte única do resumo da cidade e do selo de cada card.
@@ -187,28 +231,44 @@ export function calcularVereditosCidade(
   params: CalcularVereditosCidadeParams,
 ): VereditoTema[] {
   const anoFechado = params.anoExercicio < params.anoAtual;
-  const porTema: Record<TemaVeredito, VereditoSemGrupo | null> = {
-    saude: vereditoMinimo("saude_minimo", params.minimoSaude, anoFechado),
-    obras: vereditoObras(params.obras),
-    ideb: vereditoIdeb(params.ideb),
-    minimo_educacao: vereditoMinimo(
-      "educacao_minimo",
-      params.minimoEducacao,
-      anoFechado,
+  // A ordem segue TEMAS_VEREDITO (coberta por teste); cada tema só aceita códigos próprios.
+  return [
+    ...entrada(
+      "saude",
+      vereditoMinimo<"saude">(
+        CODIGOS_MINIMO_SAUDE,
+        params.minimoSaude,
+        anoFechado,
+      ),
     ),
-    pessoal: vereditoPessoal(params.pessoal?.statusLrf ?? null),
-    emendas: vereditoNeutro(params.emendas, "emendas_recebidas"),
-    arrecadacao: vereditoNeutro(params.arrecadacao, "arrecadacao_do_ano"),
-    despesa: vereditoNeutro(params.despesa, "despesa_paga"),
-    caixa: vereditoNeutro(params.caixa, "caixa_disponivel"),
-  };
-  return TEMAS_VEREDITO.flatMap((tema) => {
-    const item = porTema[tema];
-    // Cada construtor acima só gera códigos do próprio tema; o cast só religa tema e código.
-    return item
-      ? [{ tema, ...item, grupo: grupoDoTom(item.tom) } as VereditoTema]
-      : [];
-  });
+    ...entrada("obras", vereditoObras(params.obras)),
+    ...entrada("ideb", vereditoIdeb(params.ideb)),
+    ...entrada(
+      "minimo_educacao",
+      vereditoMinimo<"minimo_educacao">(
+        CODIGOS_MINIMO_EDUCACAO,
+        params.minimoEducacao,
+        anoFechado,
+      ),
+    ),
+    ...entrada("pessoal", vereditoPessoal(params.pessoal?.statusLrf ?? null)),
+    ...entrada(
+      "emendas",
+      vereditoNeutro<"emendas">(params.emendas, "emendas_recebidas"),
+    ),
+    ...entrada(
+      "arrecadacao",
+      vereditoNeutro<"arrecadacao">(params.arrecadacao, "arrecadacao_do_ano"),
+    ),
+    ...entrada(
+      "despesa",
+      vereditoNeutro<"despesa">(params.despesa, "despesa_paga"),
+    ),
+    ...entrada(
+      "caixa",
+      vereditoNeutro<"caixa">(params.caixa, "caixa_disponivel"),
+    ),
+  ];
 }
 
 /** Agrupa e ordena para o resumo: danger antes de warn, depois a ordem dos temas; grupo vazio some. */

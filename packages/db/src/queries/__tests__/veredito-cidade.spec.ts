@@ -5,6 +5,7 @@ import {
   calcularVereditosCidade,
   estadoDoMinimoLegal,
   pessoalAcimaDoPrudencial,
+  TEMAS_VEREDITO,
   type TemaVeredito,
 } from "../veredito-cidade";
 
@@ -202,5 +203,24 @@ describe("regras do mínimo e do prudencial no db", () => {
   it("pessoalAcimaDoPrudencial: alcançar o prudencial já conta", () => {
     expect(pessoalAcimaDoPrudencial(51.3, 51.3)).toBe(true);
     expect(pessoalAcimaDoPrudencial(51.29, 51.3)).toBe(false);
+  });
+});
+
+describe("ordem dos temas", () => {
+  it("o veredito sai na ordem de TEMAS_VEREDITO quando todos os temas têm valor", () => {
+    const vereditos = calcularVereditosCidade({
+      anoExercicio: 2026,
+      anoAtual: 2026,
+      pessoal: { statusLrf: "normal" },
+      obras: { totalObras: 2, paralisadas: 0 },
+      minimoSaude: { resultado: "cumpriu" },
+      minimoEducacao: { resultado: "cumpriu" },
+      ideb: { atual: 5, anterior: 4 },
+      emendas: true,
+      arrecadacao: true,
+      despesa: true,
+      caixa: true,
+    });
+    expect(vereditos.map((item) => item.tema)).toEqual([...TEMAS_VEREDITO]);
   });
 });

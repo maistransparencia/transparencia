@@ -3,7 +3,10 @@ import { fmtPercent } from "@transparencia/ui";
 
 export interface CaixaDaHome {
   totalOficial: number;
+  /** Só quando o total é do Siconfi: contra o RGF de outro período não há comparação anual. */
   variacaoAnualPercentual: number | null;
+  /** Ano da base da variação: o ano anterior ao do período exibido, não ao do seletor. */
+  anoAnterior: number;
 }
 
 /**
@@ -20,7 +23,11 @@ export const caixaDaHome = (
   }
   return {
     totalOficial: posicao.totalOficial,
-    variacaoAnualPercentual: posicao.variacaoAnualPercentual ?? null,
+    variacaoAnualPercentual:
+      posicao.fonteTotal === "siconfi"
+        ? (posicao.variacaoAnualPercentual ?? null)
+        : null,
+    anoAnterior: posicao.periodoReferencia.ano - 1,
   };
 };
 

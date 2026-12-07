@@ -109,11 +109,11 @@ export default async function MetodologiaPage({
             limite máximo (art. 20, III, "b"). "Abaixo do limite prudencial"
             quer dizer que o gasto ainda não chegou à faixa em que a Prefeitura
             fica impedida de criar novas despesas de pessoal. A faixa de alerta,
-            entre 90% e 95% do limite máximo, não gera selo próprio: segue como
-            "em dia". "Acima do limite prudencial" é a faixa entre o prudencial
-            e o limite máximo, com essas restrições. "Acima do limite máximo" é
-            quando o teto foi ultrapassado. Usamos o percentual que a própria
-            Prefeitura informou ao Tesouro Nacional.
+            entre 90% e 95% do limite máximo, não gera selo de atenção. "Acima
+            do limite prudencial" é a faixa entre o prudencial e o limite
+            máximo, com essas restrições. "Acima do limite máximo" é quando o
+            teto foi ultrapassado. Usamos o percentual que a própria Prefeitura
+            informou ao Tesouro Nacional.
           </li>
           <li>
             <strong>Obras.</strong> "Merece atenção" aparece quando há pelo
@@ -129,8 +129,8 @@ export default async function MetodologiaPage({
             manda aplicar em saúde pelo menos 15% da receita de impostos. Se o
             aplicado é igual ou maior que o mínimo, o selo é "em dia". O
             percentual é o declarado pelo próprio município ao SIOPS (saúde) e
-            ao SIOPE (educação); é um dado preliminar e pode mudar quando o
-            município retifica a declaração.
+            ao SIOPE (educação); é um dado preliminar, que pode mudar se o
+            município o retificar.
           </li>
           <li>
             <strong>Mínimo em educação.</strong> O artigo 212 da{" "}
@@ -192,13 +192,19 @@ export default async function MetodologiaPage({
             Siconfi, com a nota de que ainda não foi conferido.
           </li>
           <li>
+            <strong>RGF sem caixa da Prefeitura no Siconfi.</strong> Se o RGF
+            traz o valor e o Siconfi não traz caixa da Prefeitura no mês, vale o
+            RGF, e os meses anteriores desse período não entram no histórico.
+          </li>
+          <li>
             <strong>Com e sem destino definido.</strong> "Com destino definido
             em lei" é o dinheiro que só pode ser usado em uma finalidade, como
             saúde, educação ou assistência social, por lei ou por convênio. "Sem
-            destino definido em lei" é o restante. A divisão só aparece o saldo
-            confere, mais da metade do dinheiro tem origem identificada e nenhum
-            grupo com destino definido aparece com saldo negativo relevante.
-            Fora disso, a divisão não pôde ser confirmada.
+            destino definido em lei" é o restante. A divisão só aparece quando o
+            saldo confere com o Relatório de Gestão Fiscal, mais da metade do
+            dinheiro tem origem identificada e nenhum grupo com destino definido
+            aparece com saldo negativo relevante. Fora disso, a divisão não pôde
+            ser confirmada.
           </li>
           <li>
             <strong>Variação sobre o ano anterior e histórico.</strong> A

@@ -11,7 +11,7 @@ type CampoNotaCaixa = Pick<
 /** Nota com a origem do total de caixa; o mês e o ano ficam sempre na legenda do valor. `null` quando a MSC confere. */
 export const notaFonteCaixa = (posicao: CampoNotaCaixa): string | null => {
   if (posicao.fonteTotal === "rgf") {
-    return "Valor declarado pela Prefeitura no Relatório de Gestão Fiscal (RGF), usado como referência por não bater com o Siconfi.";
+    return "Valor declarado pela Prefeitura no Relatório de Gestão Fiscal, usado como referência por diferir do Siconfi.";
   }
   if (posicao.statusReconciliacao === "sem_referencia") {
     return "Dados enviados ao Tesouro Nacional (Siconfi), ainda sem conferência com o Relatório de Gestão Fiscal.";

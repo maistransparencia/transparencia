@@ -156,7 +156,7 @@ describe("SaldoCaixaResumoCard Component", () => {
       expect(screen.queryByText(/522/)).not.toBeInTheDocument();
       expect(
         screen.getByText(
-          /Valor declarado pela Prefeitura no Relatório de Gestão Fiscal \(RGF\)/,
+          /Valor declarado pela Prefeitura no Relatório de Gestão Fiscal, usado como referência por diferir do Siconfi/,
         ),
       ).toBeInTheDocument();
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
@@ -189,16 +189,42 @@ describe("SaldoCaixaResumoCard Component", () => {
     });
 
     it("o resumo da cidade e o card usam o mesmo total", () => {
-      const caixa = buildCaixaDoResumo(diverge, false, 2026);
+      const caixa = buildCaixaDoResumo(diverge, false);
       expect(caixa?.totalOficial).toBe(diverge.totalOficial);
+    });
+
+    it("com posição do RGF de outro ano, mostra o mês e o ano do período e nenhuma variação anual", () => {
+      render(
+        <SaldoCaixaResumoCard
+          posicaoFinanceira={{
+            ...diverge,
+            periodoReferencia: { ano: 2025, mes: 8 },
+            variacaoAnualPercentual: 33,
+          }}
+          ano={2026}
+          detailUrl="/x"
+        />,
+      );
+      expect(screen.getByText(/posição de Agosto\/2025/)).toBeInTheDocument();
+      expect(screen.queryByText(/a mais que em/)).not.toBeInTheDocument();
+      expect(
+        caixaDaHome({ ...diverge, variacaoAnualPercentual: 33 }, false)
+          ?.variacaoAnualPercentual,
+      ).toBeNull();
+    });
+
+    it("a variação do Siconfi compara com o ano anterior ao do período exibido", () => {
+      expect(caixaDaHome(samplePosicao, false)?.anoAnterior).toBe(
+        samplePosicao.periodoReferencia.ano - 1,
+      );
     });
 
     it("com órgão filtrado ou sem entidades, card e resumo não têm valor de caixa", () => {
       expect(caixaDaHome(diverge, true)).toBeNull();
       expect(caixaDaHome({ ...diverge, entidades: [] }, false)).toBeNull();
-      expect(buildCaixaDoResumo(diverge, true, 2026)).toBeNull();
+      expect(buildCaixaDoResumo(diverge, true)).toBeNull();
       expect(
-        buildCaixaDoResumo({ ...diverge, entidades: [] }, false, 2026),
+        buildCaixaDoResumo({ ...diverge, entidades: [] }, false),
       ).toBeNull();
     });
 

@@ -274,10 +274,8 @@ function buildLrfPessoalDaHome(
 export function buildCaixaDoResumo(
   posicaoFinanceira: VisaoGeralRawData["posicaoFinanceira"],
   hasEntityFilter: boolean,
-  ano: number,
 ): ResumoCidadeEntrada["caixa"] {
-  const caixa = caixaDaHome(posicaoFinanceira, hasEntityFilter);
-  return caixa && { ...caixa, anoAnterior: ano - 1 };
+  return caixaDaHome(posicaoFinanceira, hasEntityFilter);
 }
 
 /** Emendas federais da home: sem dado do mart ou com falha da consulta, nada é mostrado. */
@@ -694,11 +692,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
           ? { totalArrecadado, percentualPrevisto: realizationPct }
           : null,
       despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
-      caixa: buildCaixaDoResumo(
-        raw.posicaoFinanceira,
-        hasEntityFilter,
-        selectedYear,
-      ),
+      caixa: buildCaixaDoResumo(raw.posicaoFinanceira, hasEntityFilter),
     }),
     lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
     lrfDivida: lrfDividaEntrada(raw.lrfDivida),
