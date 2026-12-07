@@ -449,3 +449,50 @@ def test_load_siconfi_msc_reprocessar_um_mes_nao_duplica_nem_apaga_os_outros_mes
     assert len(por_mes) == 6
     assert por_mes[(10, "111110200")] == 999.0 and por_mes[(10, "111110300")] == 888.0
     assert por_mes[(9, "111110200")] == 109.0 and por_mes[(11, "111110300")] == 111.0
+
+
+def _reconciliacao_dezembro_2024(conn, caixa_bruta_rgf):
+    from elt.load.siconfi import ensure_siconfi_rgf_table, load_siconfi_rgf
+
+    ensure_siconfi_rgf_table(conn)
+    conn.execute(text("DELETE FROM raw_siconfi.siconfi_rgf"))
+    if caixa_bruta_rgf is not None:
+        load_siconfi_rgf(
+            conn,
+            [
+                {
+                    "ano": 2024,
+                    "cod_ibge": 3304102,
+                    "periodicidade": "Q",
+                    "periodo": 3,
+                    "anexo": "RGF-Anexo 02",
+                    "cod_conta": "DisponibilidadeDeCaixaBrutaAnexo02",
+                    "coluna": "Até o 3º Quadrimestre",
+                    "rotulo": "TOTAL",
+                    "valor": caixa_bruta_rgf,
+                }
+            ],
+            "porciuncula-rj",
+        )
+    conn.commit()
+    return conn.execute(
+        text(
+            """
+            SELECT caixa_siconfi_prefeitura, caixa_bruta_rgf, status_reconciliacao
+            FROM analytics.fct_caixa_reconciliacao_rgf
+            WHERE portal_slug = 'porciuncula-rj' AND ano = 2024 AND mes_fim_periodo = 12
+            """
+        )
+    ).fetchone()
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+@pytest.mark.parametrize(
+    "caixa_bruta_rgf,status_esperado",
+    [(5100000.0, "confere"), (9000000.0, "diverge"), (None, "sem_referencia")],
+)
+def test_fct_caixa_reconciliacao_rgf_classifica_pelo_limiar(conn, caixa_bruta_rgf, status_esperado):
+    """Diferença até 5% do RGF confere; acima diverge; sem RGF não há referência. Só o órgão da Prefeitura entra."""
+    linha = _reconciliacao_dezembro_2024(conn, caixa_bruta_rgf)
+    assert float(linha[0]) == 5000000.0
+    assert linha[2] == status_esperado

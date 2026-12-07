@@ -119,6 +119,14 @@ seeds:
           config:
             where: "dominio = 'qualidade_dado'"
 
+  - name: seed_siconfi_poder_orgao
+    description: "Códigos de poder/órgão da MSC (Anexo 1 Informações Complementares da MSC, STN) e sua classificação para o município: prefeitura, rpps_municipal, legislativo_municipal (Câmara, fora do caixa da Prefeitura) ou nao_municipal. Código fora desta lista é tratado como nao_municipal."
+    config:
+      column_types:
+        poder_orgao: text
+        descricao: text
+        classificacao: text
+
   - name: seed_fontes_recursos_stn
     description: "Catálogo oficial de fontes de recursos padronizadas nacionalmente (Portaria STN nº 710/2021 e códigos legados). Origem: Anexo I da Portaria STN nº 710/2021 consolidada pelo Tesouro Nacional até a Portaria STN/MF nº 1.701 de 04/08/2025 (códigos de 4 dígitos: 1 dígito do exercício mais a fonte padronizada de 3 dígitos), conferida em 23/10/2026; códigos de 8 dígitos legados (padrão anterior a 2021, 4 dígitos de fonte mais 4 de detalhamento) foram conferidos em 23/10/2026 contra as naturezas de receita lançadas em cada fonte pelos portais, e os que nenhum portal usa não foram revisados. Coerência com os portais verificada por seed_fontes_recursos_stn_referencia_portais."
     config:

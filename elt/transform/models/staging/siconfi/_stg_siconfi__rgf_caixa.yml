@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_siconfi__rgf_caixa
+    description: "Staging do RGF Anexo 02 (Disponibilidade de Caixa Bruta) do SICONFI, posição ao fim de cada quadrimestre ou semestre, de todos os portais. Em reapresentação vale o período mais recente."
+    columns:
+      - name: portal_slug
+        description: "Identificador do portal (município) dono do registro"
+        data_type: text
+        tests:
+          - not_null
+      - name: ano
+        description: "Exercício do demonstrativo"
+        data_type: integer
+        tests:
+          - not_null
+      - name: cod_ibge
+        description: "Código IBGE de 7 dígitos do ente municipal"
+        data_type: integer
+      - name: periodicidade
+        description: "quadrimestral ou semestral"
+        data_type: text
+        tests:
+          - accepted_values:
+              values: ['quadrimestral', 'semestral']
+      - name: mes_fim_periodo
+        description: "Mês em que termina o período (4, 8, 12 ou 6, 12)"
+        data_type: integer
+        tests:
+          - not_null
+      - name: caixa_bruta_rgf
+        description: "Disponibilidade de caixa bruta declarada no RGF"
+        data_type: numeric
+        tests:
+          - not_null
+      - name: data_extracao
+        description: "Data da coleta no SICONFI"
+        data_type: text
