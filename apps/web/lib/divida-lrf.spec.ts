@@ -84,10 +84,10 @@ describe("montarSecaoDivida", () => {
       }),
     );
     expect(secao?.estado).toBe("credor");
-    expect(secao?.manchete).toMatch(/a mais do que devia$/);
+    expect(secao?.manchete).toMatch(/^Tem .* a mais do que deve$/);
     expect(secao?.manchete).not.toMatch(/-|−|%/);
     expect(juntarSegmentos(secao?.linhaReais ?? [])).toBe(
-      "No fim do 2º quadrimestre de 2031, a Prefeitura tinha em caixa e a receber mais do que devia.",
+      "No fim do 2º quadrimestre de 2031, o caixa e os valores a receber (R$ 90,0 mi) superavam a dívida (R$ 150,0 mi).",
     );
     expect(secao?.medidor).toBeNull();
     expect(secao?.emAlerta).toBe(false);
@@ -196,7 +196,7 @@ describe("montarSecaoDivida", () => {
     const positivo = montarSecaoDivida(
       divida({ statusDivida: "dado_a_conferir", percentualDoLimite: null }),
     );
-    expect(negativo?.manchete).toMatch(/a mais do que devia$/);
+    expect(negativo?.manchete).toMatch(/^Tem .* a mais do que deve$/);
     expect(negativo?.manchete).not.toMatch(/-|−/);
     expect(positivo?.manchete).toBe("R$ 60,0 mi");
     expect(juntarSegmentos(positivo?.linhaReais ?? [])).toBe(

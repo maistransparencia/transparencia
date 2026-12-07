@@ -108,9 +108,50 @@ describe("SecaoDivida", () => {
       />,
     );
     expect(screen.getByTestId("divida-manchete")).toHaveTextContent(
-      /a mais do que devia/,
+      /Tem .* a mais do que deve/,
     );
     expect(screen.getByTestId("divida-manchete")).not.toHaveTextContent(/-|−/);
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/O limite que a lei permite para a dívida é de/),
+    ).toBeInTheDocument();
+  });
+
+  it("credor líquido mostra a sobra positiva nos detalhes, sem sinal de menos", () => {
+    render(
+      <SecaoDivida
+        divida={divida({
+          statusDivida: "divida_liquida_negativa",
+          dividaConsolidadaLiquida: -5_000_000,
+          percentualDoLimite: null,
+        })}
+      />,
+    );
+    const linha = screen
+      .getByText("Sobra depois de pagar a dívida")
+      .closest("tr");
+    expect(linha).toHaveTextContent(/R\$\s*5,0\s*mi/);
+    expect(linha).not.toHaveTextContent(/-|−/);
+    expect(linha?.querySelector("td")).toHaveClass("text-ok-text", "font-bold");
+  });
+
+  it("dívida positiva não destaca o valor líquido em verde", () => {
+    render(<SecaoDivida divida={divida()} />);
+    const linha = screen.getByText("Dívida consolidada líquida").closest("tr");
+    expect(linha?.querySelector("td")).not.toHaveClass("text-ok-text");
+  });
+
+  it("credor líquido sem limite cadastrado em reais não inventa a frase do limite", () => {
+    render(
+      <SecaoDivida
+        divida={divida({
+          statusDivida: "divida_liquida_negativa",
+          dividaConsolidadaLiquida: -5_000_000,
+          percentualDoLimite: null,
+          limiteDividaReais: null,
+        })}
+      />,
+    );
+    expect(screen.queryByText(/O limite que a lei permite/)).toBeNull();
   });
 });
