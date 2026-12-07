@@ -5,6 +5,33 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-07
+
+### 🌟 Destaques da Versão (Nova página inicial)
+* **Página inicial reorganizada para o celular:** cada tema (Saúde, Obras, Educação, Gasto com pessoal, Emendas, 13º, Arrecadação, Despesa e Caixa) segue o mesmo formato (pergunta, selo de veredito, valor, barra com a marca do limite e rodapé com a fonte), e o texto jurídico saiu do primeiro plano.
+
+### ✨ Novas Funcionalidades (Added)
+* **Resumo da cidade (celular):** uma linha por tema com valor, em três grupos ("Merece atenção", "Em dia" e "Para acompanhar"), cada linha levando ao card. O veredito vem de limite legal, mínimo constitucional ou mudança objetiva (obra parada, Ideb), e resumo e card usam o mesmo cálculo. As regras estão em "Metodologia e fontes".
+* **Card "Remédios no posto"** logo abaixo do título, só em cidade com estoque da farmácia SUS.
+
+### 🔄 Alterações (Changed)
+* **Dinheiro em caixa conferido com o RGF:** o saldo da Prefeitura no Siconfi é comparado ao Relatório de Gestão Fiscal. Até 5% de diferença vale o Siconfi; acima disso vale o valor do RGF, com a nota de fonte e período, e sem a divisão por fonte. Sem RGF, o valor vem marcado como "ainda sem conferência com o Relatório de Gestão Fiscal". Só a Prefeitura e o RPPS municipal entram no caixa; códigos de outros órgãos ficam de fora, com aviso de qualidade para a equipe. Card, resumo da cidade e página "Saldo de cada entidade" usam o mesmo total.
+* **Cards da home:** Saúde mostra só o mínimo de 15%; Educação traz o Ideb e, no mesmo card, o mínimo de 25%; Gasto com pessoal tem um valor e uma barra com o limite prudencial e o máximo legal; Obras e Caixa usam barra segmentada com legenda; Caixa ganhou os rótulos "Sem destino definido em lei" e "Com destino definido em lei".
+* **Cidade sem portal da Prefeitura:** o aviso azul do topo virou uma linha sob o título, com "Saiba mais" para "Metodologia e fontes".
+* **Barras de limite (12 px):** o `ThresholdMeter` passou de 14 para 12 px em todas as telas que o usam (pessoal, receitas, educação, saúde, orçamento e home).
+* **"Compartilhar":** saiu dos cards da home; segue no menu lateral (no computador) e na barra do topo (no celular), que compartilham a página atual.
+
+### 🐛 Correções & Refinamentos (Fixed & Polish)
+* **Caixa com saldo negativo por fonte:** a barra não desenha segmento negativo nem calcula percentual sobre valor negativo (acabou o "Livre 100%, Reservado 0%" com saldo negativo), e a variação anual não mostra mais percentuais absurdos sobre base quase zero.
+* **Dívida líquida negativa em `/orcamento`:** quando a Prefeitura tem mais haveres do que dívida (credora líquida), a seção mostra o limite legal, a sobra e o destaque de forma clara, em vez de um valor negativo sem contexto.
+* **Fontes do card "Remédios no posto":** os nomes das fontes viram links para os sites oficiais.
+* **Links dentro de texto:** a área de toque aumentou no celular sem mudar a altura da linha.
+
+### ⚖️ Governança & Documentação Pública (Governance & Docs)
+* **Dependências com alertas de segurança:** `filelock` (Python) e `ws`, `glob` e `minimatch` (Node) atualizados para versões corrigidas. Os `overrides` de segurança do pnpm podem usar `^` para não travar atualizações futuras.
+* **Planejamento e contratos visuais:** o redesenho da página inicial foi registrado no planejamento e nos contratos visuais (`DESIGN.md` e `EXPERIENCE.md`).
+* **Guias de IA (`llms.txt`, `llms-full.txt`):** textos da dívida líquida atualizados.
+
 ## [2.3.0] - 2026-12-05
 
 ### 🌟 Destaques da Versão (População e carga diária mais estável)

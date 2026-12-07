@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: fct_caixa_reconciliacao_rgf
+    description: "Reconciliação do caixa da Prefeitura (MSC do SICONFI, órgão classificado como prefeitura) com a Disponibilidade de Caixa Bruta do RGF Anexo 02, ao fim de cada quadrimestre (meses 4, 8, 12) ou semestre (6, 12). Quando divergem acima do limiar (var limiar_reconciliacao_caixa), o RGF vale como valor oficial."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - portal_slug
+            - ano
+            - mes_fim_periodo
+    columns:
+      - name: reconciliacao_id
+        description: "Chave surrogate (portal_slug | ano | mes_fim_periodo)"
+        tests:
+          - not_null
+          - unique
+      - name: portal_slug
+        description: "Slug do portal municipal"
+        tests:
+          - not_null
+      - name: ano
+        description: "Exercício de referência"
+        tests:
+          - not_null
+      - name: mes_fim_periodo
+        description: "Mês em que termina o período do RGF (4, 8, 12 quadrimestral; 6, 12 semestral)"
+        tests:
+          - not_null
+          - accepted_values:
+              values: [4, 6, 8, 12]
+              quote: false
+      - name: caixa_siconfi_prefeitura
+        description: "Saldo de caixa e bancos da Prefeitura na MSC naquele mês, soma de todos os grupos de destinação; nulo se a MSC não traz o mês"
+      - name: caixa_bruta_rgf
+        description: "Disponibilidade de Caixa Bruta declarada no RGF Anexo 02; nulo se o RGF não foi coletado"
+      - name: diferenca_valor
+        description: "caixa_siconfi_prefeitura menos caixa_bruta_rgf"
+      - name: diferenca_percentual
+        description: "Valor absoluto da diferença dividido pelo valor absoluto do RGF (fração; 0,05 = 5%); nulo se o RGF é zero ou ausente"
+      - name: status_reconciliacao
+        description: "confere (diferença até o limiar), diverge (acima do limiar; ou RGF declarado sem caixa da Prefeitura na MSC no mês, caso em que vale o RGF por decisão do dono e os meses anteriores do período saem do histórico; ou RGF zero com MSC diferente de zero) ou sem_referencia (sem RGF para comparar)"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['confere', 'diverge', 'sem_referencia']

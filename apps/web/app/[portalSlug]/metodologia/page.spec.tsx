@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -78,6 +80,58 @@ describe("MetodologiaPage", () => {
       screen.getByText("Nenhuma lacuna conhecida no momento."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("metodologia-divergencias")).toBeNull();
+  });
+
+  it("o limiar de 5% do texto é o mesmo da variável do dbt", () => {
+    const dbtProject = readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../../elt/transform/dbt_project.yml",
+      ),
+      "utf-8",
+    );
+    expect(dbtProject).toMatch(/limiar_reconciliacao_caixa:\s*0\.05\b/);
+  });
+
+  it("explica o caso do RGF sem caixa no Siconfi e a nota do Ideb anterior calculado", async () => {
+    await renderizar([], []);
+    expect(
+      screen.getByText("RGF sem caixa da Prefeitura no Siconfi."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/A nota anterior que aparece \("era 5,4"\) é calculada/),
+    ).toBeInTheDocument();
+  });
+
+  it("explica a conferência do caixa com o RGF e o limiar", async () => {
+    await renderizar([], []);
+    expect(
+      screen.getByText("Como conferimos o dinheiro em caixa?"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/até 5% do valor do RGF/)).toBeInTheDocument();
+  });
+
+  it("explica cada regra de selo do resumo e o texto de cidades sem portal", async () => {
+    await renderizar([], []);
+    const selos = screen.getByTestId("metodologia-selos");
+    [
+      "Gasto com pessoal.",
+      "Obras.",
+      "Mínimo em saúde.",
+      "Mínimo em educação.",
+      "Ideb.",
+    ].forEach((regra) => {
+      expect(selos).toHaveTextContent(regra);
+    });
+    expect(selos).toHaveTextContent("Em andamento");
+    expect(screen.getByTestId("metodologia-sem-portal")).toHaveTextContent(
+      "Nessas cidades, os dados vêm de órgãos federais e estaduais.",
+    );
+    expect(
+      screen
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("target") === "_blank"),
+    ).not.toHaveLength(0);
   });
 
   it("retorna 404 para município inexistente", async () => {

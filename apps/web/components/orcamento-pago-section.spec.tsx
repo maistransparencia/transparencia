@@ -23,8 +23,13 @@ describe("OrcamentoPagoSection", () => {
   it("mostra o pago sobre o orçamento autorizado, igual ao destaque de /orcamento", () => {
     render(<OrcamentoPagoSection {...baseProps} />);
     expect(
-      screen.getByRole("heading", { name: "Para onde vai o dinheiro público" }),
+      screen.getByRole("heading", {
+        name: "Quanto do orçamento a Prefeitura já pagou?",
+      }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("article", { name: "Despesa" }),
+    ).not.toHaveTextContent("Fonte:");
     expect(
       screen.getByText(
         /58% dos .* que a Prefeitura foi autorizada a gastar em 2026/,

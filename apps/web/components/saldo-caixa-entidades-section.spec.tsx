@@ -13,6 +13,11 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     mesMaisRecente: 12,
     dataHomologacao: "2024-12-31",
     totalCaixaGeral: 17000000.5,
+    totalOficial: 17000000.5,
+    statusReconciliacao: "confere",
+    fonteTotal: "siconfi",
+    periodoReferencia: { ano: 2024, mes: 12 },
+    detalhamentoConfiavel: true,
     totalRecursosLivres: 3800000.25,
     totalRecursosVinculados: 13200000.25,
     totalCaixaPrevidencia: 1500000,
@@ -97,6 +102,32 @@ describe("SaldoCaixaEntidadesSection Component", () => {
       },
     ],
   };
+
+  it("sem detalhamento confiável: total do RGF, mensagem neutra, sem divisão nem entidades", () => {
+    render(
+      <SaldoCaixaEntidadesSection
+        posicaoFinanceira={{
+          ...samplePosicao,
+          statusReconciliacao: "diverge",
+          fonteTotal: "rgf",
+          totalOficial: 8_400_000,
+          periodoReferencia: { ano: 2024, mes: 8 },
+          detalhamentoConfiavel: false,
+        }}
+        ano={2024}
+      />,
+    );
+
+    expect(
+      screen.getByTestId("caixa-divisao-nao-confirmada"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Posição em agosto de 2024/)).toBeInTheDocument();
+    expect(screen.queryByText("Recursos livres")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Saldo de cada entidade"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Merece atenção/)).not.toBeInTheDocument();
+  });
 
   it("renderiza título, subtítulo e link oficial do SICONFI", () => {
     render(
@@ -319,13 +350,51 @@ describe("SaldoCaixaEntidadesSection Component", () => {
 
     expect(screen.getByText("15,2% a mais que em 2023")).toBeInTheDocument();
     expect(screen.getByText("10,5% a mais que em 2023")).toBeInTheDocument();
-    expect(screen.getByText("5% a menos que em 2023")).toBeInTheDocument();
+    expect(screen.getByText("5,0% a menos que em 2023")).toBeInTheDocument();
+  });
+
+  it("avisa que parte dos meses do histórico ainda não foi conferida", () => {
+    render(
+      <SaldoCaixaEntidadesSection
+        posicaoFinanceira={samplePosicao}
+        ano={2024}
+        evolucaoMensal={{
+          portalSlug: "porciuncula",
+          ano: 2024,
+          temMesesNaoConferidos: true,
+          pontos: [
+            {
+              mesReferencia: 1,
+              mesAbreviado: "Jan",
+              mesNome: "Janeiro",
+              saldoCaixaBancos: 1,
+              saldoRecursosLivres: 1,
+              saldoRecursosVinculados: 0,
+              statusReconciliacao: "sem_referencia",
+            },
+          ],
+          mediaRecursosLivres: 1,
+          minRecursosLivres: 1,
+          mesMinRecursosLivres: 1,
+          maxRecursosLivres: 1,
+          mesMaxRecursosLivres: 1,
+          variacaoIntraAnualLivresPct: null,
+          queimaPicoRecursosLivres: 0,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /ainda não foi conferida com o Relatório de Gestão Fiscal/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("renderiza a seção de evolução mensal, KPIs de média, piso e queima quando evolucaoMensal for fornecido", () => {
     const sampleEvolucao: SiconfiEvolucaoMensalDTO = {
       portalSlug: "porciuncula",
       ano: 2024,
+      temMesesNaoConferidos: false,
       mediaRecursosLivres: 8000000,
       minRecursosLivres: 2000000,
       mesMinRecursosLivres: 12,
@@ -341,6 +410,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
           saldoCaixaBancos: 18000000,
           saldoRecursosLivres: 16000000,
           saldoRecursosVinculados: 2000000,
+          statusReconciliacao: "confere",
         },
         {
           mesReferencia: 12,
@@ -349,6 +419,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
           saldoCaixaBancos: 4000000,
           saldoRecursosLivres: 2000000,
           saldoRecursosVinculados: 2000000,
+          statusReconciliacao: "confere",
         },
       ],
     };
@@ -382,6 +453,11 @@ describe("SaldoCaixaEntidadesSection Component", () => {
         posicaoFinanceira={{
           ...samplePosicao,
           totalCaixaGeral: 13_000_000,
+          totalOficial: 13_000_000,
+          statusReconciliacao: "confere",
+          fonteTotal: "siconfi",
+          periodoReferencia: { ano: 2024, mes: 12 },
+          detalhamentoConfiavel: true,
           totalRecursosLivres: -35_000_000,
           totalRecursosVinculados: 48_000_000,
           hasSaldoDescoberto: false,

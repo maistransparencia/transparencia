@@ -9,14 +9,21 @@ export const TEXTOS_DIVIDA = {
   eyebrow: "Dívida",
   pergunta: "A Prefeitura deve mais do que tem?",
   descricao:
-    "Quanto a Prefeitura deve, depois de descontar o que tem em caixa e a receber, comparado ao limite da lei.",
+    "Se a Prefeitura usasse o que tem em caixa e a receber para pagar o que deve, sobraria ou faltaria?",
   rotuloMedidor: "Dívida",
   rotuloLimite: "Limite",
   notaPercentual:
     "O percentual é cálculo nosso: a dívida, já descontados o caixa e os valores a receber, dividida pelo limite em reais. Fonte: Siconfi (RGF).",
   notaAcima: "Merece atenção; vale conferir o relatório no Siconfi.",
-  notaCredor: (periodo: string) =>
-    `No fim do ${periodo}, a Prefeitura tinha em caixa e a receber mais do que devia.`,
+  notaCredor: (
+    periodo: string,
+    valores: { caixaEAReceber: string; divida: string } | null,
+  ) =>
+    valores
+      ? `No fim do ${periodo}, o caixa e os valores a receber (${valores.caixaEAReceber}) superavam a dívida (${valores.divida}).`
+      : `No fim do ${periodo}, a Prefeitura tinha em caixa e a receber mais do que devia.`,
+  notaLimiteCredor: (limite: string) =>
+    `O limite que a lei permite para a dívida é de ${limite}.`,
   notaDadoAConferir:
     "Esses valores são inconsistentes entre si. Mostramos o que foi enviado ao Tesouro Nacional e não calculamos o percentual do limite. Vale conferir no Siconfi.",
   notaSemestral: "Esta Prefeitura publica o relatório a cada seis meses.",
@@ -38,7 +45,14 @@ export const TEXTOS_DIVIDA = {
     rotuloDivida: "Dívida consolidada",
     rotuloDeducoes: "Dinheiro em caixa e valores a receber",
     rotuloLiquida: "Dívida consolidada líquida",
+    /** Só no estado credor: o resultado negativo vira uma sobra positiva, para não parecer que a Prefeitura deve mais. */
+    rotuloSobra: "Sobra depois de pagar a dívida",
+    explicacaoCredor:
+      "A dívida consolidada líquida é a dívida menos o dinheiro e os valores a receber que a Prefeitura tem. Aqui o resultado é negativo, o que significa que sobra dinheiro depois de pagar a dívida.",
     naoInformado: "Não informado",
+    /** Só no estado credor: evita a falsa tranquilidade de tratar todo o caixa como livre para pagar dívida. */
+    avisoCaixaVinculado:
+      "Parte do caixa pode ter destino obrigatório, como saúde, educação e convênios, e não serve para pagar dívidas livremente.",
     linkDefinicao:
       "Definição de dívida consolidada líquida: Res. SF 40/2001, art. 1º, §1º, V",
   },
@@ -48,7 +62,7 @@ export const TEXTOS_DIVIDA = {
       `Perto do limite: ${percentual} do que a lei permite.`,
     acimaDoLimite: (percentual: string) =>
       `Acima do limite legal: ${percentual} do limite.`,
-    credor: (valor: string) => `${valor} a mais do que devia`,
+    credor: (valor: string) => `Tem ${valor} a mais do que deve`,
   },
   linhaReais: (valor: string, periodo: string): SegmentoTexto[] => [
     { texto: "A Prefeitura devia " },
@@ -118,9 +132,12 @@ export interface LinkLegalModel {
 export interface DetalhesDividaModel {
   explicacao: string;
   periodoRotulo: string;
-  linhas: Array<{ rotulo: string; valorTexto: string }>;
+  /** `tom: "ok"` destaca o valor em verde e negrito (sobra do credor); sem `tom`, o valor segue neutro. */
+  linhas: Array<{ rotulo: string; valorTexto: string; tom?: "ok" }>;
   /** Dívida líquida em % da receita corrente líquida; `null` quando o dado precisa de conferência. */
   percentualReceitaTexto: string | null;
+  /** Ressalva sobre o caixa, só quando a dívida líquida é negativa; `null` nos demais estados. */
+  avisoCaixa: string | null;
   linkDefinicao: LinkLegalModel;
 }
 
@@ -173,12 +190,13 @@ const montarDetalhes = (
     valor === null || valor === undefined
       ? detalhes.naoInformado
       : fmtCompact(valor);
+  const credor = divida.statusDivida === "divida_liquida_negativa";
   const percentualReceita =
     divida.statusDivida === "dado_a_conferir"
       ? null
       : (divida.percentualDividaLiquidaReceita ?? null);
   return {
-    explicacao: detalhes.explicacao,
+    explicacao: credor ? detalhes.explicacaoCredor : detalhes.explicacao,
     periodoRotulo: periodoRotulo(divida),
     linhas: [
       {
@@ -189,11 +207,18 @@ const montarDetalhes = (
         rotulo: detalhes.rotuloDeducoes,
         valorTexto: valorTexto(divida.deducoesDividaConsolidada),
       },
-      {
-        rotulo: detalhes.rotuloLiquida,
-        valorTexto: valorTexto(divida.dividaConsolidadaLiquida),
-      },
+      credor
+        ? {
+            rotulo: detalhes.rotuloSobra,
+            valorTexto: fmtCompact(-divida.dividaConsolidadaLiquida),
+            tom: "ok" as const,
+          }
+        : {
+            rotulo: detalhes.rotuloLiquida,
+            valorTexto: valorTexto(divida.dividaConsolidadaLiquida),
+          },
     ],
+    avisoCaixa: credor ? detalhes.avisoCaixaVinculado : null,
     percentualReceitaTexto:
       percentualReceita === null
         ? null
@@ -365,8 +390,30 @@ export const montarSecaoDivida = (
       ...base,
       estado: "credor",
       manchete: mancheteDoValorInformado(divida.dividaConsolidadaLiquida),
-      linhaReais: [{ texto: TEXTOS_DIVIDA.notaCredor(periodo) }],
-      notas: notasRelatorio,
+      linhaReais: [
+        {
+          texto: TEXTOS_DIVIDA.notaCredor(
+            periodo,
+            divida.dividaConsolidada != null &&
+              divida.deducoesDividaConsolidada != null
+              ? {
+                  caixaEAReceber: fmtCompact(divida.deducoesDividaConsolidada),
+                  divida: fmtCompact(divida.dividaConsolidada),
+                }
+              : null,
+          ),
+        },
+      ],
+      notas: [
+        ...(divida.limiteDividaReais === null
+          ? []
+          : [
+              TEXTOS_DIVIDA.notaLimiteCredor(
+                fmtCompact(divida.limiteDividaReais),
+              ),
+            ]),
+        ...notasRelatorio,
+      ],
     };
   }
   if (

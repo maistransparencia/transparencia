@@ -15,9 +15,14 @@ import {
   toTitleCase,
 } from "@transparencia/ui";
 import { AlertCircle, ExternalLink } from "lucide-react";
+import { textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import { composicaoDoCaixa } from "@/lib/composicao-caixa";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import {
+  FRASE_DIVISAO_NAO_CONFIRMADA,
+  notaFonteCaixa,
+} from "@/lib/nota-fonte-caixa";
 import { SaldoCaixaEvolucaoMensalChart } from "./saldo-caixa-evolucao-mensal-chart";
 import { ShowYourWorkButton } from "./show-your-work-button";
 
@@ -58,14 +63,8 @@ function descricaoPeriodoEvolucao(pontos: Array<{ mesNome: string }>): string {
 }
 
 function getVariacaoTexto(variacao: number, anoAnterior: number): string {
-  if (variacao === 0) return `Igual a ${anoAnterior}`;
-  const valor = fmtPercent(
-    Math.abs(variacao),
-    Number.isInteger(variacao) ? 0 : 1,
-  );
-  return variacao > 0
-    ? `${valor} a mais que em ${anoAnterior}`
-    : `${valor} a menos que em ${anoAnterior}`;
+  const texto = textoVariacaoCaixa(variacao, anoAnterior) ?? "";
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function SaldoCaixaEntidadesSection({
@@ -171,12 +170,17 @@ export function SaldoCaixaEntidadesSection({
 
   const mesMaisRecente = isPrevidencia
     ? (listaItens[0]?.mesReferencia ?? posicaoFinanceira.mesMaisRecente)
-    : posicaoFinanceira.mesMaisRecente;
+    : posicaoFinanceira.periodoReferencia.mes;
   const mesExtenso = getMesNome(mesMaisRecente);
 
   const totalCaixa = isPrevidencia
     ? posicaoFinanceira.totalCaixaPrevidencia
-    : posicaoFinanceira.totalCaixaGeral;
+    : posicaoFinanceira.totalOficial;
+
+  // A divisão por fonte e por entidade só aparece quando confere com o RGF e é confiável; o RPPS não passa por essa regra.
+  const mostraDetalhamento =
+    isPrevidencia || posicaoFinanceira.detalhamentoConfiavel;
+  const notaFonte = isPrevidencia ? null : notaFonteCaixa(posicaoFinanceira);
 
   const totalLivres = isPrevidencia
     ? listaItens.reduce(
@@ -210,7 +214,10 @@ export function SaldoCaixaEntidadesSection({
     ? "Saldo de cada fundo previdenciário"
     : "Saldo de cada entidade";
 
-  const eyebrowPosicao = `Posição em ${mesExtenso.toLowerCase()} de ${ano}`;
+  const anoPosicao = isPrevidencia
+    ? ano
+    : posicaoFinanceira.periodoReferencia.ano;
+  const eyebrowPosicao = `Posição em ${mesExtenso.toLowerCase()} de ${anoPosicao}`;
 
   return (
     <section aria-label={tituloSecao} className={cn("space-y-6", className)}>
@@ -255,12 +262,14 @@ export function SaldoCaixaEntidadesSection({
               </span>{" "}
               A maior parte tem destino definido por lei, como saúde, educação e
               assistência social, e pode já estar reservada para contratos em
-              andamento.
+              andamento. Saldo em contas bancárias não equivale a superávit
+              orçamentário livre.
             </div>
           </AlertBox>
         )}
 
-        {!isPrevidencia &&
+        {mostraDetalhamento &&
+          !isPrevidencia &&
           !hasSaldoDescoberto &&
           posicaoFinanceira.hasRecursosLivresNegativos && (
             <AlertBox type="warning">
@@ -275,7 +284,7 @@ export function SaldoCaixaEntidadesSection({
             </AlertBox>
           )}
 
-        {hasSaldoDescoberto && (
+        {mostraDetalhamento && hasSaldoDescoberto && (
           <AlertBox type="danger">
             <div className="text-xs leading-relaxed">
               <span className="font-semibold">Merece atenção:</span>{" "}
@@ -295,89 +304,113 @@ export function SaldoCaixaEntidadesSection({
               : "Total em caixa e bancos"
           }
           value={fmtCompact(totalCaixa)}
-          note={
-            variacaoAnualTotal !== undefined && variacaoAnualTotal !== null
-              ? getVariacaoTexto(variacaoAnualTotal, ano - 1)
-              : undefined
-          }
+          note={(() => {
+            if (notaFonte) return notaFonte;
+            if (
+              variacaoAnualTotal !== undefined &&
+              variacaoAnualTotal !== null
+            ) {
+              return getVariacaoTexto(variacaoAnualTotal, ano - 1);
+            }
+            return undefined;
+          })()}
         />
-        <Indicator
-          label="Recursos livres"
-          value={fmtCompact(totalLivres)}
-          tone="default"
-          note={`Podem ser usados em qualquer despesa${
-            totalCaixa > 0 && percentualLivresGeral !== null
-              ? ` (${fmtPercent(percentualLivresGeral, 0)} do total)`
-              : ""
-          }`}
-        />
-        <Indicator
-          label={
-            isPrevidencia ? "Recursos vinculados (RPPS)" : "Recursos vinculados"
-          }
-          value={fmtCompact(totalVinculados)}
-          tone={totalVinculados < 0 ? "danger" : "default"}
-          note={`Só podem ser usados na finalidade definida por lei${
-            totalCaixa > 0 && percentualVinculadosGeral !== null
-              ? ` (${fmtPercent(percentualVinculadosGeral, 0)} do total)`
-              : ""
-          }`}
-        />
+        {mostraDetalhamento && (
+          <Indicator
+            label="Recursos livres"
+            value={fmtCompact(totalLivres)}
+            tone="default"
+            note={`Livres (ordinários): podem ser usados em qualquer despesa${
+              totalCaixa > 0 && percentualLivresGeral !== null
+                ? ` (${fmtPercent(percentualLivresGeral, 0)} do total)`
+                : ""
+            }`}
+          />
+        )}
+        {mostraDetalhamento && (
+          <Indicator
+            label={
+              isPrevidencia
+                ? "Recursos vinculados (RPPS)"
+                : "Recursos vinculados"
+            }
+            value={fmtCompact(totalVinculados)}
+            tone={totalVinculados < 0 ? "danger" : "default"}
+            note={`Só podem ser usados na finalidade definida por lei${
+              totalCaixa > 0 && percentualVinculadosGeral !== null
+                ? ` (${fmtPercent(percentualVinculadosGeral, 0)} do total)`
+                : ""
+            }`}
+          />
+        )}
       </IndicatorPanel>
-      {composicao.fraseVinculadosSuperam && (
+      {!mostraDetalhamento && (
+        <p data-testid="caixa-divisao-nao-confirmada">
+          {FRASE_DIVISAO_NAO_CONFIRMADA}
+        </p>
+      )}
+      {mostraDetalhamento && composicao.fraseVinculadosSuperam && (
         <p data-testid="caixa-vinculados-superam">
           {composicao.fraseVinculadosSuperam}
         </p>
       )}
 
-      {evolucaoMensal && evolucaoMensal.pontos.length > 0 && (
-        <div className="panel panel-brand space-y-5 rounded-md! border! p-4! sm:p-6!">
-          <div className="space-y-1">
-            <h3>Como o caixa mudou mês a mês</h3>
-            <p className="text-mute2 text-sm leading-relaxed">
-              {descricaoPeriodoEvolucao(evolucaoMensal.pontos)}
-            </p>
+      {mostraDetalhamento &&
+        evolucaoMensal &&
+        evolucaoMensal.pontos.length > 0 && (
+          <div className="panel panel-brand space-y-5 rounded-md! border! p-4! sm:p-6!">
+            <div className="space-y-1">
+              <h3>Como o caixa mudou mês a mês</h3>
+              <p className="text-mute2 text-sm leading-relaxed">
+                {descricaoPeriodoEvolucao(evolucaoMensal.pontos)}
+              </p>
+              {evolucaoMensal.temMesesNaoConferidos && (
+                <p className="text-mute2 text-sm leading-relaxed">
+                  Parte dos meses ainda não foi conferida com o Relatório de
+                  Gestão Fiscal.
+                </p>
+              )}
+            </div>
+
+            <IndicatorPanel bare size="sm">
+              <Indicator
+                label="Média mensal dos recursos livres"
+                value={fmtCompact(evolucaoMensal.mediaRecursosLivres)}
+                note="média dos saldos dos meses informados"
+              />
+              <Indicator
+                label="Menor saldo do ano"
+                value={fmtCompact(evolucaoMensal.minRecursosLivres)}
+                note={`em ${(
+                  evolucaoMensal.pontos.find(
+                    (p) =>
+                      p.mesReferencia === evolucaoMensal.mesMinRecursosLivres,
+                  )?.mesNome ?? `mês ${evolucaoMensal.mesMinRecursosLivres}`
+                ).toLowerCase()}`}
+              />
+              <Indicator
+                label="Queda desde o maior saldo"
+                value={
+                  evolucaoMensal.queimaPicoRecursosLivres > 0
+                    ? fmtCompact(evolucaoMensal.queimaPicoRecursosLivres)
+                    : "Sem queda"
+                }
+                note={
+                  evolucaoMensal.queimaPicoRecursosLivres > 0
+                    ? "do mês de maior saldo até o último mês informado"
+                    : "o último mês tem o maior saldo do ano"
+                }
+              />
+            </IndicatorPanel>
+
+            <SaldoCaixaEvolucaoMensalChart
+              pontos={evolucaoMensal.pontos}
+              ano={ano}
+            />
           </div>
+        )}
 
-          <IndicatorPanel bare size="sm">
-            <Indicator
-              label="Média mensal dos recursos livres"
-              value={fmtCompact(evolucaoMensal.mediaRecursosLivres)}
-              note="média dos saldos dos meses informados"
-            />
-            <Indicator
-              label="Menor saldo do ano"
-              value={fmtCompact(evolucaoMensal.minRecursosLivres)}
-              note={`em ${(
-                evolucaoMensal.pontos.find(
-                  (p) =>
-                    p.mesReferencia === evolucaoMensal.mesMinRecursosLivres,
-                )?.mesNome ?? `mês ${evolucaoMensal.mesMinRecursosLivres}`
-              ).toLowerCase()}`}
-            />
-            <Indicator
-              label="Queda desde o maior saldo"
-              value={
-                evolucaoMensal.queimaPicoRecursosLivres > 0
-                  ? fmtCompact(evolucaoMensal.queimaPicoRecursosLivres)
-                  : "Sem queda"
-              }
-              note={
-                evolucaoMensal.queimaPicoRecursosLivres > 0
-                  ? "do mês de maior saldo até o último mês informado"
-                  : "o último mês tem o maior saldo do ano"
-              }
-            />
-          </IndicatorPanel>
-
-          <SaldoCaixaEvolucaoMensalChart
-            pontos={evolucaoMensal.pontos}
-            ano={ano}
-          />
-        </div>
-      )}
-
-      {listaItens.length > 0 && (
+      {mostraDetalhamento && listaItens.length > 0 && (
         <div className="space-y-4">
           <div className="space-y-1">
             <h3>{tituloEntidades}</h3>

@@ -10,8 +10,13 @@ import {
   getPartialYearPeriod,
 } from "@transparencia/ui";
 import { env } from "@/env";
+import { caixaDaHome } from "@/lib/caixa-da-home";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
 import { buildAlertaUrl } from "@/lib/radar-url";
+import {
+  buildResumoCidade,
+  type ResumoCidadeEntrada,
+} from "@/lib/resumo-cidade";
 import type {
   EmendasResumoEntrada,
   LrfPessoalEntrada,
@@ -265,6 +270,14 @@ function buildLrfPessoalDaHome(
   };
 }
 
+/** Caixa do resumo: mesma condição e mesmo valor do card (`caixaDaHome`). */
+export function buildCaixaDoResumo(
+  posicaoFinanceira: VisaoGeralRawData["posicaoFinanceira"],
+  hasEntityFilter: boolean,
+): ResumoCidadeEntrada["caixa"] {
+  return caixaDaHome(posicaoFinanceira, hasEntityFilter);
+}
+
 /** Emendas federais da home: sem dado do mart ou com falha da consulta, nada é mostrado. */
 function buildEmendasResumoDaHome(
   emendasFederais: VisaoGeralRawData["emendasFederais"],
@@ -510,6 +523,9 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       ? `Dados de ${selectedYear}`
       : `Dados de ${selectedYear}, atualizados em ${dataAtualizacao}`;
   // Sem portal municipal, despesas e receitas não têm de onde vir: os atalhos levam só às páginas com conteúdo real.
+  const hasEntityFilter = Boolean(
+    raw.context.entidadesIds && raw.context.entidadesIds.length > 0,
+  );
   const somenteFederalEstadual = raw.semProvedorMunicipal;
   const detailShortcuts = (
     somenteFederalEstadual
@@ -613,6 +629,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
 
   return {
     portalName,
+    // O nome de exibição do portal já vem como "Prefeitura de {cidade}".
     openingTitle: portalName || "Municípios Integrados",
     // Ano encerrado não é "hoje": o texto acompanha o ano escolhido.
     openingLead: isCurrentYear
@@ -652,7 +669,31 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     resumoObras: raw.resumoObras,
     minimoSaude: raw.minimoSaude,
     minimoEducacao: raw.minimoEducacao,
-    situacaoHome: raw.situacaoHome,
+    resumoCidade: buildResumoCidade({
+      anoExercicio: selectedYear,
+      anoAtual: raw.context.currentYear,
+      somenteFederalEstadual,
+      lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
+      resumoObras: raw.resumoObras,
+      minimoSaude: raw.minimoSaude,
+      minimoEducacao: raw.minimoEducacao,
+      ideb: raw.resumoEducacao
+        ? {
+            atual: raw.resumoEducacao.notaIdeb,
+            crescimentoPontos: raw.resumoEducacao.crescimentoPontosIdeb,
+          }
+        : null,
+      emendasResumo: buildEmendasResumoDaHome(
+        raw.emendasFederais,
+        selectedYear,
+      ),
+      arrecadacao:
+        totalArrecadado > 0
+          ? { totalArrecadado, percentualPrevisto: realizationPct }
+          : null,
+      despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
+      caixa: buildCaixaDoResumo(raw.posicaoFinanceira, hasEntityFilter),
+    }),
     lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
     lrfDivida: lrfDividaEntrada(raw.lrfDivida),
     orcamentoDividaUrl: `${routeUrl("/orcamento")}#divida`,
@@ -704,9 +745,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     saudeDetailUrl: routeUrl("/saude"),
     educacaoResumo: buildEducacaoResumoCard(raw.resumoEducacao, selectedYear),
     ...buildObrasMiniMap(raw.obrasPreview),
-    hasEntityFilter: Boolean(
-      raw.context.entidadesIds && raw.context.entidadesIds.length > 0,
-    ),
+    hasEntityFilter,
   };
 }
 

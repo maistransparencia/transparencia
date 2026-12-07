@@ -1,5 +1,20 @@
-with stg as (
+with stg_bruto as (
     select * from {{ ref('stg_siconfi__msc_patrimonial') }}
+),
+
+classificacao_orgao as (
+    select poder_orgao, classificacao from {{ ref('seed_siconfi_poder_orgao') }}
+),
+
+-- só a Prefeitura e o RPPS municipal entram; código fora da tabela da STN é tratado como não municipal
+stg as (
+    select
+        b.*,
+        coalesce(c.classificacao, 'nao_municipal') as classificacao_orgao
+    from stg_bruto b
+    left join classificacao_orgao c
+        on c.poder_orgao = b.poder_orgao
+    where coalesce(c.classificacao, 'nao_municipal') in ('prefeitura', 'rpps_municipal')
 ),
 
 fontes as (
@@ -49,6 +64,7 @@ agregado_siconfi as (
         s.ano,
         s.mes_referencia,
         s.poder_orgao,
+        s.classificacao_orgao,
         s.grupo_destinacao,
         max(s.data_referencia) as data_referencia,
         coalesce(sum(s.saldo_valor), 0)::numeric(18, 2) as saldo_caixa_bancos,
@@ -64,6 +80,7 @@ agregado_siconfi as (
         s.ano,
         s.mes_referencia,
         s.poder_orgao,
+        s.classificacao_orgao,
         s.grupo_destinacao
 ),
 
@@ -85,6 +102,7 @@ associado as (
         a.ano,
         a.mes_referencia,
         a.poder_orgao,
+        a.classificacao_orgao,
         a.grupo_destinacao,
         v.empresa_id,
         o.orgao_id,

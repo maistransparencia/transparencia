@@ -1,15 +1,12 @@
-import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AberturaHome } from "@/components/abertura-home";
-import { CLASSE_ACAO_DESTAQUE } from "@/components/destaque-linha";
 import { DinheiroPublicoSection } from "@/components/dinheiro-publico-section";
 import { DinheiroQueEntraSection } from "@/components/dinheiro-que-entra-section";
-import { FaixaCobertura } from "@/components/faixa-cobertura";
 import { MaisDetalhesSection } from "@/components/mais-detalhes-section";
 import { OrcamentoPagoSection } from "@/components/orcamento-pago-section";
+import { RemediosCard } from "@/components/remedios-card";
+import { ResumoCidadeSection } from "@/components/resumo-cidade-section";
 import { SaldoCaixaResumoCard } from "@/components/saldo-caixa-resumo-card";
-import { SectionWithHeader } from "@/components/section-with-header";
 import { SituacaoCidadeSection } from "@/components/situacao-cidade-section";
 import { createPortalMetadata } from "@/lib/metadata";
 import { loadVisaoGeralData } from "./loader";
@@ -57,16 +54,28 @@ export default async function VisaoGeralPage({
           title={viewModel.openingTitle}
           lead={viewModel.openingLead}
           periodLabel={viewModel.periodLabel}
+          somenteFederalEstadual={viewModel.somenteFederalEstadual}
+          metodologiaHref={`/${portalSlug}/metodologia`}
         />
 
-        {viewModel.somenteFederalEstadual ? <FaixaCobertura /> : null}
+        <RemediosCard
+          ano={viewModel.selectedYear}
+          isCurrentYear={viewModel.isCurrentYear}
+          farmaciaStatus={viewModel.farmaciaStatus}
+          farmaciaDataPosicao={viewModel.farmaciaDataPosicao}
+          farmaciaDetailUrl={viewModel.farmaciaDetailUrl}
+          farmaciaIndiceUrl={viewModel.farmaciaIndiceUrl}
+          farmaciaRequerimento={viewModel.farmaciaRequerimento}
+          farmaciaTextoWhatsApp={viewModel.farmaciaTextoWhatsApp}
+          farmaciaExemplos={viewModel.farmaciaExemplos}
+        />
+
+        <ResumoCidadeSection grupos={viewModel.resumoCidade} />
 
         <SituacaoCidadeSection
           title={viewModel.situacaoTitle}
-          situacao={viewModel.situacaoHome}
+          vereditos={viewModel.resumoCidade.flatMap((grupo) => grupo.linhas)}
           ano={viewModel.selectedYear}
-          farmaciaStatus={viewModel.farmaciaStatus}
-          farmaciaDataPosicao={viewModel.farmaciaDataPosicao}
           isCurrentYear={viewModel.isCurrentYear}
           minimoSaude={viewModel.minimoSaude}
           resumoObras={viewModel.resumoObras}
@@ -81,18 +90,16 @@ export default async function VisaoGeralPage({
           lrfDetailUrl={viewModel.lrfDetailUrl}
           emendasResumo={viewModel.emendasResumo}
           emendasDetailUrl={viewModel.emendasDetailUrl}
-          farmaciaDetailUrl={viewModel.farmaciaDetailUrl}
-          farmaciaIndiceUrl={viewModel.farmaciaIndiceUrl}
-          farmaciaRequerimento={viewModel.farmaciaRequerimento}
-          farmaciaTextoWhatsApp={viewModel.farmaciaTextoWhatsApp}
-          farmaciaExemplos={viewModel.farmaciaExemplos}
           obrasMarkers={viewModel.obrasMiniMapMarkers}
           obrasCenter={viewModel.obrasMapCenter}
         />
       </div>
 
       {viewModel.somenteFederalEstadual ? null : (
-        <>
+        <section aria-labelledby="dinheiro-titulo" className="space-y-8">
+          <h2 id="dinheiro-titulo" className="sr-only">
+            Dinheiro da Prefeitura
+          </h2>
           {viewModel.decimoTerceiroHome ? (
             <DinheiroQueEntraSection {...viewModel.decimoTerceiroHome} />
           ) : null}
@@ -113,29 +120,19 @@ export default async function VisaoGeralPage({
             orcamentoDetailUrl={viewModel.orcamentoDetailUrl}
             hasEntityFilter={viewModel.hasEntityFilter}
           />
-        </>
+        </section>
       )}
 
       {viewModel.somenteFederalEstadual &&
       viewModel.posicaoFinanceira &&
       viewModel.posicaoFinanceira.entidades.length > 0 ? (
-        <SectionWithHeader
-          id="caixa-bancos"
-          title="Quanto dinheiro a Prefeitura tem em caixa e bancos?"
-          description="Saldo nas contas da Prefeitura, conforme a remessa dela ao Tesouro Nacional. É o que a Prefeitura declarou, sem conferência deste site."
-        >
+        <section aria-label="Caixa e bancos">
           <SaldoCaixaResumoCard
             posicaoFinanceira={viewModel.posicaoFinanceira}
             ano={viewModel.selectedYear}
+            detailUrl={viewModel.caixaDetailUrl}
           />
-          <Link
-            href={viewModel.caixaDetailUrl}
-            className={CLASSE_ACAO_DESTAQUE}
-          >
-            <span>Ver detalhes</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </SectionWithHeader>
+        </section>
       ) : null}
 
       {viewModel.detailShortcuts.length > 0 ? (

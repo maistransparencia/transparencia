@@ -35,13 +35,16 @@ function DetalhesDivida({ detalhes }: { detalhes: DetalhesDividaModel }) {
               <th scope="row" className="whitespace-normal">
                 {linha.rotulo}
               </th>
-              <td className="numeric wrap-break-word whitespace-normal">
+              <td
+                className={`numeric wrap-break-word whitespace-normal ${linha.tom === "ok" ? "text-ok-text font-bold" : ""}`}
+              >
                 {linha.valorTexto}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {detalhes.avisoCaixa && <p className="caption">{detalhes.avisoCaixa}</p>}
       {detalhes.percentualReceitaTexto && (
         <p className="caption">{detalhes.percentualReceitaTexto}</p>
       )}

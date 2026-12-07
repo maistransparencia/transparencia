@@ -1,16 +1,15 @@
-import type {
-  MotivoAtencaoArea,
-  ResumoObrasDTO,
-  SituacaoAreaDTO,
-  SituacaoHomeDTO,
+import type { ResumoObrasDTO } from "@transparencia/db";
+import {
+  estadoDoMinimoLegal,
+  pessoalAcimaDoPrudencial,
 } from "@transparencia/db";
+import type { TomVereditoUi } from "@transparencia/ui";
 import { fmtCompact, fmtDate, fmtNumber, fmtPercent } from "@transparencia/ui";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import {
   FONTES_OFICIAIS,
   type FonteOficial,
 } from "@/lib/constants/fontes-oficiais";
-import { urlLegislacao } from "@/lib/constants/legislacao";
 import {
   TEXTOS_DADO_A_CONFERIR,
   TEXTOS_PERIODO_OCULTO,
@@ -21,7 +20,7 @@ import {
   TEXTOS_DIVIDA,
 } from "@/lib/divida-lrf";
 import { temEducacaoDestaque } from "@/lib/educacao-destaque";
-import { linhaComplementarEmendas } from "@/lib/rotulos-emendas-federais";
+import type { ResumoCidadeLinha } from "@/lib/resumo-cidade";
 
 export type AreaSituacao =
   | "saude"
@@ -31,7 +30,12 @@ export type AreaSituacao =
   | "divida"
   | "emendas";
 export type StatusFarmaciaCard = "conforme" | "apagao" | "indisponivel";
-export type TomCardSituacao = "neutro" | "atencao";
+/** Selo de veredito do card: o mesmo tom e texto da linha do resumo, vindos de `calcularVereditosCidade`. */
+export interface SeloCard {
+  tom: TomVereditoUi;
+  texto: string;
+}
+
 export type EstadoApoioMinimo = "normal" | "parcial" | "abaixo" | "incompleto";
 export type SentidoVariacao = "subiu" | "caiu";
 
@@ -40,6 +44,8 @@ export interface MinimoLegalEntrada {
   percentualAplicado: number | null;
   baseLegal: string | null;
   urlBaseLegal: string | null;
+  /** Resultado do mínimo calculado no `@transparencia/db`; o card só escolhe o que mostrar. */
+  resultado?: string | null;
 }
 
 /** Linha de apoio com a régua legal (mínimo exigido) que sustenta a manchete. */
@@ -144,20 +150,34 @@ export interface SituacaoCidadeCardModel {
   apoio: ApoioMinimoModel | null;
   /** Barra do limite legal máximo à direita do card; `null` quando não há. */
   medidorLimite: MedidorLimiteModel | null;
-  /** Motivo escrito da etiqueta "Merece atenção"; `null` = sem etiqueta. */
-  motivoAtencao: string | null;
-  tom: TomCardSituacao;
+  /** Selo de veredito do tema; `null` onde o card não tem selo. */
+  selo: SeloCard | null;
+  /** Selo do bloco do mínimo legal (Educação tem dois blocos no mesmo card); `null` = sem. */
+  seloApoio: SeloCard | null;
+  /** Barra com as duas marcas do gasto com pessoal; `null` quando não há. */
+  medidorPessoal: MedidorPessoalModel | null;
   detailUrl: string;
+  /** Rótulo do link do rodapé; Obras e Caixa usam outros. */
+  rotuloDetalhe?: string;
   /** Âncora do card na página (`#id`); `null` quando não há. */
   ancora: string | null;
 }
 
+/** Gasto com pessoal: valor medido e as duas marcas legais (prudencial em warn, máximo em ink). */
+export interface MedidorPessoalModel {
+  percentual: number;
+  limitePrudencial: number;
+  limiteMaximo: number;
+  prudencialTexto: string;
+  maximoTexto: string;
+  aplicadoTexto: string;
+  emAlerta: boolean;
+}
+
 export interface BuildSituacaoCidadeParams {
-  situacao: SituacaoHomeDTO;
+  /** Linhas do resumo (veredito e valor por tema): o card e o resumo nunca discordam. */
+  vereditos: ResumoCidadeLinha[];
   ano: number;
-  farmaciaStatus: StatusFarmaciaCard;
-  /** Data (ISO) da posição de estoque mais recente divulgada. */
-  farmaciaDataPosicao: string | null;
   isCurrentYear: boolean;
   minimoSaude: MinimoLegalEntrada | null;
   resumoObras: ResumoObrasDTO | null;
@@ -178,29 +198,6 @@ export interface BuildSituacaoCidadeParams {
   emendasDetailUrl?: string;
 }
 
-const MOTIVO_TEXTO_FIXO: Record<
-  Exclude<MotivoAtencaoArea, "obra_paralisada">,
-  string
-> = {
-  abaixo_minimo: "Aplicou menos que o mínimo exigido no ano.",
-};
-
-const textoMotivoObras = (paralisadas: number): string =>
-  paralisadas === 1
-    ? "1 obra está parada."
-    : `${fmtNumber(paralisadas)} obras estão paradas.`;
-
-const textoMotivo = (
-  situacao: SituacaoAreaDTO,
-  paralisadas: number,
-): string | null => {
-  if (!situacao.emAtencao || !situacao.motivo) return null;
-  if (situacao.motivo === "obra_paralisada") {
-    return textoMotivoObras(paralisadas);
-  }
-  return MOTIVO_TEXTO_FIXO[situacao.motivo];
-};
-
 const montarApoioIncompleto = (
   pergunta: string,
   ano: number,
@@ -216,23 +213,27 @@ const montarApoioIncompleto = (
   urlBaseLegal: null,
 });
 
+/** Mesma regra do veredito, vinda do db: abaixo do mínimo só é "Ainda não" com o ano encerrado. */
+const estadoDoMinimo = (
+  minimo: MinimoLegalEntrada | null,
+  anoFechado: boolean,
+): EstadoApoioMinimo | null =>
+  estadoDoMinimoLegal(minimo?.resultado, anoFechado);
+
 const montarApoioMinimo = ({
   pergunta,
-  situacao,
   minimo,
   ano,
+  anoFechado,
 }: {
   pergunta: string;
-  situacao: SituacaoAreaDTO;
   minimo: MinimoLegalEntrada | null;
   ano: number;
+  anoFechado: boolean;
 }): ApoioMinimoModel | null => {
-  const { estado } = situacao;
-  if (estado === "dados_incompletos")
-    return montarApoioIncompleto(pergunta, ano);
-  if (estado !== "normal" && estado !== "parcial" && estado !== "abaixo") {
-    return null;
-  }
+  const estado = estadoDoMinimo(minimo, anoFechado);
+  if (estado === null) return null;
+  if (estado === "incompleto") return montarApoioIncompleto(pergunta, ano);
   const aplicado = minimo?.percentualAplicado;
   const limite = minimo?.limite;
   if (!minimo || aplicado == null || limite == null) return null;
@@ -256,12 +257,13 @@ const montarApoioMinimo = ({
   };
 };
 
-const tomDoCard = (
-  motivoAtencao: string | null,
-  apoio: ApoioMinimoModel | null,
-): TomCardSituacao => {
-  if (motivoAtencao || apoio?.estado === "abaixo") return "atencao";
-  return "neutro";
+/** Selo do tema vindo do resumo: o mesmo veredito e texto da linha da página. */
+const seloDoTema = (
+  vereditos: ResumoCidadeLinha[],
+  tema: ResumoCidadeLinha["tema"],
+): SeloCard | null => {
+  const linha = vereditos.find((item) => item.tema === tema);
+  return linha ? { tom: linha.tom, texto: linha.veredito } : null;
 };
 
 const FONTES_SAUDE: FonteOficial[] = [
@@ -277,14 +279,13 @@ const FONTES_EDUCACAO: FonteOficial[] = [
 ];
 
 const PERGUNTA_SAUDE = "Tem remédio no posto de saúde?";
+const PERGUNTA_MINIMO_SAUDE = "A Prefeitura aplica o mínimo exigido em saúde?";
 const PERGUNTA_OBRAS = "As obras da cidade estão andando?";
 const PERGUNTA_EDUCACAO = "A educação da cidade está melhorando?";
-/** Pergunta da régua do gasto com pessoal; a do card (`h3`) é `PERGUNTA_LRF`. */
-const PERGUNTA_LIMITE_PESSOAL = "O gasto com pessoal passou do limite?";
 const PERGUNTA_LRF = "A Prefeitura respeita o limite de gasto com pessoal?";
 const PERGUNTA_EMENDAS = "Quanto dinheiro de emendas federais chegou à cidade?";
 
-const mancheteSaude = (
+const mancheteRemedios = (
   status: StatusFarmaciaCard,
   dataPosicao: string | null,
 ): string | null => {
@@ -295,52 +296,75 @@ const mancheteSaude = (
   return null;
 };
 
-/**
- * Card de saúde. Com a farmácia `indisponivel` o mínimo vira a manchete única do card
- * (proposta da Story 27.2); sem mínimo também, o card some.
- */
+/** Card de ferramenta: sem selo e sem valor; só existe em cidade com farmácia SUS (conforme ou sem estoque divulgado). */
+export interface RemediosCardModel {
+  status: "conforme" | "apagao";
+  pergunta: string;
+  /** Data do estoque ou aviso de que não há estoque divulgado. */
+  legenda: string | null;
+  /** Em ano encerrado o estoque continua sendo o de hoje: o card avisa. */
+  notaPeriodo: string | null;
+  fontes: FonteOficial[];
+  detailUrl: string;
+}
+
+export interface RemediosCardParams {
+  ano: number;
+  isCurrentYear: boolean;
+  farmaciaStatus: StatusFarmaciaCard;
+  /** Data (ISO) da posição de estoque mais recente divulgada. */
+  farmaciaDataPosicao: string | null;
+  farmaciaDetailUrl: string;
+}
+
+export const montarCardRemedios = (
+  params: RemediosCardParams,
+): RemediosCardModel | null => {
+  const { farmaciaStatus, farmaciaDataPosicao } = params;
+  if (farmaciaStatus !== "conforme" && farmaciaStatus !== "apagao") return null;
+  return {
+    status: farmaciaStatus,
+    pergunta: PERGUNTA_SAUDE,
+    legenda: mancheteRemedios(farmaciaStatus, farmaciaDataPosicao),
+    notaPeriodo: params.isCurrentYear
+      ? null
+      : `Situação atual, não de ${params.ano}.`,
+    fontes: FONTES_SAUDE,
+    detailUrl: params.farmaciaDetailUrl,
+  };
+};
+
+/** Card de saúde: só o mínimo exigido (a farmácia tem card próprio); sem mínimo, o card some. */
 const montarCardSaude = (
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel | null => {
-  const {
-    situacao,
-    farmaciaStatus,
-    farmaciaDataPosicao,
-    minimoSaude,
-    saudeDetailUrl,
-  } = params;
+  const { vereditos, minimoSaude, saudeDetailUrl } = params;
   const apoio = montarApoioMinimo({
-    pergunta: "A Prefeitura aplica o mínimo exigido em saúde?",
-    situacao: situacao.saude,
+    pergunta: PERGUNTA_MINIMO_SAUDE,
     minimo: minimoSaude,
     ano: params.ano,
+    anoFechado: !params.isCurrentYear,
   });
-  const manchete = mancheteSaude(farmaciaStatus, farmaciaDataPosicao);
-  if (!manchete && !apoio) return null;
-  const motivoAtencao = textoMotivo(situacao.saude, 0);
+  if (!apoio) return null;
+  const incompleto = apoio.estado === "incompleto";
   return {
     area: "saude",
     eyebrow: "Saúde",
-    pergunta: manchete ? PERGUNTA_SAUDE : (apoio?.pergunta ?? PERGUNTA_SAUDE),
-    manchete: manchete ?? apoio?.texto ?? null,
-    complemento: null,
+    pergunta: PERGUNTA_MINIMO_SAUDE,
+    manchete: incompleto ? null : apoio.aplicadoTexto,
+    complemento: incompleto ? null : "aplicados em saúde",
     sentidoComplemento: null,
-    // Sem farmácia o card vem só do mínimo, que é do SIOPS: BNAFAR e Hórus não entram.
-    fontes: manchete ? FONTES_SAUDE : [FONTES_OFICIAIS.siops],
+    fontes: [FONTES_OFICIAIS.siops],
     notaOrigem: null,
     linhaComplementar: null,
-    // O estoque é sempre o de hoje: em ano encerrado o card avisa.
-    notaPeriodo:
-      manchete && !params.isCurrentYear
-        ? `Situação atual, não de ${params.ano}.`
-        : null,
-    apoio,
+    notaPeriodo: incompleto ? apoio.texto : null,
+    apoio: incompleto ? null : apoio,
     medidorLimite: null,
-    motivoAtencao,
-    tom:
-      farmaciaStatus === "apagao" ? "neutro" : tomDoCard(motivoAtencao, apoio),
+    selo: seloDoTema(vereditos, "saude"),
+    seloApoio: null,
+    medidorPessoal: null,
     detailUrl: saudeDetailUrl,
-    ancora: null,
+    ancora: "saude",
   };
 };
 
@@ -391,14 +415,10 @@ const mancheteObras = (
 const montarCardObras = (
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel | null => {
-  const { situacao, resumoObras, obrasDetailUrl } = params;
+  const { vereditos, resumoObras, obrasDetailUrl } = params;
   if (!resumoObras || resumoObras.totalObras <= 0) return null;
-  const { paralisadas } = resumoObras;
-  const motivoAtencao = textoMotivo(situacao.obras, paralisadas);
-  const { manchete, complemento } = mancheteObras(
-    resumoObras,
-    motivoAtencao !== null,
-  );
+  const selo = seloDoTema(vereditos, "obras");
+  const { manchete, complemento } = mancheteObras(resumoObras, selo !== null);
   return {
     area: "obras",
     eyebrow: "Obras",
@@ -412,18 +432,19 @@ const montarCardObras = (
     notaPeriodo: null,
     apoio: null,
     medidorLimite: null,
-    motivoAtencao,
-    tom: tomDoCard(motivoAtencao, null),
+    selo,
+    seloApoio: null,
+    medidorPessoal: null,
     detailUrl: obrasDetailUrl,
-    ancora: null,
+    rotuloDetalhe: "Ver detalhes",
+    ancora: "obras",
   };
 };
 
-const complementoIdeb = (resumo: EducacaoResumoCardData): string | null => {
+/** Legenda do valor do Ideb: diz o que a nota é e, havendo ciclo anterior, de quanto ela partiu. */
+const complementoIdeb = (resumo: EducacaoResumoCardData): string => {
   const anterior = resumo.notaAnteriorValorTexto;
-  if (!anterior) return null;
-  if (resumo.evolucaoTom === "neutro") return `Era ${anterior}`;
-  return `era ${anterior}`;
+  return anterior ? `Ideb, era ${anterior}` : "Ideb";
 };
 
 const sentidoIdeb = (
@@ -443,17 +464,16 @@ export const ROTULO_SENTIDO: Record<SentidoVariacao, string> = {
 const montarCardEducacao = (
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel | null => {
-  const { situacao, educacaoResumo, minimoEducacao, educacaoDetailUrl } =
+  const { vereditos, educacaoResumo, minimoEducacao, educacaoDetailUrl } =
     params;
   if (!temEducacaoDestaque(educacaoResumo)) return null;
   const apoio = montarApoioMinimo({
-    pergunta: "A Prefeitura aplica o mínimo exigido em educação?",
-    situacao: situacao.educacao,
+    pergunta: "E a Prefeitura aplica o mínimo exigido?",
     minimo: minimoEducacao,
     ano: params.ano,
+    anoFechado: !params.isCurrentYear,
   });
-  const motivoAtencao = textoMotivo(situacao.educacao, 0);
-  const manchete = `Ideb ${educacaoResumo.notaIdebTexto}`;
+  const manchete = educacaoResumo.notaIdebTexto;
   const complemento = complementoIdeb(educacaoResumo);
   const sentidoComplemento = sentidoIdeb(educacaoResumo);
   return {
@@ -471,10 +491,11 @@ const montarCardEducacao = (
     notaPeriodo: null,
     apoio,
     medidorLimite: null,
-    motivoAtencao,
-    tom: tomDoCard(motivoAtencao, apoio),
+    selo: seloDoTema(vereditos, "ideb"),
+    seloApoio: seloDoTema(vereditos, "minimo_educacao"),
+    medidorPessoal: null,
     detailUrl: educacaoDetailUrl,
-    ancora: null,
+    ancora: "educacao",
   };
 };
 
@@ -508,44 +529,31 @@ const periodoLrf = (lrf: {
 /** Aviso quando o dado do período é a conferir (receita fora dos vizinhos ou implausível pelo gasto com pessoal): valor oficial, sem barra e sem veredito. */
 export const NOTA_DADO_A_CONFERIR = TEXTOS_DADO_A_CONFERIR.nota;
 
-/** Barra do limite legal com os valores do RGF; sem limite do ano cadastrado, não há régua e a barra some. */
-/** Último período do ano no RGF: o 3º quadrimestre ou o 2º semestre. */
-const ultimoPeriodoDoAno = (lrf: LrfPessoalEntrada): boolean =>
-  lrf.periodo === (lrf.periodicidade === "semestral" ? 2 : 3);
-
-const montarMedidorLimiteLrf = (
+/** Barra com as duas marcas legais; sem limite do ano cadastrado, não há régua e a barra some. */
+const montarMedidorPessoal = (
   lrf: LrfPessoalEntrada,
-): MedidorLimiteModel | null => {
+): MedidorPessoalModel | null => {
   const { limites, percentualDespesaPessoal } = lrf;
   if (!limites || lrf.dadoAConferir || lrf.ocultoPorAnoAnterior) return null;
-  const aplicadoTexto = fmtPercent(percentualDespesaPessoal, 2);
-  const limiteTexto = fmtPercent(limites.maximo, 2);
-  const andamento = ultimoPeriodoDoAno(lrf) ? "" : "Em andamento: ";
-  const linhaStatus = `${andamento}${aplicadoTexto} da receita nos 12 meses até o fim do ${periodoLrf(lrf)} (limite de ${limiteTexto}).`;
   return {
-    pergunta: PERGUNTA_LRF,
-    texto: linhaStatus,
-    aplicadoTexto,
-    limiteTexto,
-    barraPercentual: Math.min(Math.max(percentualDespesaPessoal, 0), 100),
-    tracoLimitePercentual: Math.min(Math.max(limites.maximo, 0), 100),
-    emAlerta: percentualDespesaPessoal > limites.maximo,
-    eyebrow: PERGUNTA_LIMITE_PESSOAL,
-    linhaStatus,
-    exibirPar: false,
-    rotuloAplicado: null,
-    rotuloLimite: null,
-    valoresSegmentos: [
-      { texto: fmtCompact(lrf.despesaPessoal12Meses), destaque: true },
-      {
-        texto: " em gasto com pessoal, para uma receita corrente líquida de ",
-      },
-      { texto: fmtCompact(lrf.receitaCorrenteLiquidaAjustada), destaque: true },
-      { texto: ". Valores oficiais do RGF." },
-    ],
-    baseLegal: "Lei de Responsabilidade Fiscal, art. 20",
-    urlBaseLegal: urlLegislacao("lrf", "art20"),
+    percentual: Math.min(Math.max(percentualDespesaPessoal, 0), 100),
+    limitePrudencial: Math.min(Math.max(limites.prudencial, 0), 100),
+    limiteMaximo: Math.min(Math.max(limites.maximo, 0), 100),
+    prudencialTexto: fmtPercent(limites.prudencial, 2),
+    maximoTexto: fmtPercent(limites.maximo, 2),
+    aplicadoTexto: fmtPercent(percentualDespesaPessoal, 2),
+    emAlerta: pessoalAcimaDoPrudencial(
+      percentualDespesaPessoal,
+      limites.prudencial,
+    ),
   };
+};
+
+/** Gasto em R$ e receita corrente líquida dos 12 meses: o contexto que o percentual sozinho não dá. */
+const contextoPessoal = (lrf: LrfPessoalEntrada): string | null => {
+  if (lrf.dadoAConferir) return textoSituacaoLrf(lrf);
+  if (lrf.ocultoPorAnoAnterior) return null;
+  return `${fmtCompact(lrf.despesaPessoal12Meses)} em gasto com pessoal, para uma receita corrente líquida de ${fmtCompact(lrf.receitaCorrenteLiquidaAjustada)}, nos 12 meses até o fim do ${periodoLrf(lrf)}.`;
 };
 
 /** Card da LRF: o percentual oficial do RGF (Siconfi) de pessoal, nunca recalculado aqui. */
@@ -575,16 +583,17 @@ const montarCardLrf = (
     notaOrigem: lrfPessoal.ocultoPorAnoAnterior
       ? null
       : `Número oficial do RGF (${periodo}), enviado pela Prefeitura ao Tesouro; não é calculado por nós.`,
-    linhaComplementar: textoSituacaoLrf(lrfPessoal),
+    linhaComplementar: contextoPessoal(lrfPessoal),
     // Período a conferir: a nota (caption) fica separada da linha dos valores.
     notaPeriodo: (() => {
       if (lrfPessoal.ocultoPorAnoAnterior) return TEXTOS_PERIODO_OCULTO.motivo;
       return lrfPessoal.dadoAConferir ? NOTA_DADO_A_CONFERIR : null;
     })(),
     apoio: null,
-    medidorLimite: montarMedidorLimiteLrf(lrfPessoal),
-    motivoAtencao: null,
-    tom: "neutro",
+    medidorLimite: null,
+    selo: seloDoTema(params.vereditos, "pessoal"),
+    seloApoio: null,
+    medidorPessoal: montarMedidorPessoal(lrfPessoal),
     detailUrl: lrfDetailUrl,
     ancora: "limite-pessoal",
   };
@@ -610,8 +619,9 @@ const montarCardDividaHome = (
     notaPeriodo: null,
     apoio: null,
     medidorLimite: secao.medidor,
-    motivoAtencao: null,
-    tom: "neutro",
+    selo: null,
+    seloApoio: null,
+    medidorPessoal: null,
     detailUrl: orcamentoDividaUrl,
     ancora: "divida",
   };
@@ -623,8 +633,7 @@ const montarCardEmendas = (
 ): SituacaoCidadeCardModel | null => {
   const { emendasResumo, emendasDetailUrl } = params;
   if (!emendasResumo || !emendasDetailUrl) return null;
-  const { ano, recebidoFavorecido, pagoEmenda, quantidadeEmendas } =
-    emendasResumo;
+  const { ano, recebidoFavorecido, quantidadeEmendas } = emendasResumo;
   const semPagamentoNoAno = quantidadeEmendas === 0;
   const semRecebido =
     !semPagamentoNoAno && emendasResumo.quantidadeChegou === 0;
@@ -647,14 +656,14 @@ const montarCardEmendas = (
     notaOrigem: emendasResumo.dataArquivo
       ? `Dados de ${fmtDate(emendasResumo.dataArquivo)}.`
       : null,
-    linhaComplementar: semPagamentoNoAno
-      ? null
-      : linhaComplementarEmendas(recebidoFavorecido, pagoEmenda, fmtCompact),
+    // O critério diferente da União (o "pago" dela) fica na página de emendas.
+    linhaComplementar: null,
     notaPeriodo: null,
     apoio: null,
     medidorLimite: null,
-    motivoAtencao: null,
-    tom: "neutro",
+    selo: null,
+    seloApoio: null,
+    medidorPessoal: null,
     detailUrl: emendasDetailUrl,
     ancora: "emendas-federais",
   };

@@ -449,3 +449,96 @@ def test_load_siconfi_msc_reprocessar_um_mes_nao_duplica_nem_apaga_os_outros_mes
     assert len(por_mes) == 6
     assert por_mes[(10, "111110200")] == 999.0 and por_mes[(10, "111110300")] == 888.0
     assert por_mes[(9, "111110200")] == 109.0 and por_mes[(11, "111110300")] == 111.0
+
+
+def _reconciliacao(
+    conn, mes_fim_periodo, caixa_bruta_rgf, periodicidade="Q", periodo=3, coluna="Até o 3º Quadrimestre"
+):
+    from elt.load.siconfi import ensure_siconfi_rgf_table, load_siconfi_rgf
+
+    ensure_siconfi_rgf_table(conn)
+    conn.execute(text("DELETE FROM raw_siconfi.siconfi_rgf"))
+    if caixa_bruta_rgf is not None:
+        load_siconfi_rgf(
+            conn,
+            [
+                {
+                    "ano": 2024,
+                    "cod_ibge": 3304102,
+                    "periodicidade": periodicidade,
+                    "periodo": periodo,
+                    "anexo": "RGF-Anexo 02",
+                    "cod_conta": "DisponibilidadeDeCaixaBrutaAnexo02",
+                    "coluna": coluna,
+                    "rotulo": "Padrão",
+                    "valor": caixa_bruta_rgf,
+                }
+            ],
+            "porciuncula-rj",
+        )
+    conn.commit()
+    return conn.execute(
+        text(
+            """
+            SELECT caixa_siconfi_prefeitura, caixa_bruta_rgf, status_reconciliacao
+            FROM analytics.fct_caixa_reconciliacao_rgf
+            WHERE portal_slug = 'porciuncula-rj' AND ano = 2024 AND mes_fim_periodo = :mes
+            """
+        ),
+        {"mes": mes_fim_periodo},
+    ).fetchone()
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+@pytest.mark.parametrize(
+    "caixa_bruta_rgf,status_esperado",
+    [(5100000.0, "confere"), (9000000.0, "diverge"), (None, "sem_referencia"), (0.0, "diverge")],
+)
+def test_fct_caixa_reconciliacao_rgf_classifica_pelo_limiar(conn, caixa_bruta_rgf, status_esperado):
+    """Diferença até 5% do RGF confere; acima diverge; RGF zero com caixa diverge; sem RGF não há referência."""
+    linha = _reconciliacao(conn, 12, caixa_bruta_rgf)
+    assert float(linha[0]) == 5000000.0
+    assert linha[2] == status_esperado
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+def test_fct_caixa_reconciliacao_rgf_semestral_fecha_no_mes_12(conn):
+    """No RGF semestral o 2º semestre fecha em dezembro e entra na reconciliação."""
+    linha = _reconciliacao(conn, 12, 5100000.0, periodicidade="S", periodo=2, coluna="Até o 2º Semestre")
+    assert linha[2] == "confere"
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+def test_fct_caixa_reconciliacao_rgf_sem_msc_no_mes_diverge(conn):
+    """RGF do mês 8 sem caixa da Prefeitura na MSC: vale o RGF (diverge), com MSC nula."""
+    linha = _reconciliacao(conn, 8, 1000000.0, periodo=2, coluna="Até o 2º Quadrimestre")
+    assert linha[0] is None
+    assert linha[2] == "diverge"
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+def test_fct_caixa_reconciliacao_rgf_ano_semestral_nao_gera_linhas_4_e_8(conn):
+    """Ano semestral fecha em 6 e 12: a MSC dos meses 4 e 8 não vira linha sem RGF."""
+    conn.execute(
+        text(
+            """
+            INSERT INTO raw_siconfi.siconfi_msc_patrimonial
+            SELECT portal_slug, ano, m, cod_ibge, tipo_matriz, classe_conta, conta_contabil, poder_orgao,
+                   financeiro_permanente, ano_fonte_recursos, fonte_recursos, valor, natureza_conta, tipo_valor,
+                   entrada_msc, complemento_fonte, data_referencia, data_extracao
+            FROM raw_siconfi.siconfi_msc_patrimonial, (VALUES (4), (6), (8)) AS meses(m)
+            WHERE ano = 2024 AND mes_referencia = 12 AND poder_orgao = '10131' AND conta_contabil = '111110200'
+            """
+        )
+    )
+    conn.commit()
+    _reconciliacao(conn, 12, 5100000.0, periodicidade="S", periodo=2, coluna="Até o 2º Semestre")
+    meses = conn.execute(
+        text(
+            """
+            SELECT mes_fim_periodo, status_reconciliacao FROM analytics.fct_caixa_reconciliacao_rgf
+            WHERE portal_slug = 'porciuncula-rj' AND ano = 2024 ORDER BY 1
+            """
+        )
+    ).fetchall()
+    assert [(m, st) for m, st in meses] == [(6, "sem_referencia"), (12, "confere")]

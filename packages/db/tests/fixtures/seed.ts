@@ -853,6 +853,8 @@ export async function seedSaldoCaixaSiconfi(
       ano: row.ano,
       mes_referencia: row.mesReferencia,
       poder_orgao: row.poderOrgao,
+      classificacao_orgao:
+        row.poderOrgao === "10132" ? "rpps_municipal" : "prefeitura",
       grupo_destinacao: row.grupoDestinacao,
       empresa_id: row.empresaId ?? null,
       orgao_id: row.orgaoId ?? null,
@@ -864,6 +866,41 @@ export async function seedSaldoCaixaSiconfi(
       saldo_recursos_livres: row.saldoRecursosLivres ?? 0,
       saldo_recursos_vinculados: row.saldoRecursosVinculados ?? 0,
       ultima_competencia_flag: row.ultimaCompetenciaFlag ?? false,
+    })
+    .execute();
+}
+
+export interface CaixaReconciliacaoRgfRow {
+  portalSlug: string;
+  ano: number;
+  mesFimPeriodo: number;
+  caixaSiconfiPrefeitura: number | null;
+  caixaBrutaRgf: number | null;
+  statusReconciliacao: "confere" | "diverge" | "sem_referencia";
+}
+
+export async function seedCaixaReconciliacaoRgf(
+  row: CaixaReconciliacaoRgfRow,
+): Promise<void> {
+  const diferenca =
+    row.caixaSiconfiPrefeitura !== null && row.caixaBrutaRgf !== null
+      ? row.caixaSiconfiPrefeitura - row.caixaBrutaRgf
+      : null;
+  await db
+    .insertInto("fct_caixa_reconciliacao_rgf")
+    .values({
+      reconciliacao_id: nextId("rc"),
+      portal_slug: row.portalSlug,
+      ano: row.ano,
+      mes_fim_periodo: row.mesFimPeriodo,
+      caixa_siconfi_prefeitura: row.caixaSiconfiPrefeitura,
+      caixa_bruta_rgf: row.caixaBrutaRgf,
+      diferenca_valor: diferenca,
+      diferenca_percentual:
+        diferenca !== null && row.caixaBrutaRgf
+          ? Math.abs(diferenca) / Math.abs(row.caixaBrutaRgf)
+          : null,
+      status_reconciliacao: row.statusReconciliacao,
     })
     .execute();
 }
@@ -2120,6 +2157,10 @@ export async function cleanupFixtures(portalSlug: string): Promise<void> {
     .execute();
   await db
     .deleteFrom("fct_saldo_caixa_siconfi")
+    .where("portal_slug", "=", portalSlug)
+    .execute();
+  await db
+    .deleteFrom("fct_caixa_reconciliacao_rgf")
     .where("portal_slug", "=", portalSlug)
     .execute();
   await db

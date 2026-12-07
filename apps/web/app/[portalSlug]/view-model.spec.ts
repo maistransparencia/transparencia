@@ -129,6 +129,11 @@ describe("buildVisaoGeralViewModel - despesasCardData", () => {
 });
 
 describe("buildVisaoGeralViewModel - pessoalCardData", () => {
+  it('o "Ver detalhes" do card de pessoal leva à página /pessoal, onde estão a base legal e os valores do RGF', () => {
+    const vm = buildVisaoGeralViewModel(makeRawVisaoGeral());
+    expect(vm.lrfDetailUrl).toMatch(/\/pessoal(\?|$)/);
+  });
+
   it("monta pessoalCardData com limite LRF dinâmico vindo da constante fiscal", () => {
     const raw = makeRawVisaoGeral({ lrfLimiteMaximo: 54 });
     const vm = buildVisaoGeralViewModel(raw);
@@ -1037,22 +1042,17 @@ describe("buildVisaoGeralViewModel - contrato de situação da home", () => {
         urlBaseLegal: "https://example.test/lc141",
       },
       minimoEducacao: null,
-      situacaoHome: {
-        saude: { estado: "abaixo", emAtencao: true, motivo: "abaixo_minimo" },
-        obras: {
-          estado: "normal",
-          emAtencao: true,
-          motivo: "obra_paralisada",
-        },
-        educacao: { estado: "indisponivel", emAtencao: false, motivo: null },
-      },
     });
 
     const vm = buildVisaoGeralViewModel(raw);
 
     expect(vm.minimoSaude).toBe(raw.minimoSaude);
     expect(vm.minimoEducacao).toBeNull();
-    expect(vm.situacaoHome).toBe(raw.situacaoHome);
+    expect(
+      vm.resumoCidade.flatMap((grupo) =>
+        grupo.linhas.map((linha) => linha.tema),
+      ),
+    ).toContain("obras");
   });
 });
 

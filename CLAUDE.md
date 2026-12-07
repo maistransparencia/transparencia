@@ -50,6 +50,7 @@ Não comprometa a estabilidade em nome da pressa. Após qualquer alteração:
 ## 7. GERENCIAMENTO DE DEPENDÊNCIAS (PINNED VERSIONS)
 
 - **Versões Exatas (Pinned Versions):** Sempre instale e declare versões exatas de pacotes e dependências (npm/pnpm/pip) nos arquivos de manifesto (`package.json`, `pyproject.toml`, etc.), **sem** prefixos de variação como `^` ou `~` (ex: `"nuqs": "2.9.1"`). Ao rodar instalações via CLI, utilize flags de versão exata (ex: `pnpm add --save-exact <pacote>`).
+- **Exceção — `overrides` de segurança:** os `overrides` do pnpm em `pnpm-workspace.yaml` que apenas forçam um piso de versão corrigida para dependência transitiva (alertas do Dependabot) usam `^` (ex: `glob: ^14.0.6`), para não travar atualizações futuras. Dependências diretas continuam exatas.
 
 ---
 

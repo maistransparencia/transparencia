@@ -25,29 +25,30 @@ describe("temSaldoDescoberto", () => {
 
 describe("temRecursosLivresNegativos", () => {
   it("sinaliza prefeitura com livres negativos e caixa total positivo (Angra dos Reis)", () => {
-    expect(temRecursosLivresNegativos("10131", 571_729_626, -286_747_105)).toBe(
-      true,
-    );
+    expect(
+      temRecursosLivresNegativos("prefeitura", 571_729_626, -286_747_105),
+    ).toBe(true);
   });
 
   it("não sinaliza o RPPS (caixa todo vinculado)", () => {
-    expect(temRecursosLivresNegativos("10132", 932_730_408, -272_477_154)).toBe(
-      false,
-    );
+    expect(
+      temRecursosLivresNegativos("rpps_municipal", 932_730_408, -272_477_154),
+    ).toBe(false);
   });
 
   it("não sinaliza quando o caixa total é negativo (já é saldo a descoberto)", () => {
-    expect(temRecursosLivresNegativos("10131", -1, -1)).toBe(false);
+    expect(temRecursosLivresNegativos("prefeitura", -1, -1)).toBe(false);
   });
 
   it("não sinaliza livres positivos", () => {
-    expect(temRecursosLivresNegativos("10131", 100, 50)).toBe(false);
+    expect(temRecursosLivresNegativos("prefeitura", 100, 50)).toBe(false);
   });
 });
 
 describe("classificarAlertasCaixa", () => {
   const base = {
     poderOrgao: "10131",
+    classificacaoOrgao: "prefeitura",
     entidadeNome: null,
     cnpj: null,
     empresaId: null,
