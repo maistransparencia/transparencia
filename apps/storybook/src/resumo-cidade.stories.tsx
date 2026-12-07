@@ -93,7 +93,7 @@ export const BarraSegmentada: Story = {
           />
         ))}
       </div>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {segmentos.map((item) => (
           <li key={item.rotulo} className="flex items-center gap-2 text-sm">
             <span
@@ -101,7 +101,7 @@ export const BarraSegmentada: Story = {
               className={`block size-3 shrink-0 ${item.fill}`}
             />
             <span className="text-mute2">{item.rotulo}</span>
-            <span className="numeric text-ink ml-auto font-semibold">
+            <span className="text-ink font-serif font-semibold tabular-nums">
               {item.quantidade}
             </span>
           </li>

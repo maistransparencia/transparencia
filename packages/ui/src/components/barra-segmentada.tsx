@@ -35,7 +35,7 @@ export interface BarraSegmentadaProps {
   className?: string;
 }
 
-/** Barra de 12 px sobre track, sem cantos arredondados, com legenda em duas colunas. */
+/** Barra de 12 px sobre track, sem cantos arredondados, com legenda inline: marca, rótulo e valor colados. */
 export function BarraSegmentada({
   segmentos,
   label,
@@ -55,15 +55,15 @@ export function BarraSegmentada({
             />
           ))}
       </div>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1">
         {segmentos.map((item) => (
-          <li key={item.rotulo} className="flex items-center gap-2 text-sm">
+          <li key={item.rotulo} className="flex items-center gap-1.5 text-sm">
             <span
               aria-hidden="true"
               className={cn("block size-3 shrink-0", PREENCHIMENTO[item.tom])}
             />
-            <span className="text-mute2 min-w-0">{item.rotulo}</span>
-            <span className="numeric text-ink ml-auto font-semibold">
+            <span className="text-mute2">{item.rotulo}</span>
+            <span className="text-ink font-serif font-semibold tabular-nums">
               {item.quantidadeTexto ?? item.quantidade}
             </span>
           </li>

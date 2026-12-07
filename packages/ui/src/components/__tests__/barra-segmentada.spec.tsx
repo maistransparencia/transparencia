@@ -22,9 +22,14 @@ describe("BarraSegmentada", () => {
     expect(barra.children[1]).toHaveClass("bg-warn-fill");
   });
 
-  it("legenda em duas colunas com a contagem de cada situação, inclusive zero", () => {
+  it("legenda inline com marca, rótulo e valor colados, e a contagem de cada situação, inclusive zero", () => {
     render(<BarraSegmentada segmentos={segmentos} label="x" />);
-    expect(screen.getByRole("list")).toHaveClass("grid-cols-2");
+    const lista = screen.getByRole("list");
+    expect(lista).toHaveClass("flex", "flex-wrap");
+    expect(lista.className).not.toMatch(/grid/);
+    const valor = screen.getByText("0");
+    expect(valor).toHaveClass("font-serif", "tabular-nums");
+    expect(valor.className).not.toMatch(/font-mono|numeric/);
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByText("Concluídas").parentElement).toHaveTextContent("0");
   });
