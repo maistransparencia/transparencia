@@ -3,6 +3,12 @@ version: 2
 models:
   - name: fct_caixa_reconciliacao_rgf
     description: "Reconciliação do caixa da Prefeitura (MSC do SICONFI, órgão classificado como prefeitura) com a Disponibilidade de Caixa Bruta do RGF Anexo 02, ao fim de cada quadrimestre (meses 4, 8, 12) ou semestre (6, 12). Quando divergem acima do limiar (var limiar_reconciliacao_caixa), o RGF vale como valor oficial."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - portal_slug
+            - ano
+            - mes_fim_periodo
     columns:
       - name: reconciliacao_id
         description: "Chave surrogate (portal_slug | ano | mes_fim_periodo)"

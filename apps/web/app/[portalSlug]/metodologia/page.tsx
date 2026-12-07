@@ -1,7 +1,4 @@
-import {
-  getPortalSlugs,
-  LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL,
-} from "@transparencia/db";
+import { getPortalSlugs } from "@transparencia/db";
 import { SectionHeader } from "@transparencia/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -168,9 +165,8 @@ export default async function MetodologiaPage({
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>Confere.</strong> Se a diferença é de até{" "}
-            {LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL}% do valor do RGF, mostramos
-            o saldo do Siconfi, mês a mês.
+            <strong>Confere.</strong> Se a diferença é de até 5% do valor do
+            RGF, mostramos o saldo do Siconfi, mês a mês.
           </li>
           <li>
             <strong>Diverge.</strong> Se a diferença é maior, mostramos o valor

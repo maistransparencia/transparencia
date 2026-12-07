@@ -10,6 +10,7 @@ import {
   getSiconfiEvolucaoMensal,
   getSiconfiPosicaoFinanceira,
   referenciaReconciliacao,
+  statusDoPeriodoDoMes,
   variacaoPercentualSegura,
 } from "../siconfi-caixa-metrics";
 
@@ -768,6 +769,55 @@ describe("reconciliação do caixa com o RGF", () => {
   });
 });
 
+describe("histórico mensal por período de fechamento", () => {
+  it("cada mês usa o status do período em que fecha", async () => {
+    await seedCaixa({
+      mesReferencia: 3,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 1_000_000,
+      saldoRecursosLivres: 1_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixa({
+      mesReferencia: 5,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 2_000_000,
+      saldoRecursosLivres: 2_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixa({
+      mesReferencia: 9,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 3_000_000,
+      saldoRecursosLivres: 3_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 4,
+      caixaSiconfiPrefeitura: 1,
+      caixaBrutaRgf: 1,
+      statusReconciliacao: "confere",
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 8,
+      caixaSiconfiPrefeitura: 1,
+      caixaBrutaRgf: 9,
+      statusReconciliacao: "diverge",
+    });
+    const result = await getSiconfiEvolucaoMensal(PORTAL, 2026);
+    expect(
+      result?.pontos.map((p) => [p.mesReferencia, p.statusReconciliacao]),
+    ).toEqual([
+      [3, "confere"],
+      [9, "sem_referencia"],
+    ]);
+  });
+});
+
 describe("funções puras da reconciliação", () => {
   const linha = (ano: number, mesFimPeriodo: number) => ({
     ano,
@@ -775,6 +825,41 @@ describe("funções puras da reconciliação", () => {
     caixaSiconfiPrefeitura: 1,
     caixaBrutaRgf: 1,
     statusReconciliacao: "confere" as const,
+  });
+
+  it("statusDoPeriodoDoMes usa o período em que o mês fecha, sem herdar de outro", () => {
+    const status = (
+      ano: number,
+      mesFimPeriodo: number,
+      s: "confere" | "diverge",
+    ) => ({
+      ...linha(ano, mesFimPeriodo),
+      statusReconciliacao: s,
+    });
+    const linhas = [status(2026, 4, "confere"), status(2026, 8, "diverge")];
+    expect(statusDoPeriodoDoMes(linhas, 2026, 1)).toBe("confere");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 4)).toBe("confere");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 5)).toBe("diverge");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 7)).toBe("diverge");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 9)).toBe("sem_referencia");
+    expect(statusDoPeriodoDoMes(linhas, 2025, 3)).toBe("sem_referencia");
+  });
+
+  it("statusDoPeriodoDoMes no semestral fecha em 6 e 12", () => {
+    const linhas = [linha(2026, 6)];
+    expect(statusDoPeriodoDoMes(linhas, 2026, 3)).toBe("confere");
+    expect(statusDoPeriodoDoMes(linhas, 2026, 7)).toBe("sem_referencia");
+  });
+
+  it("referenciaReconciliacao ignora período sem RGF", () => {
+    const semRgf = {
+      ...linha(2026, 8),
+      caixaBrutaRgf: null,
+      statusReconciliacao: "sem_referencia" as const,
+    };
+    expect(referenciaReconciliacao([linha(2026, 4), semRgf], 2026, 10)).toEqual(
+      linha(2026, 4),
+    );
   });
 
   it("referenciaReconciliacao pega o último fim de período até o mês", () => {

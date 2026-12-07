@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -5,7 +7,6 @@ const { loadMock } = vi.hoisted(() => ({ loadMock: vi.fn() }));
 
 vi.mock("@transparencia/db", () => ({
   getPortalSlugs: vi.fn().mockResolvedValue(["portal_x"]),
-  LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL: 5,
 }));
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -79,6 +80,17 @@ describe("MetodologiaPage", () => {
       screen.getByText("Nenhuma lacuna conhecida no momento."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("metodologia-divergencias")).toBeNull();
+  });
+
+  it("o limiar de 5% do texto é o mesmo da variável do dbt", () => {
+    const dbtProject = readFileSync(
+      resolve(
+        import.meta.dirname,
+        "../../../../../elt/transform/dbt_project.yml",
+      ),
+      "utf-8",
+    );
+    expect(dbtProject).toMatch(/limiar_reconciliacao_caixa:\s*0\.05\b/);
   });
 
   it("explica a conferência do caixa com o RGF e o limiar", async () => {

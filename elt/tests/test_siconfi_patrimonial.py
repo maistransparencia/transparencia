@@ -451,7 +451,9 @@ def test_load_siconfi_msc_reprocessar_um_mes_nao_duplica_nem_apaga_os_outros_mes
     assert por_mes[(9, "111110200")] == 109.0 and por_mes[(11, "111110300")] == 111.0
 
 
-def _reconciliacao_dezembro_2024(conn, caixa_bruta_rgf):
+def _reconciliacao(
+    conn, mes_fim_periodo, caixa_bruta_rgf, periodicidade="Q", periodo=3, coluna="Até o 3º Quadrimestre"
+):
     from elt.load.siconfi import ensure_siconfi_rgf_table, load_siconfi_rgf
 
     ensure_siconfi_rgf_table(conn)
@@ -463,12 +465,12 @@ def _reconciliacao_dezembro_2024(conn, caixa_bruta_rgf):
                 {
                     "ano": 2024,
                     "cod_ibge": 3304102,
-                    "periodicidade": "Q",
-                    "periodo": 3,
+                    "periodicidade": periodicidade,
+                    "periodo": periodo,
                     "anexo": "RGF-Anexo 02",
                     "cod_conta": "DisponibilidadeDeCaixaBrutaAnexo02",
-                    "coluna": "Até o 3º Quadrimestre",
-                    "rotulo": "TOTAL",
+                    "coluna": coluna,
+                    "rotulo": "Padrão",
                     "valor": caixa_bruta_rgf,
                 }
             ],
@@ -480,19 +482,35 @@ def _reconciliacao_dezembro_2024(conn, caixa_bruta_rgf):
             """
             SELECT caixa_siconfi_prefeitura, caixa_bruta_rgf, status_reconciliacao
             FROM analytics.fct_caixa_reconciliacao_rgf
-            WHERE portal_slug = 'porciuncula-rj' AND ano = 2024 AND mes_fim_periodo = 12
+            WHERE portal_slug = 'porciuncula-rj' AND ano = 2024 AND mes_fim_periodo = :mes
             """
-        )
+        ),
+        {"mes": mes_fim_periodo},
     ).fetchone()
 
 
 @pytest.mark.usefixtures("seed_msc_patrimonial")
 @pytest.mark.parametrize(
     "caixa_bruta_rgf,status_esperado",
-    [(5100000.0, "confere"), (9000000.0, "diverge"), (None, "sem_referencia")],
+    [(5100000.0, "confere"), (9000000.0, "diverge"), (None, "sem_referencia"), (0.0, "diverge")],
 )
 def test_fct_caixa_reconciliacao_rgf_classifica_pelo_limiar(conn, caixa_bruta_rgf, status_esperado):
-    """Diferença até 5% do RGF confere; acima diverge; sem RGF não há referência. Só o órgão da Prefeitura entra."""
-    linha = _reconciliacao_dezembro_2024(conn, caixa_bruta_rgf)
+    """Diferença até 5% do RGF confere; acima diverge; RGF zero com caixa diverge; sem RGF não há referência."""
+    linha = _reconciliacao(conn, 12, caixa_bruta_rgf)
     assert float(linha[0]) == 5000000.0
     assert linha[2] == status_esperado
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+def test_fct_caixa_reconciliacao_rgf_semestral_fecha_no_mes_12(conn):
+    """No RGF semestral o 2º semestre fecha em dezembro e entra na reconciliação."""
+    linha = _reconciliacao(conn, 12, 5100000.0, periodicidade="S", periodo=2, coluna="Até o 2º Semestre")
+    assert linha[2] == "confere"
+
+
+@pytest.mark.usefixtures("seed_msc_patrimonial")
+def test_fct_caixa_reconciliacao_rgf_sem_msc_no_mes_diverge(conn):
+    """RGF do mês 8 sem caixa da Prefeitura na MSC: vale o RGF (diverge), com MSC nula."""
+    linha = _reconciliacao(conn, 8, 1000000.0, periodo=2, coluna="Até o 2º Quadrimestre")
+    assert linha[0] is None
+    assert linha[2] == "diverge"

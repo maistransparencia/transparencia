@@ -49,9 +49,6 @@ export type StatusReconciliacaoCaixa = "confere" | "diverge" | "sem_referencia";
 export type FonteTotalCaixa = "siconfi" | "rgf";
 
 /** Fração do caixa total acima da qual o balde "sem fonte" torna a divisão por fonte sem sentido (0,5 = metade). */
-/** Diferença percentual (MSC contra RGF) acima da qual a MSC "diverge"; espelha a var limiar_reconciliacao_caixa do dbt (0,05). */
-export const LIMIAR_RECONCILIACAO_CAIXA_PERCENTUAL = 5;
-
 export const LIMITE_SEM_FONTE_NO_DETALHAMENTO = 0.5;
 /** Fração do caixa total a partir da qual um grupo vinculado negativo invalida o detalhamento. */
 export const LIMITE_NEGATIVO_VINCULADO_RELEVANTE = 0.05;
@@ -67,8 +64,8 @@ export interface LinhaReconciliacaoCaixa {
 }
 
 /**
- * Linha de reconciliação que vale para uma competência: o último fim de período
- * (quadrimestre ou semestre) até o mês, no mesmo ano ou em anos anteriores.
+ * Último período com RGF até a competência (no mesmo ano ou em anos anteriores):
+ * é a referência do total exibido no card, com nota de fonte e período.
  */
 export const referenciaReconciliacao = (
   linhas: LinhaReconciliacaoCaixa[],
@@ -76,7 +73,11 @@ export const referenciaReconciliacao = (
   mes: number,
 ): LinhaReconciliacaoCaixa | null =>
   linhas
-    .filter((l) => l.ano < ano || (l.ano === ano && l.mesFimPeriodo <= mes))
+    .filter(
+      (l) =>
+        l.caixaBrutaRgf !== null &&
+        (l.ano < ano || (l.ano === ano && l.mesFimPeriodo <= mes)),
+    )
     .reduce<LinhaReconciliacaoCaixa | null>(
       (melhor, l) =>
         melhor === null ||
@@ -85,6 +86,26 @@ export const referenciaReconciliacao = (
           : melhor,
       null,
     );
+
+/**
+ * Status de um mês do histórico: o do período em que ele fecha (o primeiro fim
+ * de período do mesmo ano, 4, 8 ou 12, e 6 no semestral, maior ou igual ao mês).
+ * Mês sem período correspondente fica `sem_referencia`; nada é herdado de outro período.
+ */
+export const statusDoPeriodoDoMes = (
+  linhas: LinhaReconciliacaoCaixa[],
+  ano: number,
+  mes: number,
+): StatusReconciliacaoCaixa =>
+  linhas
+    .filter((l) => l.ano === ano && l.mesFimPeriodo >= mes)
+    .reduce<LinhaReconciliacaoCaixa | null>(
+      (primeira, l) =>
+        primeira === null || l.mesFimPeriodo < primeira.mesFimPeriodo
+          ? l
+          : primeira,
+      null,
+    )?.statusReconciliacao ?? "sem_referencia";
 
 export interface SaldoPorGrupoCaixa {
   grupoDestinacao: string;
@@ -336,6 +357,7 @@ export async function getSiconfiPosicaoFinanceira(
         "saldo_recursos_livres",
         "saldo_recursos_vinculados",
         "ultima_competencia_flag",
+        "classificacao_orgao",
       ])
       .where("portal_slug", "=", portalSlug)
       .where("ano", "in", [ano, ano - 1]);
@@ -396,7 +418,7 @@ export async function getSiconfiPosicaoFinanceira(
     referenciaAnterior.ano === ano - 1;
 
   const gruposPrefeitura = rowsAtual
-    .filter((r) => r.poder_orgao !== "10132")
+    .filter((r) => r.classificacao_orgao === "prefeitura")
     .map((r) => ({
       grupoDestinacao: r.grupo_destinacao,
       saldoCaixaBancos: Number(r.saldo_caixa_bancos ?? 0),
@@ -583,22 +605,21 @@ export async function getSiconfiEvolucaoMensal(
 
   const filteredQuery = (() => {
     if (scope === "previdencia") {
-      return query.where("poder_orgao", "=", "10132");
+      return query.where("classificacao_orgao", "=", "rpps_municipal");
     }
-    return query.where("poder_orgao", "!=", "10132");
+    return query.where("classificacao_orgao", "=", "prefeitura");
   })();
 
   const todasRows = await filteredQuery.execute();
   // O histórico da Prefeitura deixa de fora os meses cuja posição diverge do RGF; os sem RGF entram marcados como não conferidos. O RPPS não tem RGF próprio.
   const linhasReconciliacao =
     scope === "executivo"
-      ? await buscarLinhasReconciliacao(portalSlug, [ano, ano - 1])
+      ? await buscarLinhasReconciliacao(portalSlug, [ano])
       : [];
   const statusDoMes = (mes: number): StatusReconciliacaoCaixa | null =>
     scope === "previdencia"
       ? null
-      : (referenciaReconciliacao(linhasReconciliacao, ano, mes)
-          ?.statusReconciliacao ?? "sem_referencia");
+      : statusDoPeriodoDoMes(linhasReconciliacao, ano, mes);
   const rows = todasRows.filter(
     (row) => statusDoMes(Number(row.mes_referencia)) !== "diverge",
   );
