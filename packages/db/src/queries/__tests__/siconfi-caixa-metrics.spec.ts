@@ -2,11 +2,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   cleanupFixtures,
   createFixturePortalSlug,
+  seedCaixaReconciliacaoRgf,
   seedSaldoCaixaSiconfi,
 } from "../../../tests/fixtures/seed";
 import {
+  avaliarDetalhamentoConfiavel,
   getSiconfiEvolucaoMensal,
   getSiconfiPosicaoFinanceira,
+  referenciaReconciliacao,
+  variacaoPercentualSegura,
 } from "../siconfi-caixa-metrics";
 
 const PORTAL = createFixturePortalSlug();
@@ -462,6 +466,14 @@ describe("getSiconfiEvolucaoMensal", () => {
       ultimaCompetenciaFlag: false,
     });
 
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2023,
+      mesFimPeriodo: 12,
+      caixaSiconfiPrefeitura: 1000,
+      caixaBrutaRgf: 1000,
+      statusReconciliacao: "confere",
+    });
     const result = await getSiconfiEvolucaoMensal(PORTAL, 2024);
 
     expect(result).not.toBeNull();
@@ -515,11 +527,278 @@ describe("getSiconfiEvolucaoMensal", () => {
       ultimaCompetenciaFlag: true,
     });
 
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2024,
+      mesFimPeriodo: 12,
+      caixaSiconfiPrefeitura: 1000,
+      caixaBrutaRgf: 1000,
+      statusReconciliacao: "confere",
+    });
     const result = await getSiconfiEvolucaoMensal(PORTAL, 2025);
 
     expect(result).not.toBeNull();
     expect(result?.pontos).toHaveLength(1);
     expect(result?.variacaoIntraAnualLivresPct).toBeNull();
     expect(result?.queimaPicoRecursosLivres).toBe(0);
+  });
+});
+
+const seedCaixa = ({
+  mesReferencia,
+  grupoDestinacao,
+  saldoCaixaBancos,
+  saldoRecursosLivres,
+  saldoRecursosVinculados,
+  ano = 2026,
+}: {
+  mesReferencia: number;
+  grupoDestinacao: string;
+  saldoCaixaBancos: number;
+  saldoRecursosLivres: number;
+  saldoRecursosVinculados: number;
+  ano?: number;
+}) =>
+  seedSaldoCaixaSiconfi({
+    portalSlug: PORTAL,
+    ano,
+    mesReferencia,
+    poderOrgao: "10131",
+    grupoDestinacao,
+    entidadeNome: "PREFEITURA",
+    dataReferencia: `${ano}-${String(mesReferencia).padStart(2, "0")}-28`,
+    saldoCaixaBancos,
+    saldoRecursosLivres,
+    saldoRecursosVinculados,
+    ultimaCompetenciaFlag: true,
+  });
+
+describe("reconciliação do caixa com o RGF", () => {
+  it("confere: total do SICONFI, mensal, com detalhamento confiável", async () => {
+    await seedCaixa({
+      mesReferencia: 10,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 8_000_000,
+      saldoRecursosLivres: 8_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixa({
+      mesReferencia: 10,
+      grupoDestinacao: "saude",
+      saldoCaixaBancos: 2_000_000,
+      saldoRecursosLivres: 0,
+      saldoRecursosVinculados: 2_000_000,
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 8,
+      caixaSiconfiPrefeitura: 9_800_000,
+      caixaBrutaRgf: 10_000_000,
+      statusReconciliacao: "confere",
+    });
+    const result = await getSiconfiPosicaoFinanceira(PORTAL, 2026);
+    expect(result?.statusReconciliacao).toBe("confere");
+    expect(result?.fonteTotal).toBe("siconfi");
+    expect(result?.totalOficial).toBe(10_000_000);
+    expect(result?.periodoReferencia).toEqual({ ano: 2026, mes: 10 });
+    expect(result?.detalhamentoConfiavel).toBe(true);
+  });
+
+  it("diverge: total do RGF no último fim de quadrimestre, sem detalhamento nem selos", async () => {
+    await seedCaixa({
+      mesReferencia: 10,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: -1_000_000,
+      saldoRecursosLivres: -1_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixa({
+      mesReferencia: 10,
+      grupoDestinacao: "saude",
+      saldoCaixaBancos: 52_000_000,
+      saldoRecursosLivres: 0,
+      saldoRecursosVinculados: 52_000_000,
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 8,
+      caixaSiconfiPrefeitura: 51_000_000,
+      caixaBrutaRgf: 8_400_000,
+      statusReconciliacao: "diverge",
+    });
+    const result = await getSiconfiPosicaoFinanceira(PORTAL, 2026);
+    expect(result?.statusReconciliacao).toBe("diverge");
+    expect(result?.fonteTotal).toBe("rgf");
+    expect(result?.totalOficial).toBe(8_400_000);
+    expect(result?.periodoReferencia).toEqual({ ano: 2026, mes: 8 });
+    expect(result?.detalhamentoConfiavel).toBe(false);
+    expect(result?.entidades.every((e) => !e.saldoDescobertoFlag)).toBe(true);
+    expect(result?.entidades.every((e) => !e.recursosLivresNegativosFlag)).toBe(
+      true,
+    );
+  });
+
+  it("saldo negativo estilo Miguel Pereira: confere no total, mas o detalhamento não é confiável", async () => {
+    await seedCaixa({
+      mesReferencia: 8,
+      grupoDestinacao: "sem_fonte",
+      saldoCaixaBancos: 624_000_000,
+      saldoRecursosLivres: 624_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixa({
+      mesReferencia: 8,
+      grupoDestinacao: "saude",
+      saldoCaixaBancos: -534_000_000,
+      saldoRecursosLivres: 0,
+      saldoRecursosVinculados: -534_000_000,
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 8,
+      caixaSiconfiPrefeitura: 90_000_000,
+      caixaBrutaRgf: 89_500_000,
+      statusReconciliacao: "confere",
+    });
+    const result = await getSiconfiPosicaoFinanceira(PORTAL, 2026);
+    expect(result?.fonteTotal).toBe("siconfi");
+    expect(result?.totalOficial).toBe(90_000_000);
+    expect(result?.detalhamentoConfiavel).toBe(false);
+    expect(result?.hasSaldoDescoberto).toBe(false);
+  });
+
+  it("sem RGF: total do SICONFI marcado como não conferido, sem detalhamento", async () => {
+    await seedCaixa({
+      mesReferencia: 8,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 5_000_000,
+      saldoRecursosLivres: 5_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    const result = await getSiconfiPosicaoFinanceira(PORTAL, 2026);
+    expect(result?.statusReconciliacao).toBe("sem_referencia");
+    expect(result?.fonteTotal).toBe("siconfi");
+    expect(result?.totalOficial).toBe(5_000_000);
+    expect(result?.detalhamentoConfiavel).toBe(false);
+  });
+
+  it("variação anual só quando os dois anos conferem e a base não é quase zero", async () => {
+    await seedCaixa({
+      mesReferencia: 12,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 10_000_000,
+      saldoRecursosLivres: 10_000_000,
+      saldoRecursosVinculados: 0,
+      ano: 2025,
+    });
+    await seedCaixa({
+      mesReferencia: 12,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 12_000_000,
+      saldoRecursosLivres: 12_000_000,
+      saldoRecursosVinculados: 0,
+      ano: 2026,
+    });
+    const confere = (ano: number) =>
+      seedCaixaReconciliacaoRgf({
+        portalSlug: PORTAL,
+        ano,
+        mesFimPeriodo: 12,
+        caixaSiconfiPrefeitura: 1,
+        caixaBrutaRgf: 1,
+        statusReconciliacao: "confere",
+      });
+    await confere(2026);
+    await confere(2025);
+    const result = await getSiconfiPosicaoFinanceira(PORTAL, 2026);
+    expect(result?.variacaoAnualPercentual).toBe(20);
+  });
+
+  it("histórico mensal só traz meses que conferem", async () => {
+    await seedCaixa({
+      mesReferencia: 4,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 1_000_000,
+      saldoRecursosLivres: 1_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixa({
+      mesReferencia: 8,
+      grupoDestinacao: "livre",
+      saldoCaixaBancos: 2_000_000,
+      saldoRecursosLivres: 2_000_000,
+      saldoRecursosVinculados: 0,
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 4,
+      caixaSiconfiPrefeitura: 1_000_000,
+      caixaBrutaRgf: 1_000_000,
+      statusReconciliacao: "confere",
+    });
+    await seedCaixaReconciliacaoRgf({
+      portalSlug: PORTAL,
+      ano: 2026,
+      mesFimPeriodo: 8,
+      caixaSiconfiPrefeitura: 2_000_000,
+      caixaBrutaRgf: 90_000_000,
+      statusReconciliacao: "diverge",
+    });
+    const result = await getSiconfiEvolucaoMensal(PORTAL, 2026);
+    expect(result?.pontos.map((p) => p.mesReferencia)).toEqual([4]);
+  });
+});
+
+describe("funções puras da reconciliação", () => {
+  const linha = (ano: number, mesFimPeriodo: number) => ({
+    ano,
+    mesFimPeriodo,
+    caixaSiconfiPrefeitura: 1,
+    caixaBrutaRgf: 1,
+    statusReconciliacao: "confere" as const,
+  });
+
+  it("referenciaReconciliacao pega o último fim de período até o mês", () => {
+    const linhas = [linha(2025, 12), linha(2026, 4), linha(2026, 8)];
+    expect(referenciaReconciliacao(linhas, 2026, 6)).toEqual(linha(2026, 4));
+    expect(referenciaReconciliacao(linhas, 2026, 2)).toEqual(linha(2025, 12));
+    expect(referenciaReconciliacao(linhas, 2024, 12)).toBeNull();
+  });
+
+  it("variacaoPercentualSegura recusa base quase zero (nada de 726%)", () => {
+    expect(variacaoPercentualSegura(12, 10)).toBeNull();
+    expect(variacaoPercentualSegura(1_200_000, 1_000_000)).toBe(20);
+    expect(variacaoPercentualSegura(1_000_000, null)).toBeNull();
+  });
+
+  it("avaliarDetalhamentoConfiavel exige confere, total positivo e sem fonte contido", () => {
+    const grupo = (grupoDestinacao: string, caixa: number, vinc = 0) => ({
+      grupoDestinacao,
+      saldoCaixaBancos: caixa,
+      saldoRecursosLivres: caixa - vinc,
+      saldoRecursosVinculados: vinc,
+    });
+    expect(
+      avaliarDetalhamentoConfiavel("confere", [
+        grupo("livre", 70),
+        grupo("saude", 30, 30),
+      ]),
+    ).toBe(true);
+    expect(avaliarDetalhamentoConfiavel("diverge", [grupo("livre", 100)])).toBe(
+      false,
+    );
+    expect(
+      avaliarDetalhamentoConfiavel("confere", [grupo("sem_fonte", 100)]),
+    ).toBe(false);
+    expect(
+      avaliarDetalhamentoConfiavel("confere", [
+        grupo("livre", 110),
+        grupo("saude", -10, -10),
+      ]),
+    ).toBe(false);
   });
 });
