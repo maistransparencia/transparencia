@@ -36,7 +36,7 @@ describe("SaldoCaixaResumoCard Component", () => {
     previdencia: [],
   };
 
-  it("renderiza título, posição oficial e selo STN / SICONFI", () => {
+  it("um título só, posição do mês e SICONFI como linha de fonte", () => {
     render(
       <SaldoCaixaResumoCard
         posicaoFinanceira={samplePosicao}
@@ -44,18 +44,18 @@ describe("SaldoCaixaResumoCard Component", () => {
         detailUrl="/porciuncula/orcamento#disponibilidade-caixa"
       />,
     );
-
+    const card = screen.getByRole("article", { name: "Caixa" });
     expect(
-      screen.getByRole("heading", {
-        name: /disponibilidade em caixa e bancos/i,
+      screen.getAllByRole("heading", {
+        name: "Quanto dinheiro a Prefeitura tem em caixa e bancos?",
       }),
-    ).toBeInTheDocument();
-
-    expect(screen.getByText("SICONFI")).toBeInTheDocument();
-    expect(screen.getByText(/posição:\s*dezembro\/2024/i)).toBeInTheDocument();
+    ).toHaveLength(1);
+    expect(card).toHaveTextContent("posição de Dezembro/2024");
+    expect(card).toHaveTextContent("Fonte:");
+    expect(screen.getByRole("link", { name: /siconfi/i })).toBeInTheDocument();
   });
 
-  it("exibe o total consolidado e a proporção de recursos livres e vinculados com variação anual", () => {
+  it("barra de duas partes com a legenda e a variação anual em palavras", () => {
     render(
       <SaldoCaixaResumoCard
         posicaoFinanceira={samplePosicao}
@@ -63,40 +63,34 @@ describe("SaldoCaixaResumoCard Component", () => {
         detailUrl="/porciuncula/orcamento#disponibilidade-caixa"
       />,
     );
-
-    expect(screen.getByText(/total em caixa municipal/i)).toBeInTheDocument();
-    expect(screen.getByText(/livres \(ordinários\):/i)).toBeInTheDocument();
-    expect(screen.getByText(/vinculados:/i)).toBeInTheDocument();
-    expect(screen.getByText("+15.2% vs. 2023")).toHaveClass("text-ok-text");
+    expect(screen.getByText("Livre para usar")).toBeInTheDocument();
     expect(
-      screen.getByText(/saldo em contas bancárias não equivale/i),
+      screen.getByText("Reservado por lei para áreas definidas"),
     ).toBeInTheDocument();
-
-    const progressbar = screen.getByRole("progressbar");
-    expect(progressbar).toBeInTheDocument();
-    expect(progressbar).toHaveAttribute("aria-valuenow", "23");
+    expect(screen.getByText(/15,2% a mais que em 2023/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Dinheiro no banco não quer dizer sobra no orçamento/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /parte livre e parte reservada/ }),
+    ).toHaveClass("h-3");
   });
 
-  it("renderiza link para a página de execução orçamentária", () => {
+  it("o rodapé leva ao detalhe, com o rótulo recebido", () => {
     render(
       <SaldoCaixaResumoCard
         posicaoFinanceira={samplePosicao}
         ano={2024}
         detailUrl="/porciuncula/orcamento#disponibilidade-caixa"
+        rotuloDetalhe="Ver por entidade"
       />,
     );
-
-    const link = screen.getByRole("link", {
-      name: /ver detalhamento por entidade em execução orçamentária/i,
-    });
-    expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute(
-      "href",
-      "/porciuncula/orcamento#disponibilidade-caixa",
-    );
+    expect(
+      screen.getByRole("link", { name: "Ver por entidade" }),
+    ).toHaveAttribute("href", "/porciuncula/orcamento#disponibilidade-caixa");
   });
 
-  it("exibe callout explicativo quando hasEntityFilter for true", () => {
+  it("exibe o aviso da visão consolidada quando hasEntityFilter for true", () => {
     render(
       <SaldoCaixaResumoCard
         posicaoFinanceira={samplePosicao}
@@ -105,15 +99,12 @@ describe("SaldoCaixaResumoCard Component", () => {
         hasEntityFilter={true}
       />,
     );
-
     expect(
       screen.getByText(
-        /disponibilidade contábil exibida na visão consolidada municipal/i,
+        /disponibilidade em caixa é da visão consolidada municipal/i,
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/total em caixa municipal/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Livre para usar")).not.toBeInTheDocument();
   });
 
   it("renderiza fallback amigável quando não houver dados homologados", () => {

@@ -91,7 +91,8 @@ const situacaoDasObras = (
  *
  * Atenção: o resumo da home usa `calcularVereditosCidade` (veredito-cidade.ts), onde a queda do
  * Ideb é `warn` (mudança objetiva, padrão do handoff da home mobile; regra isolada em
- * `vereditoIdeb`). Este cálculo segue alimentando os cards até eles migrarem para o veredito.
+ * `vereditoIdeb`). Os cards da home também usam o veredito; este cálculo só resta no perfil da cidade
+ * (`perfil-cidade.ts`), que lê o estado de cada área.
  */
 export function calcularSituacaoHome({
   anoFechado,

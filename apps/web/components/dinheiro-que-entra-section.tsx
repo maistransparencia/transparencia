@@ -1,10 +1,7 @@
 import type { DecimoTerceiroGrupoCodigo } from "@transparencia/db";
-import { fmtCompact, fmtCurrency } from "@transparencia/ui";
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { BarraSegmentada, fmtCompact, fmtCurrency } from "@transparencia/ui";
 import { ROTULO_GRUPO_DECIMO_TERCEIRO } from "./decimo-terceiro-grupos";
-import { CLASSE_ACAO_DESTAQUE } from "./destaque-linha";
-import { SectionWithHeader } from "./section-with-header";
+import { TemaCard } from "./tema-card";
 
 export interface DinheiroQueEntraGrupo {
   grupo: DecimoTerceiroGrupoCodigo;
@@ -20,12 +17,12 @@ export interface DinheiroQueEntraSectionProps {
   decimoTerceiroDetailUrl: string;
 }
 
-const COR_GRUPO: Record<DecimoTerceiroGrupoCodigo, string> = {
-  ativos: "bg-ok-fill",
-  inativos_pensionistas: "bg-brand-fill",
+const TOM_GRUPO: Record<DecimoTerceiroGrupoCodigo, "ok" | "brand"> = {
+  ativos: "ok",
+  inativos_pensionistas: "brand",
 };
 
-/** Bloco sazonal: o 13º dos servidores, pago acumulado no ano, sem data de pagamento. */
+/** Card sazonal: o 13º dos servidores, pago acumulado no ano, sem data de pagamento. */
 export function DinheiroQueEntraSection({
   pago,
   semPagamento,
@@ -33,64 +30,53 @@ export function DinheiroQueEntraSection({
   decimoTerceiroDetailUrl,
 }: DinheiroQueEntraSectionProps) {
   const mostraBarra = !semPagamento && grupos.length > 0;
-
   return (
-    <SectionWithHeader
+    <TemaCard
       id="dinheiro-que-entra"
-      title="Dinheiro que entra na cidade"
-      description="O 13º salário de servidores e aposentados vira renda e compras no comércio da cidade."
+      eyebrow="13º salário"
+      pergunta="Quanto do 13º a Prefeitura já pagou este ano?"
+      selo={
+        semPagamento
+          ? { tom: "neutro", texto: "Sem informação de pagamento" }
+          : null
+      }
+      href={decimoTerceiroDetailUrl}
     >
-      <div className="space-y-3">
-        <p className="eyebrow">Quanto do 13º a Prefeitura já pagou este ano?</p>
-        {semPagamento ? (
-          <p className="stat-value">Ainda sem informação de pagamento</p>
-        ) : (
-          <p className="stat-value">{fmtCompact(pago)}</p>
-        )}
-        {mostraBarra ? (
-          <>
-            <div
-              className="bg-track flex h-3 w-full gap-px overflow-hidden"
-              aria-hidden="true"
-            >
-              {grupos
-                .filter((item) => item.pago > 0)
-                .map((item) => (
-                  <div
-                    key={item.grupo}
-                    className={`${COR_GRUPO[item.grupo]} h-full`}
-                    style={{ flexGrow: item.pago, flexBasis: 0 }}
-                  />
-                ))}
-            </div>
-            <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              {grupos.map((item) => (
-                <li key={item.grupo} className="flex items-center gap-2">
-                  <span
-                    className={`${COR_GRUPO[item.grupo]} h-3 w-3 shrink-0`}
-                    aria-hidden="true"
-                  />
-                  <span>{ROTULO_GRUPO_DECIMO_TERCEIRO[item.grupo]}</span>
-                  <span
-                    className="text-ink font-semibold tabular-nums"
-                    title={fmtCurrency(item.pago)}
-                  >
-                    {fmtCompact(item.pago)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : null}
-        <p className="caption">
-          Valor pago acumulado no ano, inclusive parcelas pagas antes de
-          novembro. Ainda não temos a data de cada pagamento.
-        </p>
-        <Link href={decimoTerceiroDetailUrl} className={CLASSE_ACAO_DESTAQUE}>
-          <span>Ver detalhes</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-    </SectionWithHeader>
+      <p className="stat-value">
+        {semPagamento ? "—" : fmtCompact(pago)}
+        <span className="caption ml-2 font-sans font-normal">
+          {semPagamento
+            ? "sem pagamento registrado até agora"
+            : "pagos no ano, inclusive parcelas antes de novembro"}
+        </span>
+      </p>
+      {mostraBarra ? (
+        <BarraSegmentada
+          label="13º pago, por grupo de beneficiários"
+          segmentos={grupos
+            .filter((item) => item.pago > 0)
+            .map((item) => ({
+              rotulo: ROTULO_GRUPO_DECIMO_TERCEIRO[item.grupo],
+              quantidade: item.pago,
+              quantidadeTexto: fmtCompact(item.pago),
+              tom: TOM_GRUPO[item.grupo],
+            }))}
+        />
+      ) : null}
+      {grupos.length > 0 && !semPagamento ? (
+        <span className="sr-only">
+          {grupos
+            .map(
+              (item) =>
+                `${ROTULO_GRUPO_DECIMO_TERCEIRO[item.grupo]}: ${fmtCurrency(item.pago)}`,
+            )
+            .join("; ")}
+        </span>
+      ) : null}
+      <p className="caption">
+        O 13º de servidores e aposentados vira renda no comércio da cidade.
+        Ainda não temos a data de cada pagamento.
+      </p>
+    </TemaCard>
   );
 }

@@ -114,11 +114,7 @@ const props = {
 };
 
 function blocoDecimoTerceiro(): HTMLElement {
-  const bloco = screen
-    .getByRole("heading", { name: "Dinheiro que entra na cidade" })
-    .closest("section");
-  if (!bloco) throw new Error("bloco do 13º não encontrado");
-  return bloco;
+  return screen.getByRole("article", { name: "13º salário" });
 }
 
 describe("VisaoGeralPage", () => {
@@ -132,17 +128,16 @@ describe("VisaoGeralPage", () => {
     expect(
       screen.queryByText("Do orçamento autorizado ao pagamento"),
     ).toBeNull();
+    const caixa = screen.getByRole("article", { name: "Caixa" });
+    expect(caixa).toHaveTextContent(
+      "Quanto dinheiro a Prefeitura tem em caixa e bancos?",
+    );
     expect(
-      screen.getByRole("heading", {
-        name: /disponibilidade em caixa e bancos/i,
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/total em caixa municipal/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", {
-        name: /ver detalhamento por entidade em execução orçamentária/i,
-      }),
-    ).toBeInTheDocument();
+      within(caixa).getByRole("link", { name: "Ver por entidade" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("#disponibilidade-caixa"),
+    );
     expect(screen.queryByRole("heading", { name: "Em destaque" })).toBeNull();
     expect(screen.queryByText(/Sentinela cívica/i)).not.toBeInTheDocument();
     expect(
@@ -169,14 +164,13 @@ describe("VisaoGeralPage", () => {
     expect(titulos).toEqual([
       "A cidade está bem?",
       "Como está a cidade hoje",
-      "Quanto dinheiro entrou",
-      "Para onde vai o dinheiro público",
+      "Dinheiro da Prefeitura",
       "Mais detalhes",
     ]);
     expect(screen.queryByText(/Ano/i, { selector: "select" })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(
-      screen.getByText(/saldo disponível nas contas da prefeitura/i),
+      screen.getByText(/Dinheiro no banco não quer dizer sobra no orçamento/),
     ).toBeInTheDocument();
     ["Despesas", "Licitações e Contratos", "Pessoal"].forEach((nome) => {
       expect(
@@ -228,16 +222,13 @@ describe("VisaoGeralPage", () => {
     expect(titulos).toEqual([
       "A cidade está bem?",
       "Como está a cidade hoje",
-      "Dinheiro que entra na cidade",
-      "Quanto dinheiro entrou",
-      "Para onde vai o dinheiro público",
+      "Dinheiro da Prefeitura",
       "Mais detalhes",
     ]);
     expect(
       screen.getByText("Quanto do 13º a Prefeitura já pagou este ano?"),
     ).toBeInTheDocument();
     expect(screen.getByText(/R\$\s?400/)).toBeInTheDocument();
-    expect(within(blocoDecimoTerceiro()).queryByRole("progressbar")).toBeNull();
     expect(
       screen.getByText(/Ainda não temos a data de cada pagamento/),
     ).toBeInTheDocument();
@@ -271,10 +262,10 @@ describe("VisaoGeralPage", () => {
     render(await VisaoGeralPage(props));
 
     expect(
-      screen.getByText("Ainda sem informação de pagamento"),
+      within(blocoDecimoTerceiro()).getByText("Sem informação de pagamento"),
     ).toBeInTheDocument();
+    expect(within(blocoDecimoTerceiro()).getByText(/^—/)).toBeInTheDocument();
     expect(screen.queryByText("Servidores ativos")).toBeNull();
-    expect(within(blocoDecimoTerceiro()).queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/atrasad|não pagou/i)).toBeNull();
   });
 
@@ -282,9 +273,7 @@ describe("VisaoGeralPage", () => {
     loadVisaoGeralDataMock.mockResolvedValue(makeRaw({ decimoTerceiro: null }));
     render(await VisaoGeralPage(props));
 
-    expect(
-      screen.queryByRole("heading", { name: "Dinheiro que entra na cidade" }),
-    ).toBeNull();
+    expect(screen.queryByRole("article", { name: "13º salário" })).toBeNull();
     expect(
       screen.queryByText("Quanto do 13º a Prefeitura já pagou este ano?"),
     ).toBeNull();
@@ -465,9 +454,7 @@ describe("VisaoGeralPage", () => {
     const saude = screen.getByRole("article", { name: "Remédios no posto" });
     const obras = screen.getByRole("article", { name: "Obras" });
     const educacao = screen.getByRole("article", { name: "Educação" });
-    const dinheiro = screen.getByRole("heading", {
-      name: "Quanto dinheiro entrou",
-    });
+    const dinheiro = screen.getByRole("article", { name: "Arrecadação" });
     const precede = (anterior: Element, posterior: Element) =>
       Boolean(
         anterior.compareDocumentPosition(posterior) &
@@ -528,18 +515,22 @@ describe("VisaoGeralPage", () => {
     expect(screen.queryByRole("article", { name: "Educação" })).toBeNull();
   });
 
-  it("cada seção abre com SectionHeader (filete de 2px) e espaçamento responsivo", async () => {
+  it("os cards de dinheiro seguem o padrão dos temas e a página tem espaçamento responsivo", async () => {
     loadVisaoGeralDataMock.mockResolvedValue(
       makeRaw({ resumoFarmacia: { status: "apagao" } }),
     );
     const { container } = render(await VisaoGeralPage(props));
-    const titulos = ["Quanto dinheiro entrou", "Mais detalhes"];
-    titulos.forEach((titulo) => {
-      const cabecalho = screen
-        .getByRole("heading", { name: titulo })
-        .closest("header");
-      expect(cabecalho).toHaveClass("border-t-2", "border-ink");
+    ["Arrecadação", "Despesa", "Caixa"].forEach((nome) => {
+      const card = screen.getByRole("article", { name: nome });
+      expect(card).toHaveClass("panel");
+      expect(
+        within(card).getByRole("heading", { level: 3 }),
+      ).toBeInTheDocument();
     });
+    const cabecalho = screen
+      .getByRole("heading", { name: "Mais detalhes" })
+      .closest("header");
+    expect(cabecalho).toHaveClass("border-t-2", "border-ink");
     const raiz = container.firstElementChild;
     expect(raiz).toHaveClass("space-y-12", "md:space-y-16", "bg-page");
   });
@@ -750,7 +741,7 @@ describe("VisaoGeralPage", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        within(secao).getByText(/não equivale a superávit orçamentário livre/),
+        within(secao).getByText(/não quer dizer sobra no orçamento/),
       ).toBeInTheDocument();
       expect(
         within(secao).queryByRole("link", { name: /Execução Orçamentária/ }),

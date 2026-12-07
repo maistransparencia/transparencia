@@ -1,8 +1,5 @@
 import { fmtCompact, ThresholdMeter } from "@transparencia/ui";
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { CLASSE_ACAO_DESTAQUE } from "./destaque-linha";
-import { SectionWithHeader } from "./section-with-header";
+import { TemaCard } from "./tema-card";
 
 export interface DinheiroPublicoSectionProps {
   arrecadadoTitle: string;
@@ -12,7 +9,7 @@ export interface DinheiroPublicoSectionProps {
   receitasDetailUrl: string;
 }
 
-/** Receita do ano: total arrecadado contra a previsão de receita, com atalho para receitas. */
+/** Arrecadação do ano: total arrecadado e a parte da receita prevista; sem selo e sem linha de fonte. */
 export function DinheiroPublicoSection({
   arrecadadoTitle,
   totalArrecadado,
@@ -21,30 +18,28 @@ export function DinheiroPublicoSection({
   receitasDetailUrl,
 }: DinheiroPublicoSectionProps) {
   const larguraBarra = Math.min(100, Math.max(0, percentualPrevisto));
-
   return (
-    <SectionWithHeader
+    <TemaCard
       id="dinheiro-publico"
-      title="Quanto dinheiro entrou"
-      description="Quanto a Prefeitura arrecadou, comparado com o que previa arrecadar."
+      eyebrow="Arrecadação"
+      pergunta="Quanto dinheiro entrou?"
+      href={receitasDetailUrl}
     >
-      <div className="space-y-3">
-        <p className="eyebrow">{arrecadadoTitle}</p>
-        <p className="stat-value-lg">{fmtCompact(totalArrecadado)}</p>
-        <ThresholdMeter
-          value={larguraBarra}
-          label="Arrecadado em relação à receita prevista"
-          valueText={`${percentualPrevisto}% da receita prevista`}
-        />
-        <p className="caption">
-          {percentualPrevisto}% da receita prevista de{" "}
-          {fmtCompact(previstoTotal)} para o exercício.
-        </p>
-        <Link href={receitasDetailUrl} className={CLASSE_ACAO_DESTAQUE}>
-          <span>Ver detalhes</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-    </SectionWithHeader>
+      <p className="stat-value">
+        {fmtCompact(totalArrecadado)}
+        <span className="caption ml-2 font-sans font-normal">
+          {arrecadadoTitle.toLowerCase()}
+        </span>
+      </p>
+      <ThresholdMeter
+        value={larguraBarra}
+        label="Arrecadado em relação à receita prevista"
+        valueText={`${percentualPrevisto}% da receita prevista`}
+      />
+      <p className="caption">
+        {percentualPrevisto}% da receita prevista de {fmtCompact(previstoTotal)}{" "}
+        para o exercício.
+      </p>
+    </TemaCard>
   );
 }

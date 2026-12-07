@@ -1,8 +1,5 @@
-import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AberturaHome } from "@/components/abertura-home";
-import { CLASSE_ACAO_DESTAQUE } from "@/components/destaque-linha";
 import { DinheiroPublicoSection } from "@/components/dinheiro-publico-section";
 import { DinheiroQueEntraSection } from "@/components/dinheiro-que-entra-section";
 import { MaisDetalhesSection } from "@/components/mais-detalhes-section";
@@ -10,7 +7,6 @@ import { OrcamentoPagoSection } from "@/components/orcamento-pago-section";
 import { RemediosCard } from "@/components/remedios-card";
 import { ResumoCidadeSection } from "@/components/resumo-cidade-section";
 import { SaldoCaixaResumoCard } from "@/components/saldo-caixa-resumo-card";
-import { SectionWithHeader } from "@/components/section-with-header";
 import { SituacaoCidadeSection } from "@/components/situacao-cidade-section";
 import { createPortalMetadata } from "@/lib/metadata";
 import { loadVisaoGeralData } from "./loader";
@@ -100,7 +96,10 @@ export default async function VisaoGeralPage({
       </div>
 
       {viewModel.somenteFederalEstadual ? null : (
-        <>
+        <section aria-labelledby="dinheiro-titulo" className="space-y-8">
+          <h2 id="dinheiro-titulo" className="sr-only">
+            Dinheiro da Prefeitura
+          </h2>
           {viewModel.decimoTerceiroHome ? (
             <DinheiroQueEntraSection {...viewModel.decimoTerceiroHome} />
           ) : null}
@@ -121,29 +120,19 @@ export default async function VisaoGeralPage({
             orcamentoDetailUrl={viewModel.orcamentoDetailUrl}
             hasEntityFilter={viewModel.hasEntityFilter}
           />
-        </>
+        </section>
       )}
 
       {viewModel.somenteFederalEstadual &&
       viewModel.posicaoFinanceira &&
       viewModel.posicaoFinanceira.entidades.length > 0 ? (
-        <SectionWithHeader
-          id="caixa-bancos"
-          title="Quanto dinheiro a Prefeitura tem em caixa e bancos?"
-          description="Saldo nas contas da Prefeitura, conforme a remessa dela ao Tesouro Nacional. É o que a Prefeitura declarou, sem conferência deste site."
-        >
+        <section aria-label="Caixa e bancos">
           <SaldoCaixaResumoCard
             posicaoFinanceira={viewModel.posicaoFinanceira}
             ano={viewModel.selectedYear}
+            detailUrl={viewModel.caixaDetailUrl}
           />
-          <Link
-            href={viewModel.caixaDetailUrl}
-            className={CLASSE_ACAO_DESTAQUE}
-          >
-            <span>Ver detalhes</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        </SectionWithHeader>
+        </section>
       ) : null}
 
       {viewModel.detailShortcuts.length > 0 ? (
