@@ -7,3 +7,6 @@ allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
   - postcss@8.5.23
+overrides:
+  glob: ^14.0.6
+  minimatch: ^11.0.8
