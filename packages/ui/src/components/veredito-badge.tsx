@@ -1,9 +1,4 @@
-import {
-  CircleCheck,
-  CircleDashed,
-  OctagonAlert,
-  TriangleAlert,
-} from "lucide-react";
+import { CircleCheck, Info, OctagonAlert, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, type BadgeVariant } from "./badge";
 
@@ -21,7 +16,7 @@ const ICONE: Record<TomVereditoUi, typeof CircleCheck> = {
   ok: CircleCheck,
   warn: TriangleAlert,
   danger: OctagonAlert,
-  neutro: CircleDashed,
+  neutro: Info,
 };
 
 export interface VereditoBadgeProps {
@@ -34,7 +29,11 @@ export interface VereditoBadgeProps {
 export function VereditoBadge({ tom, children }: VereditoBadgeProps) {
   const Icone = ICONE[tom];
   return (
-    <Badge variant={VARIANTE[tom]}>
+    <Badge
+      variant={VARIANTE[tom]}
+      // Sobre a faixa line2 do resumo o neutro precisa de fundo próprio para não sumir.
+      className={tom === "neutro" ? "bg-page" : undefined}
+    >
       <Icone aria-hidden="true" size={16} />
       {children}
     </Badge>

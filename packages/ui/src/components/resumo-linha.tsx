@@ -34,7 +34,7 @@ export function ResumoLinha({
     <Link
       href={href}
       className={cn(
-        "border-line hover:bg-line2 focus-visible:outline-focus-ring flex min-h-15 w-full items-center justify-between gap-3 border-b py-2 focus-visible:outline-2",
+        "border-pill hover:bg-pill focus-visible:outline-focus-ring flex min-h-15 w-full items-center justify-between gap-3 border-b py-2 focus-visible:outline-2",
       )}
     >
       <span className="flex min-w-0 flex-col items-start gap-1">
