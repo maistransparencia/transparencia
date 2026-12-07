@@ -13,9 +13,9 @@ export function ResumoCidadeSection({ grupos }: ResumoCidadeSectionProps) {
     <section
       id="resumo-cidade"
       aria-labelledby="resumo-cidade-titulo"
-      className="bg-page border-line space-y-4 border-y py-4 md:hidden"
+      className="bg-line2 space-y-4 px-4 py-4 md:hidden"
     >
-      <h2 id="resumo-cidade-titulo">A cidade está bem?</h2>
+      <h2 id="resumo-cidade-titulo">Resumo da cidade</h2>
       {grupos.map((grupo) => (
         <div key={grupo.grupo} data-testid={`resumo-grupo-${grupo.grupo}`}>
           <h3 className="eyebrow">{grupo.titulo}</h3>

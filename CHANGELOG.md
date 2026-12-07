@@ -9,7 +9,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 * **Página inicial reorganizada para o celular:** cada tema (Saúde, Obras, Educação, Gasto com pessoal, Emendas, 13º, Arrecadação, Despesa e Caixa) segue o mesmo formato (pergunta, selo de veredito, valor, barra com a marca do limite e rodapé com a fonte), e o texto jurídico saiu do primeiro plano.
 
 ### ✨ Novas Funcionalidades (Added)
-* **Resumo "A cidade está bem?" (celular):** uma linha por tema com valor, em três grupos ("Merece atenção", "Em dia" e "Para acompanhar"), cada linha levando ao card. O veredito vem de limite legal, mínimo constitucional ou mudança objetiva (obra parada, Ideb), e resumo e card usam o mesmo cálculo. As regras estão em "Metodologia e fontes".
+* **Resumo da cidade (celular):** uma linha por tema com valor, em três grupos ("Merece atenção", "Em dia" e "Para acompanhar"), cada linha levando ao card. O veredito vem de limite legal, mínimo constitucional ou mudança objetiva (obra parada, Ideb), e resumo e card usam o mesmo cálculo. As regras estão em "Metodologia e fontes".
 * **Card "Remédios no posto"** logo abaixo do título, só em cidade com estoque da farmácia SUS.
 
 ### 🔄 Alterações (Changed)

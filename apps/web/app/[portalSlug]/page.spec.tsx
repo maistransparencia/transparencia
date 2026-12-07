@@ -162,7 +162,7 @@ describe("VisaoGeralPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(titulos).toEqual([
-      "A cidade está bem?",
+      "Resumo da cidade",
       "Como está a cidade hoje",
       "Dinheiro da Prefeitura",
       "Mais detalhes",
@@ -220,7 +220,7 @@ describe("VisaoGeralPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(titulos).toEqual([
-      "A cidade está bem?",
+      "Resumo da cidade",
       "Como está a cidade hoje",
       "Dinheiro da Prefeitura",
       "Mais detalhes",
@@ -640,7 +640,7 @@ describe("VisaoGeralPage", () => {
       expect(
         within(resumo).getByRole("heading", {
           level: 2,
-          name: "A cidade está bem?",
+          name: "Resumo da cidade",
         }),
       ).toBeInTheDocument();
       expect(
