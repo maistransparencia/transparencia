@@ -634,9 +634,8 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
 
   return {
     portalName,
-    openingTitle: portalName
-      ? `Prefeitura de ${portalName}`
-      : "Municípios Integrados",
+    // O nome de exibição do portal já vem como "Prefeitura de {cidade}".
+    openingTitle: portalName || "Municípios Integrados",
     // Ano encerrado não é "hoje": o texto acompanha o ano escolhido.
     openingLead: isCurrentYear
       ? "Como a cidade está hoje e para onde vai o dinheiro público."
