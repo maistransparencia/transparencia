@@ -30,7 +30,7 @@ export function AberturaHome({
             {" "}
             <Link
               href={`${metodologiaHref}#cidades-sem-portal`}
-              className="text-brand-text inline-flex min-h-11 items-center underline underline-offset-2"
+              className="text-brand-text relative underline underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-4 after:content-['']"
             >
               Saiba mais
             </Link>
