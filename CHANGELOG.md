@@ -5,6 +5,8 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-07
+
 ### 🌟 Destaques da Versão (Nova página inicial)
 * **Página inicial reorganizada para o celular:** cada tema (Saúde, Obras, Educação, Gasto com pessoal, Emendas, 13º, Arrecadação, Despesa e Caixa) segue o mesmo formato (pergunta, selo de veredito, valor, barra com a marca do limite e rodapé com a fonte), e o texto jurídico saiu do primeiro plano.
 
@@ -21,6 +23,14 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ### 🐛 Correções & Refinamentos (Fixed & Polish)
 * **Caixa com saldo negativo por fonte:** a barra não desenha segmento negativo nem calcula percentual sobre valor negativo (acabou o "Livre 100%, Reservado 0%" com saldo negativo), e a variação anual não mostra mais percentuais absurdos sobre base quase zero.
+* **Dívida líquida negativa em `/orcamento`:** quando a Prefeitura tem mais haveres do que dívida (credora líquida), a seção mostra o limite legal, a sobra e o destaque de forma clara, em vez de um valor negativo sem contexto.
+* **Fontes do card "Remédios no posto":** os nomes das fontes viram links para os sites oficiais.
+* **Links dentro de texto:** a área de toque aumentou no celular sem mudar a altura da linha.
+
+### ⚖️ Governança & Documentação Pública (Governance & Docs)
+* **Dependências com alertas de segurança:** `filelock` (Python) e `ws`, `glob` e `minimatch` (Node) atualizados para versões corrigidas. Os `overrides` de segurança do pnpm podem usar `^` para não travar atualizações futuras.
+* **Planejamento e contratos visuais:** o redesenho da página inicial foi registrado no planejamento e nos contratos visuais (`DESIGN.md` e `EXPERIENCE.md`).
+* **Guias de IA (`llms.txt`, `llms-full.txt`):** textos da dívida líquida atualizados.
 
 ## [2.3.0] - 2026-12-05
 
