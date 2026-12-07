@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
 import { describe, expect, it } from "vitest";
 import { buildCaixaDoResumo } from "@/app/[portalSlug]/view-model";
+import { caixaDaHome, textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import { SaldoCaixaResumoCard } from "./saldo-caixa-resumo-card";
 
 describe("SaldoCaixaResumoCard Component", () => {
@@ -14,7 +15,7 @@ describe("SaldoCaixaResumoCard Component", () => {
     totalOficial: 18500000.5,
     statusReconciliacao: "confere",
     fonteTotal: "siconfi",
-    periodoReferencia: { ano: 2026, mes: 1 },
+    periodoReferencia: { ano: 2024, mes: 12 },
     detalhamentoConfiavel: true,
     totalRecursosLivres: 4200000.25,
     totalRecursosVinculados: 14300000.25,
@@ -69,16 +70,16 @@ describe("SaldoCaixaResumoCard Component", () => {
         detailUrl="/porciuncula/orcamento#disponibilidade-caixa"
       />,
     );
-    expect(screen.getByText("Livre para usar")).toBeInTheDocument();
-    expect(
-      screen.getByText("Reservado por lei para áreas definidas"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Sem destino definido em lei")).toBeInTheDocument();
+    expect(screen.getByText("Com destino definido em lei")).toBeInTheDocument();
     expect(screen.getByText(/15,2% a mais que em 2023/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Dinheiro no banco não quer dizer sobra no orçamento/),
+      screen.getByText(/dinheiro no banco não é sobra no orçamento/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: /parte livre e parte reservada/ }),
+      screen.getByRole("img", {
+        name: /sem destino definido em lei e parte com destino/,
+      }),
     ).toHaveClass("h-3");
   });
 
@@ -110,7 +111,9 @@ describe("SaldoCaixaResumoCard Component", () => {
         /disponibilidade em caixa é da visão consolidada municipal/i,
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Livre para usar")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Sem destino definido em lei"),
+    ).not.toBeInTheDocument();
   });
 
   it("renderiza fallback amigável quando não houver dados homologados", () => {
@@ -153,13 +156,15 @@ describe("SaldoCaixaResumoCard Component", () => {
       expect(screen.queryByText(/522/)).not.toBeInTheDocument();
       expect(
         screen.getByText(
-          /Relatório de Gestão Fiscal \(RGF\), posição de agosto de 2026/,
+          /Valor declarado pela Prefeitura no Relatório de Gestão Fiscal \(RGF\)/,
         ),
       ).toBeInTheDocument();
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
-      expect(screen.queryByText("Livre para usar")).not.toBeInTheDocument();
       expect(
-        screen.getByText(/divisão do caixa por fonte de recurso/),
+        screen.queryByText("Sem destino definido em lei"),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/quanto do caixa tem destino definido/),
       ).toBeInTheDocument();
     });
 
@@ -175,13 +180,50 @@ describe("SaldoCaixaResumoCard Component", () => {
           detailUrl="/x"
         />,
       );
-      expect(screen.getByText(/ainda não conferidos/)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /ainda sem conferência com o Relatório de Gestão Fiscal/,
+        ),
+      ).toBeInTheDocument();
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
     });
 
     it("o resumo da cidade e o card usam o mesmo total", () => {
       const caixa = buildCaixaDoResumo(diverge, false, 2026);
       expect(caixa?.totalOficial).toBe(diverge.totalOficial);
+    });
+
+    it("com órgão filtrado ou sem entidades, card e resumo não têm valor de caixa", () => {
+      expect(caixaDaHome(diverge, true)).toBeNull();
+      expect(caixaDaHome({ ...diverge, entidades: [] }, false)).toBeNull();
+      expect(buildCaixaDoResumo(diverge, true, 2026)).toBeNull();
+      expect(
+        buildCaixaDoResumo({ ...diverge, entidades: [] }, false, 2026),
+      ).toBeNull();
+    });
+
+    it("mantém mês e ano mesmo com a nota de origem, e a queda de caixa não usa tom de alerta", () => {
+      const { container } = render(
+        <SaldoCaixaResumoCard
+          posicaoFinanceira={{
+            ...samplePosicao,
+            statusReconciliacao: "sem_referencia",
+            detalhamentoConfiavel: false,
+            variacaoAnualPercentual: -12,
+          }}
+          ano={2024}
+          detailUrl="/x"
+        />,
+      );
+      expect(screen.getByText(/posição de Dezembro\/2024/)).toBeInTheDocument();
+      expect(screen.getByText(/12,0% a menos que em 2023/)).toBeInTheDocument();
+      expect(container.querySelector(".panel-warn")).toBeNull();
+    });
+
+    it("variação menor que 0,05% é igual ao ano anterior, em uma função só", () => {
+      expect(textoVariacaoCaixa(0.04, 2025)).toBe("igual a 2025");
+      expect(textoVariacaoCaixa(0, 2025)).toBe("igual a 2025");
+      expect(textoVariacaoCaixa(null, 2025)).toBeNull();
     });
 
     it("saldo negativo nunca vira percentual nem segmento desenhado", () => {

@@ -7,6 +7,7 @@ import {
   type VereditoTema,
 } from "@transparencia/db";
 import { fmtCompact, fmtNumber, fmtPercent } from "@transparencia/ui";
+import { textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import type {
   EmendasResumoEntrada,
   LrfPessoalEntrada,
@@ -157,11 +158,8 @@ export function calcularVereditosDaHome(
   });
 }
 
-const textoCaixa = (variacao: number | null, anoAnterior: number): string => {
-  if (variacao === null) return "Saldo em caixa e bancos";
-  const sentido = variacao >= 0 ? "a mais" : "a menos";
-  return `${fmtPercent(Math.abs(variacao), 1)} ${sentido} que em ${anoAnterior}`;
-};
+const textoCaixa = (variacao: number | null, anoAnterior: number): string =>
+  textoVariacaoCaixa(variacao, anoAnterior) ?? "Saldo em caixa e bancos";
 
 const montarLinha = (
   item: VereditoTema,

@@ -10,6 +10,7 @@ import {
   getPartialYearPeriod,
 } from "@transparencia/ui";
 import { env } from "@/env";
+import { caixaDaHome } from "@/lib/caixa-da-home";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
 import { buildAlertaUrl } from "@/lib/radar-url";
 import {
@@ -269,21 +270,14 @@ function buildLrfPessoalDaHome(
   };
 }
 
-/** Caixa do resumo: sem portal da Prefeitura, só vale com saldo por entidade, como o card da home. */
+/** Caixa do resumo: mesma condição e mesmo valor do card (`caixaDaHome`). */
 export function buildCaixaDoResumo(
   posicaoFinanceira: VisaoGeralRawData["posicaoFinanceira"],
-  somenteFederalEstadual: boolean,
+  hasEntityFilter: boolean,
   ano: number,
 ): ResumoCidadeEntrada["caixa"] {
-  if (!posicaoFinanceira) return null;
-  if (somenteFederalEstadual && posicaoFinanceira.entidades.length === 0) {
-    return null;
-  }
-  return {
-    totalOficial: posicaoFinanceira.totalOficial,
-    variacaoAnualPercentual: posicaoFinanceira.variacaoAnualPercentual ?? null,
-    anoAnterior: ano - 1,
-  };
+  const caixa = caixaDaHome(posicaoFinanceira, hasEntityFilter);
+  return caixa && { ...caixa, anoAnterior: ano - 1 };
 }
 
 /** Emendas federais da home: sem dado do mart ou com falha da consulta, nada é mostrado. */
@@ -531,6 +525,9 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       ? `Dados de ${selectedYear}`
       : `Dados de ${selectedYear}, atualizados em ${dataAtualizacao}`;
   // Sem portal municipal, despesas e receitas não têm de onde vir: os atalhos levam só às páginas com conteúdo real.
+  const hasEntityFilter = Boolean(
+    raw.context.entidadesIds && raw.context.entidadesIds.length > 0,
+  );
   const somenteFederalEstadual = raw.semProvedorMunicipal;
   const detailShortcuts = (
     somenteFederalEstadual
@@ -699,7 +696,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
       caixa: buildCaixaDoResumo(
         raw.posicaoFinanceira,
-        somenteFederalEstadual,
+        hasEntityFilter,
         selectedYear,
       ),
     }),
@@ -754,9 +751,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     saudeDetailUrl: routeUrl("/saude"),
     educacaoResumo: buildEducacaoResumoCard(raw.resumoEducacao, selectedYear),
     ...buildObrasMiniMap(raw.obrasPreview),
-    hasEntityFilter: Boolean(
-      raw.context.entidadesIds && raw.context.entidadesIds.length > 0,
-    ),
+    hasEntityFilter,
   };
 }
 

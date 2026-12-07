@@ -16,7 +16,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     totalOficial: 17000000.5,
     statusReconciliacao: "confere",
     fonteTotal: "siconfi",
-    periodoReferencia: { ano: 2026, mes: 1 },
+    periodoReferencia: { ano: 2024, mes: 12 },
     detalhamentoConfiavel: true,
     totalRecursosLivres: 3800000.25,
     totalRecursosVinculados: 13200000.25,
@@ -121,7 +121,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     expect(
       screen.getByTestId("caixa-divisao-nao-confirmada"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/posição de agosto de 2024/)).toBeInTheDocument();
+    expect(screen.getByText(/Posição em agosto de 2024/)).toBeInTheDocument();
     expect(screen.queryByText("Recursos livres")).not.toBeInTheDocument();
     expect(
       screen.queryByText("Saldo de cada entidade"),
@@ -350,7 +350,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
 
     expect(screen.getByText("15,2% a mais que em 2023")).toBeInTheDocument();
     expect(screen.getByText("10,5% a mais que em 2023")).toBeInTheDocument();
-    expect(screen.getByText("5% a menos que em 2023")).toBeInTheDocument();
+    expect(screen.getByText("5,0% a menos que em 2023")).toBeInTheDocument();
   });
 
   it("avisa que parte dos meses do histórico ainda não foi conferida", () => {

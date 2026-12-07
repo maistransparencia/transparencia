@@ -12,7 +12,7 @@ const samplePosicao: SiconfiPosicaoFinanceiraDTO = {
   totalOficial: 15000000,
   statusReconciliacao: "confere",
   fonteTotal: "siconfi",
-  periodoReferencia: { ano: 2026, mes: 1 },
+  periodoReferencia: { ano: 2024, mes: 12 },
   detalhamentoConfiavel: true,
   totalRecursosLivres: 5000000,
   totalRecursosVinculados: 10000000,

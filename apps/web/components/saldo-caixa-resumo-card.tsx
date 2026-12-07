@@ -1,5 +1,6 @@
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
 import { BarraSegmentada, fmtCompact, fmtPercent } from "@transparencia/ui";
+import { textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import {
   FRASE_DIVISAO_NAO_CONFIRMADA,
@@ -49,13 +50,6 @@ const textoParte = (valor: number, percentual: number | null): string =>
     ? fmtCompact(valor)
     : `${fmtCompact(valor)} (${fmtPercent(percentual)})`;
 
-/** Frase da variação anual; `null` quando a fonte não traz o ano anterior. */
-const textoVariacao = (variacao: number | null | undefined, ano: number) => {
-  if (variacao === null || variacao === undefined) return null;
-  if (variacao === 0) return `igual a ${ano - 1}`;
-  return `${fmtPercent(Math.abs(variacao), 1)} ${variacao > 0 ? "a mais" : "a menos"} que em ${ano - 1}`;
-};
-
 /** Card do caixa: um título só e o mesmo padrão dos outros temas; SICONFI é a linha de fonte. */
 export function SaldoCaixaResumoCard({
   posicaoFinanceira,
@@ -99,7 +93,7 @@ export function SaldoCaixaResumoCard({
   }
 
   const {
-    mesMaisRecente,
+    periodoReferencia,
     totalOficial,
     totalRecursosLivres,
     totalRecursosVinculados,
@@ -110,9 +104,9 @@ export function SaldoCaixaResumoCard({
     totalRecursosVinculados,
     totalOficial,
   );
-  const variacao = textoVariacao(
+  const variacao = textoVariacaoCaixa(
     posicaoFinanceira.variacaoAnualPercentual,
-    ano,
+    ano - 1,
   );
   const nota = notaFonteCaixa(posicaoFinanceira);
 
@@ -121,19 +115,19 @@ export function SaldoCaixaResumoCard({
       <p className="stat-value">
         {fmtCompact(totalOficial)}
         <span className="caption ml-2 font-sans font-normal">
-          {nota
-            ? "em caixa e bancos"
-            : `em caixa e bancos, posição de ${getMesNome(mesMaisRecente)}/${ano}${variacao ? `, ${variacao}` : ""}`}
+          em caixa e bancos, posição de {getMesNome(periodoReferencia.mes)}/
+          {periodoReferencia.ano}
+          {variacao ? `, ${variacao}` : ""}
         </span>
       </p>
       {nota && <p className="caption">{nota}</p>}
       {detalhamentoConfiavel ? (
         <BarraSegmentada
-          label="Caixa: parte livre e parte reservada por lei"
+          label="Caixa: parte sem destino definido em lei e parte com destino definido em lei"
           colunasMobile={1}
           segmentos={[
             {
-              rotulo: "Livre para usar",
+              rotulo: "Sem destino definido em lei",
               quantidade: totalRecursosLivres,
               quantidadeTexto: textoParte(
                 totalRecursosLivres,
@@ -142,7 +136,7 @@ export function SaldoCaixaResumoCard({
               tom: "ok",
             },
             {
-              rotulo: "Reservado por lei para áreas definidas",
+              rotulo: "Com destino definido em lei",
               quantidade: totalRecursosVinculados,
               quantidadeTexto: textoParte(
                 totalRecursosVinculados,
@@ -156,7 +150,8 @@ export function SaldoCaixaResumoCard({
         <p className="caption">{FRASE_DIVISAO_NAO_CONFIRMADA}</p>
       )}
       <p className="caption">
-        Dinheiro no banco não quer dizer sobra no orçamento.
+        Parte do dinheiro em caixa já tem destino definido, então dinheiro no
+        banco não é sobra no orçamento.
       </p>
     </TemaCard>
   );

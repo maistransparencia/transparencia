@@ -175,7 +175,7 @@ describe("VisaoGeralPage", () => {
     expect(screen.queryByText(/Ano/i, { selector: "select" })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
     expect(
-      screen.getByText(/Dinheiro no banco não quer dizer sobra no orçamento/),
+      screen.getByText(/dinheiro no banco não é sobra no orçamento/),
     ).toBeInTheDocument();
     ["Despesas", "Licitações e Contratos", "Pessoal"].forEach((nome) => {
       expect(
@@ -746,7 +746,7 @@ describe("VisaoGeralPage", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        within(secao).getByText(/não quer dizer sobra no orçamento/),
+        within(secao).getByText(/dinheiro no banco não é sobra no orçamento/),
       ).toBeInTheDocument();
       expect(
         within(secao).queryByRole("link", { name: /Execução Orçamentária/ }),

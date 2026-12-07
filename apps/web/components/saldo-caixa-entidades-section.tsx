@@ -15,6 +15,7 @@ import {
   toTitleCase,
 } from "@transparencia/ui";
 import { AlertCircle, ExternalLink } from "lucide-react";
+import { textoVariacaoCaixa } from "@/lib/caixa-da-home";
 import { composicaoDoCaixa } from "@/lib/composicao-caixa";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
@@ -62,14 +63,8 @@ function descricaoPeriodoEvolucao(pontos: Array<{ mesNome: string }>): string {
 }
 
 function getVariacaoTexto(variacao: number, anoAnterior: number): string {
-  if (variacao === 0) return `Igual a ${anoAnterior}`;
-  const valor = fmtPercent(
-    Math.abs(variacao),
-    Number.isInteger(variacao) ? 0 : 1,
-  );
-  return variacao > 0
-    ? `${valor} a mais que em ${anoAnterior}`
-    : `${valor} a menos que em ${anoAnterior}`;
+  const texto = textoVariacaoCaixa(variacao, anoAnterior) ?? "";
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function SaldoCaixaEntidadesSection({
@@ -175,7 +170,7 @@ export function SaldoCaixaEntidadesSection({
 
   const mesMaisRecente = isPrevidencia
     ? (listaItens[0]?.mesReferencia ?? posicaoFinanceira.mesMaisRecente)
-    : posicaoFinanceira.mesMaisRecente;
+    : posicaoFinanceira.periodoReferencia.mes;
   const mesExtenso = getMesNome(mesMaisRecente);
 
   const totalCaixa = isPrevidencia
@@ -219,7 +214,10 @@ export function SaldoCaixaEntidadesSection({
     ? "Saldo de cada fundo previdenciário"
     : "Saldo de cada entidade";
 
-  const eyebrowPosicao = `Posição em ${mesExtenso.toLowerCase()} de ${ano}`;
+  const anoPosicao = isPrevidencia
+    ? ano
+    : posicaoFinanceira.periodoReferencia.ano;
+  const eyebrowPosicao = `Posição em ${mesExtenso.toLowerCase()} de ${anoPosicao}`;
 
   return (
     <section aria-label={tituloSecao} className={cn("space-y-6", className)}>
