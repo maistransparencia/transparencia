@@ -1,4 +1,4 @@
-import { fmtCompact, ThresholdMeter } from "@transparencia/ui";
+import { fmtCompact, fmtPercent, ThresholdMeter } from "@transparencia/ui";
 import { TemaCard } from "./tema-card";
 
 export interface DinheiroPublicoSectionProps {
@@ -34,11 +34,11 @@ export function DinheiroPublicoSection({
       <ThresholdMeter
         value={larguraBarra}
         label="Arrecadado em relação à receita prevista"
-        valueText={`${percentualPrevisto}% da receita prevista`}
+        valueText={`${fmtPercent(percentualPrevisto, 0)} da receita prevista`}
       />
       <p className="caption">
-        {percentualPrevisto}% da receita prevista de {fmtCompact(previstoTotal)}{" "}
-        para o exercício.
+        {fmtPercent(percentualPrevisto, 0)} da receita prevista de{" "}
+        {fmtCompact(previstoTotal)} para o exercício.
       </p>
     </TemaCard>
   );

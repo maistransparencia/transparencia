@@ -1,5 +1,5 @@
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
-import { fmtCompact, ThresholdMeter } from "@transparencia/ui";
+import { fmtCompact, fmtPercent, ThresholdMeter } from "@transparencia/ui";
 import { SaldoCaixaResumoCard } from "./saldo-caixa-resumo-card";
 import { TemaCard } from "./tema-card";
 
@@ -52,11 +52,11 @@ export function OrcamentoPagoSection({
             <ThresholdMeter
               value={larguraBarra}
               label="Pago em relação ao orçamento autorizado"
-              valueText={`${percentualPago}% do orçamento autorizado`}
+              valueText={`${fmtPercent(percentualPago, 0)} do orçamento autorizado`}
             />
             <p className="caption">
-              {percentualPago}% dos {fmtCompact(totalDotacao)} que a Prefeitura
-              foi autorizada a gastar em {ano}.
+              {fmtPercent(percentualPago, 0)} dos {fmtCompact(totalDotacao)} que
+              a Prefeitura foi autorizada a gastar em {ano}.
               {anoEmAndamento
                 ? " Ano em andamento: os pagamentos se acumulam até dezembro."
                 : ""}

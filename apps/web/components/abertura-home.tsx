@@ -28,7 +28,12 @@ export function AberturaHome({
         {somenteFederalEstadual && metodologiaHref ? (
           <>
             {" "}
-            <Link href={metodologiaHref}>Saiba mais</Link>
+            <Link
+              href={`${metodologiaHref}#cidades-sem-portal`}
+              className="inline-flex min-h-11 items-center"
+            >
+              Saiba mais
+            </Link>
           </>
         ) : null}
       </p>

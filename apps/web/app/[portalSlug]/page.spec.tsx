@@ -698,7 +698,7 @@ describe("VisaoGeralPage", () => {
       ).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Saiba mais" })).toHaveAttribute(
         "href",
-        "/outra_cidade_prefeitura/metodologia",
+        "/outra_cidade_prefeitura/metodologia#cidades-sem-portal",
       );
       expect(
         screen.queryByText("De onde vêm os dados desta cidade"),

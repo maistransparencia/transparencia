@@ -32,7 +32,7 @@ export function VereditoBadge({ tom, children }: VereditoBadgeProps) {
     <Badge
       variant={VARIANTE[tom]}
       // Sobre a faixa line2 do resumo o neutro precisa de fundo próprio para não sumir.
-      className={tom === "neutro" ? "bg-page" : undefined}
+      className={tom === "neutro" ? "bg-page!" : undefined}
     >
       <Icone aria-hidden="true" size={16} />
       {children}

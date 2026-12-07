@@ -27,7 +27,12 @@ const textoFontes = (fontes: FonteOficial[]): ReactNode =>
   fontes.map((fonte, indice) => (
     <span key={fonte.url}>
       {indice > 0 && " e "}
-      <a href={fonte.url} target="_blank" rel="noopener noreferrer">
+      <a
+        href={fonte.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center"
+      >
         {fonte.nome}
       </a>
     </span>
