@@ -114,7 +114,7 @@ export function SaldoCaixaResumoCard({
     <TemaCard {...moldura}>
       <p className="stat-value">
         {fmtCompact(totalOficial)}
-        <span className="caption ml-2 font-sans font-normal">
+        <span className="caption mt-1 block font-sans font-normal md:mt-0 md:ml-2 md:inline">
           em caixa e bancos, posição de {getMesNome(periodoReferencia.mes)}/
           {periodoReferencia.ano}
           {variacao ? `, ${variacao}` : ""}

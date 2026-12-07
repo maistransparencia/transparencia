@@ -31,7 +31,7 @@ const textoFontes = (fontes: FonteOficial[]): ReactNode =>
         href={fonte.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center"
+        className="text-brand-text inline-flex min-h-11 items-center underline underline-offset-2"
       >
         {fonte.nome}
       </a>
