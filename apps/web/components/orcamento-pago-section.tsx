@@ -78,12 +78,14 @@ export function OrcamentoPagoSection({
           </Link>
         </div>
 
-        <SaldoCaixaResumoCard
-          posicaoFinanceira={posicaoFinanceira}
-          ano={ano}
-          detailUrl={`${orcamentoDetailUrl}#disponibilidade-caixa`}
-          hasEntityFilter={hasEntityFilter}
-        />
+        <div id="caixa-bancos">
+          <SaldoCaixaResumoCard
+            posicaoFinanceira={posicaoFinanceira}
+            ano={ano}
+            detailUrl={`${orcamentoDetailUrl}#disponibilidade-caixa`}
+            hasEntityFilter={hasEntityFilter}
+          />
+        </div>
       </div>
     </SectionWithHeader>
   );

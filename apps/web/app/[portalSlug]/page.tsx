@@ -5,9 +5,9 @@ import { AberturaHome } from "@/components/abertura-home";
 import { CLASSE_ACAO_DESTAQUE } from "@/components/destaque-linha";
 import { DinheiroPublicoSection } from "@/components/dinheiro-publico-section";
 import { DinheiroQueEntraSection } from "@/components/dinheiro-que-entra-section";
-import { FaixaCobertura } from "@/components/faixa-cobertura";
 import { MaisDetalhesSection } from "@/components/mais-detalhes-section";
 import { OrcamentoPagoSection } from "@/components/orcamento-pago-section";
+import { ResumoCidadeSection } from "@/components/resumo-cidade-section";
 import { SaldoCaixaResumoCard } from "@/components/saldo-caixa-resumo-card";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { SituacaoCidadeSection } from "@/components/situacao-cidade-section";
@@ -57,9 +57,11 @@ export default async function VisaoGeralPage({
           title={viewModel.openingTitle}
           lead={viewModel.openingLead}
           periodLabel={viewModel.periodLabel}
+          somenteFederalEstadual={viewModel.somenteFederalEstadual}
+          metodologiaHref={`/${portalSlug}/metodologia`}
         />
 
-        {viewModel.somenteFederalEstadual ? <FaixaCobertura /> : null}
+        <ResumoCidadeSection grupos={viewModel.resumoCidade} />
 
         <SituacaoCidadeSection
           title={viewModel.situacaoTitle}

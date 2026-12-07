@@ -162,7 +162,7 @@ describe("VisaoGeralPage", () => {
 
     const h1 = screen.getAllByRole("heading", { level: 1 });
     expect(h1).toHaveLength(1);
-    expect(h1[0]).toHaveTextContent("Porciúncula");
+    expect(h1[0]).toHaveTextContent("Prefeitura de Porciúncula");
     expect(screen.queryByText("Situação da cidade")).not.toBeInTheDocument();
     expect(
       screen.getByText(/Dados de 2024, atualizados em/),
@@ -172,6 +172,7 @@ describe("VisaoGeralPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(titulos).toEqual([
+      "A cidade está bem?",
       "Como está a cidade hoje",
       "Quanto dinheiro entrou",
       "Para onde vai o dinheiro público",
@@ -230,6 +231,7 @@ describe("VisaoGeralPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
     expect(titulos).toEqual([
+      "A cidade está bem?",
       "Como está a cidade hoje",
       "Dinheiro que entra na cidade",
       "Quanto dinheiro entrou",
@@ -606,6 +608,57 @@ describe("VisaoGeralPage", () => {
     expect(screen.getByText(/Dados de 2027/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/Porci[uú]ncula|Natividade/);
   });
+  describe("resumo da cidade nas quatro combinações de portal e farmácia", () => {
+    it.each([
+      {
+        nome: "sem portal e sem farmácia",
+        portal: false,
+        farmacia: "indisponivel",
+      },
+      { nome: "com portal e com farmácia", portal: true, farmacia: "conforme" },
+      { nome: "só com portal", portal: true, farmacia: "indisponivel" },
+      { nome: "só com farmácia", portal: false, farmacia: "conforme" },
+    ])("$nome", async ({ portal, farmacia }) => {
+      loadVisaoGeralDataMock.mockResolvedValue(
+        makeRaw({
+          semProvedorMunicipal: !portal,
+          resumoFarmacia: { status: farmacia },
+          fonte: { totalArrecadado: 90, totalPrevisto: 100 },
+        }),
+      );
+      const { container } = render(await VisaoGeralPage(props));
+      const resumo = container.querySelector("#resumo-cidade") as HTMLElement;
+      expect(resumo).toHaveClass("md:hidden");
+      expect(
+        within(resumo).getByRole("heading", {
+          level: 2,
+          name: "A cidade está bem?",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(resumo).getByRole("link", { name: /Obras/ }),
+      ).toHaveAttribute("href", "#obras");
+      expect(container.querySelector("#obras")).not.toBeNull();
+      expect(within(resumo).queryByText("Remédios no posto")).toBeNull();
+      const temArrecadacao = within(resumo).queryByRole("link", {
+        name: /Arrecadação/,
+      });
+      expect(temArrecadacao !== null).toBe(portal);
+    });
+
+    it("grupo vazio não aparece: sem obra parada, nenhum Merece atenção", async () => {
+      loadVisaoGeralDataMock.mockResolvedValue(
+        makeRaw({
+          resumoObras: { ...makeRaw().resumoObras, paralisadas: 0 },
+        }),
+      );
+      const { container } = render(await VisaoGeralPage(props));
+      expect(
+        container.querySelector('[data-testid="resumo-grupo-atencao"]'),
+      ).toBeNull();
+    });
+  });
+
   describe("cidade só com dados federais e estaduais", () => {
     const renderSoFederalEstadual = async (overrides = {}) => {
       loadVisaoGeralDataMock.mockResolvedValue(
@@ -626,14 +679,24 @@ describe("VisaoGeralPage", () => {
     it("mostra a faixa sem link para o bloco de cobertura e sem Merece atenção", async () => {
       const { container } = await renderSoFederalEstadual();
       expect(
-        screen.getByText(/Os dados vêm de órgãos federais e estaduais/),
+        screen.getByText(
+          /de órgãos federais e estaduais\. Este site ainda não tem os da Prefeitura\./,
+        ),
       ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Saiba mais" })).toHaveAttribute(
+        "href",
+        "/outra_cidade_prefeitura/metodologia",
+      );
+      expect(
+        screen.queryByText("De onde vêm os dados desta cidade"),
+      ).toBeNull();
       expect(container.querySelector("#cobertura")).toBeNull();
       expect(screen.queryByText("O que este portal cobre")).toBeNull();
       expect(
         screen.queryByRole("link", { name: "O que este portal cobre" }),
       ).toBeNull();
-      expect(screen.queryByText("Merece atenção")).not.toBeInTheDocument();
+      const cards = container.querySelector("#situacao-cidade") as HTMLElement;
+      expect(within(cards).queryByText("Merece atenção")).toBeNull();
       expect(container.textContent).not.toMatch(/obrigat|descumpr/i);
     });
 

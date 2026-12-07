@@ -80,6 +80,29 @@ describe("MetodologiaPage", () => {
     expect(screen.queryByTestId("metodologia-divergencias")).toBeNull();
   });
 
+  it("explica cada regra de selo do resumo e o texto de cidades sem portal", async () => {
+    await renderizar([], []);
+    const selos = screen.getByTestId("metodologia-selos");
+    [
+      "Gasto com pessoal.",
+      "Obras.",
+      "Mínimo em saúde.",
+      "Mínimo em educação.",
+      "Ideb.",
+    ].forEach((regra) => {
+      expect(selos).toHaveTextContent(regra);
+    });
+    expect(selos).toHaveTextContent("Em andamento");
+    expect(screen.getByTestId("metodologia-sem-portal")).toHaveTextContent(
+      "Nessas cidades, os dados vêm de órgãos federais e estaduais.",
+    );
+    expect(
+      screen
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("target") === "_blank"),
+    ).not.toHaveLength(0);
+  });
+
   it("retorna 404 para município inexistente", async () => {
     await expect(
       MetodologiaPage({

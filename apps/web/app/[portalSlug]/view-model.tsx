@@ -12,6 +12,10 @@ import {
 import { env } from "@/env";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
 import { buildAlertaUrl } from "@/lib/radar-url";
+import {
+  buildResumoCidade,
+  type ResumoCidadeEntrada,
+} from "@/lib/resumo-cidade";
 import type {
   EmendasResumoEntrada,
   LrfPessoalEntrada,
@@ -262,6 +266,23 @@ function buildLrfPessoalDaHome(
     limites: lrf.limitesLrf,
     dadoAConferir: lrf.rgf.dadoAConferir,
     ocultoPorAnoAnterior: lrf.rgf.ocultoPorAnoAnterior,
+  };
+}
+
+/** Caixa do resumo: sem portal da Prefeitura, só vale com saldo por entidade, como o card da home. */
+function buildCaixaDoResumo(
+  posicaoFinanceira: VisaoGeralRawData["posicaoFinanceira"],
+  somenteFederalEstadual: boolean,
+  ano: number,
+): ResumoCidadeEntrada["caixa"] {
+  if (!posicaoFinanceira) return null;
+  if (somenteFederalEstadual && posicaoFinanceira.entidades.length === 0) {
+    return null;
+  }
+  return {
+    totalCaixaGeral: posicaoFinanceira.totalCaixaGeral,
+    variacaoAnualPercentual: posicaoFinanceira.variacaoAnualPercentual ?? null,
+    anoAnterior: ano - 1,
   };
 }
 
@@ -613,7 +634,9 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
 
   return {
     portalName,
-    openingTitle: portalName || "Municípios Integrados",
+    openingTitle: portalName
+      ? `Prefeitura de ${portalName}`
+      : "Municípios Integrados",
     // Ano encerrado não é "hoje": o texto acompanha o ano escolhido.
     openingLead: isCurrentYear
       ? "Como a cidade está hoje e para onde vai o dinheiro público."
@@ -653,6 +676,35 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     minimoSaude: raw.minimoSaude,
     minimoEducacao: raw.minimoEducacao,
     situacaoHome: raw.situacaoHome,
+    resumoCidade: buildResumoCidade({
+      anoExercicio: selectedYear,
+      anoAtual: raw.context.currentYear,
+      somenteFederalEstadual,
+      lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
+      resumoObras: raw.resumoObras,
+      minimoSaude: raw.minimoSaude,
+      minimoEducacao: raw.minimoEducacao,
+      ideb: raw.resumoEducacao
+        ? {
+            atual: raw.resumoEducacao.notaIdeb,
+            crescimentoPontos: raw.resumoEducacao.crescimentoPontosIdeb,
+          }
+        : null,
+      emendasResumo: buildEmendasResumoDaHome(
+        raw.emendasFederais,
+        selectedYear,
+      ),
+      arrecadacao:
+        totalArrecadado > 0
+          ? { totalArrecadado, percentualPrevisto: realizationPct }
+          : null,
+      despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
+      caixa: buildCaixaDoResumo(
+        raw.posicaoFinanceira,
+        somenteFederalEstadual,
+        selectedYear,
+      ),
+    }),
     lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
     lrfDivida: lrfDividaEntrada(raw.lrfDivida),
     orcamentoDividaUrl: `${routeUrl("/orcamento")}#divida`,

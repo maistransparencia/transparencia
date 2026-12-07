@@ -31,6 +31,7 @@ export type AreaSituacao =
   | "divida"
   | "emendas";
 export type StatusFarmaciaCard = "conforme" | "apagao" | "indisponivel";
+/** @deprecated O veredito por tema (`calcularVereditosCidade`) substitui o tom do card; sai quando os cards migrarem. */
 export type TomCardSituacao = "neutro" | "atencao";
 export type EstadoApoioMinimo = "normal" | "parcial" | "abaixo" | "incompleto";
 export type SentidoVariacao = "subiu" | "caiu";
@@ -340,7 +341,7 @@ const montarCardSaude = (
     tom:
       farmaciaStatus === "apagao" ? "neutro" : tomDoCard(motivoAtencao, apoio),
     detailUrl: saudeDetailUrl,
-    ancora: null,
+    ancora: "saude",
   };
 };
 
@@ -415,7 +416,7 @@ const montarCardObras = (
     motivoAtencao,
     tom: tomDoCard(motivoAtencao, null),
     detailUrl: obrasDetailUrl,
-    ancora: null,
+    ancora: "obras",
   };
 };
 
@@ -474,7 +475,7 @@ const montarCardEducacao = (
     motivoAtencao,
     tom: tomDoCard(motivoAtencao, apoio),
     detailUrl: educacaoDetailUrl,
-    ancora: null,
+    ancora: "educacao",
   };
 };
 

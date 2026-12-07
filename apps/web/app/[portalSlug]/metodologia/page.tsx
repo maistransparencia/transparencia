@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LeiLink } from "@/components/lei-e-fonte";
 import { PageEyebrow } from "@/components/page-eyebrow";
+import { LEGISLACAO } from "@/lib/constants/legislacao";
 import { createPortalMetadata } from "@/lib/metadata";
 import { loadMetodologiaData } from "./loader";
 import { buildMetodologiaViewModel } from "./view-model";
@@ -89,6 +90,77 @@ export default async function MetodologiaPage({
             Ver quando buscamos cada fonte
           </Link>
           .
+        </p>
+      </section>
+
+      <section className="space-y-4" id="selos-da-pagina-inicial">
+        <SectionHeader
+          title="Como o resumo da página inicial decide cada selo?"
+          description="Cada selo vem de uma regra objetiva: um limite ou mínimo previsto em lei, ou uma mudança que dá para conferir. Não há julgamento nosso."
+        />
+        <ul className="space-y-3" data-testid="metodologia-selos">
+          <li>
+            <strong>Gasto com pessoal.</strong> A{" "}
+            <LeiLink label={LEGISLACAO.lrf.nome} url={LEGISLACAO.lrf.url} />{" "}
+            limita quanto da receita da Prefeitura pode ir para salários e
+            encargos. "Abaixo do limite prudencial" quer dizer que o gasto está
+            longe do teto. "Acima do limite prudencial" é a faixa entre o limite
+            de alerta da lei e o teto, em que a Prefeitura já fica impedida de
+            criar novas despesas de pessoal. "No limite máximo ou acima" é
+            quando o teto foi alcançado ou ultrapassado. Usamos o percentual que
+            a própria Prefeitura informou ao Tesouro Nacional.
+          </li>
+          <li>
+            <strong>Obras.</strong> "Merece atenção" aparece quando há pelo
+            menos uma obra marcada como parada na base federal de obras. Sem
+            obra parada, o selo fica neutro: não dizemos que as obras "vão bem".
+          </li>
+          <li>
+            <strong>Mínimo em saúde.</strong> A{" "}
+            <LeiLink
+              label={LEGISLACAO.lcp141.nome}
+              url={LEGISLACAO.lcp141.url}
+            />{" "}
+            manda aplicar em saúde pelo menos 15% da receita de impostos. Se o
+            aplicado é igual ou maior que o mínimo, o selo é "em dia".
+          </li>
+          <li>
+            <strong>Mínimo em educação.</strong> O artigo 212 da{" "}
+            <LeiLink
+              label={LEGISLACAO.constituicao.nome}
+              url={LEGISLACAO.constituicao.url}
+            />{" "}
+            manda aplicar em educação pelo menos 25% da receita de impostos.
+            Igual ou acima do mínimo é "em dia".
+          </li>
+          <li>
+            <strong>Saúde e educação abaixo do mínimo.</strong> O mínimo vale
+            para o ano inteiro. No ano em andamento, aparece "Em andamento", sem
+            alerta, porque o gasto ainda está sendo feito. Só depois que o ano
+            termina abaixo do mínimo o selo vira "Merece atenção".
+          </li>
+          <li>
+            <strong>Ideb.</strong> Comparamos a nota mais recente com a
+            anterior. Se subiu, "em dia"; se ficou igual, neutro; se caiu,
+            "Merece atenção". É só a mudança na nota, sem avaliar o motivo.
+          </li>
+          <li>
+            <strong>Emendas federais, arrecadação, despesa e caixa.</strong> São
+            números para acompanhar. Não existe limite legal que permita dizer
+            se estão bem ou mal, então ficam sempre neutros.
+          </li>
+        </ul>
+      </section>
+
+      <section className="space-y-4" id="cidades-sem-portal">
+        <SectionHeader
+          title="De onde vêm os dados de cidades sem portal da Prefeitura?"
+          description="Algumas cidades ainda não têm o portal da Prefeitura neste site."
+        />
+        <p data-testid="metodologia-sem-portal">
+          Nessas cidades, os dados vêm de órgãos federais e estaduais. Este site
+          ainda não tem os dados da própria Prefeitura, como receitas e despesas
+          detalhadas.
         </p>
       </section>
 
