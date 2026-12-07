@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { FonteOficial } from "@/lib/constants/fontes-oficiais";
 import type { SeloCard } from "@/lib/situacao-cidade";
+import { FontesLinks } from "./fontes-links";
 
 const BORDA_POR_TOM = {
   ok: "",
@@ -22,21 +23,6 @@ export interface TemaCardProps {
   href: string;
   rotuloDetalhe?: string;
 }
-
-const textoFontes = (fontes: FonteOficial[]): ReactNode =>
-  fontes.map((fonte, indice) => (
-    <span key={fonte.url}>
-      {indice > 0 && " e "}
-      <a
-        href={fonte.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-brand-text relative underline underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-4 after:content-['']"
-      >
-        {fonte.nome}
-      </a>
-    </span>
-  ));
 
 /** Casca do card de tema: eyebrow, pergunta, selo, conteúdo e rodapé (fonte e "Ver detalhes"). */
 export function TemaCard({
@@ -64,7 +50,9 @@ export function TemaCard({
       </div>
       {children}
       <CardRodape
-        fonte={fontes && fontes.length > 0 ? textoFontes(fontes) : null}
+        fonte={
+          fontes && fontes.length > 0 ? <FontesLinks fontes={fontes} /> : null
+        }
         href={href}
         rotulo={rotuloDetalhe}
         linkComponent={Link}

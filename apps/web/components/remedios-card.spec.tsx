@@ -46,6 +46,15 @@ describe("RemediosCard", () => {
       within(card).getByRole("link", { name: "Ver todos de A a Z" }),
     ).toHaveAttribute("href", "/p/farmacia#indice");
     expect(card).toHaveTextContent("Fonte:");
+    const fonteBnafar = within(card).getByRole("link", {
+      name: "BNAFAR/Hórus",
+    });
+    expect(fonteBnafar).toHaveAttribute(
+      "href",
+      "https://opendatasus.saude.gov.br/dataset/bnafar-posicao-de-estoque",
+    );
+    expect(fonteBnafar).toHaveAttribute("target", "_blank");
+    expect(fonteBnafar).toHaveClass("text-brand-text", "underline");
     expect(within(card).queryByText("Merece atenção")).toBeNull();
   });
 

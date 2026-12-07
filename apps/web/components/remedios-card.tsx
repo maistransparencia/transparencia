@@ -7,6 +7,7 @@ import {
 } from "@/lib/situacao-cidade";
 import { FarmaciaAcoesCivicas } from "./farmacia/farmacia-acoes-civicas";
 import { FarmaciaBuscaForm } from "./farmacia/farmacia-busca-form";
+import { FontesLinks } from "./fontes-links";
 import { CLASSE_LINK_LEI } from "./medidor-limite";
 
 export interface RemediosCardProps extends RemediosCardParams {
@@ -87,7 +88,7 @@ export function RemediosCard(props: RemediosCardProps) {
         </div>
       )}
       <CardRodape
-        fonte={card.fontes.map((fonte) => fonte.nome).join(" e ")}
+        fonte={<FontesLinks fontes={card.fontes} />}
         href={
           card.status === "conforme" ? props.farmaciaIndiceUrl : card.detailUrl
         }
