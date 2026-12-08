@@ -82,6 +82,19 @@ describe("farmacia queries", () => {
     });
   });
 
+  it("preserva o status sem_unidade_municipal sem itens", async () => {
+    await seedFarmacia({
+      portalSlug: PORTAL_A,
+      idRegistro: "status",
+      statusConformidade: "sem_unidade_municipal",
+      dataPosicaoMaisRecente: null,
+      diasDesdePosicaoMaisRecente: null,
+    });
+    const resultado = await getFarmaciaSus(PORTAL_A);
+    expect(resultado.status).toBe("sem_unidade_municipal");
+    expect(resultado.unidades).toEqual([]);
+  });
+
   it("retorna status apagao sem unidades", async () => {
     await seedFarmacia({
       portalSlug: PORTAL_A,

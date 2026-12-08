@@ -33,7 +33,7 @@ models:
         tests:
           - not_null
           - accepted_values:
-              values: [conforme, apagao, indisponivel]
+              values: [conforme, apagao, indisponivel, sem_unidade_municipal]
       - name: data_coleta
         data_type: date
       - name: data_posicao_mais_recente

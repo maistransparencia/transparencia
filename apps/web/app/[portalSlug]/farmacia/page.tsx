@@ -97,6 +97,22 @@ export default async function FarmaciaPage({
         </div>
       )}
 
+      {viewModel.status === "sem_unidade_municipal" && (
+        <div className="border-line flex flex-col items-center border-y px-4 py-8 text-center">
+          <AlertCircle className="text-mute3 mb-2 h-6 w-6" aria-hidden="true" />
+          <p className="text-ink text-sm font-medium">
+            A Prefeitura não informa o estoque das unidades de saúde por esta
+            fonte.
+          </p>
+          <p className="caption mt-1">
+            O único estoque que aparece na base nacional vem do Governo do
+            Estado, e não das unidades da Prefeitura. Isso não diz se há ou não
+            remédio nos postos. Para saber, procure a unidade de saúde ou a
+            Secretaria de Saúde.
+          </p>
+        </div>
+      )}
+
       {viewModel.status === "apagao" && (
         <FarmaciaSusSentinelaBanner
           leiUrl={LEI_FARMACIA_SUS_URL}
