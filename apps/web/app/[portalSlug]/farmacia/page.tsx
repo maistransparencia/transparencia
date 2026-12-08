@@ -149,7 +149,10 @@ export default async function FarmaciaPage({
         />
       )}
 
-      {!viewModel.foraDaBaseNacional && <FarmaciaDireitoRemedios />}
+      {!viewModel.foraDaBaseNacional &&
+        viewModel.status !== "sem_unidade_municipal" && (
+          <FarmaciaDireitoRemedios />
+        )}
 
       {conforme && (
         <FarmaciaFonteDados
