@@ -147,6 +147,26 @@ def test_posicao_defasada_e_apagao_sem_itens(conn, raw, portais):
     assert [(linha[0], linha[1]) for linha in _linhas(conn, portais[0])] == [("apagao", None)]
 
 
+def test_municipio_com_estoque_apenas_de_unidade_estadual_nao_e_conforme(conn, raw, portais):
+    raw.coleta(portais[0])
+    raw.cnes(portais[0], "3343715", "SECRETARIA DE ESTADO DE SAUDE DO RIO DE JANEIRO")
+    raw.estoque(portais[0], "a1", "3343715", "Rifampicina 300mg", _dia(1))
+    conn.commit()
+
+    assert [(linha[0], linha[1]) for linha in _linhas(conn, portais[0])] == [("sem_unidade_municipal", None)]
+
+
+def test_unidade_estadual_nao_esconde_estoque_das_unidades_municipais(conn, raw, portais):
+    raw.coleta(portais[0])
+    raw.cnes(portais[0], "3343715", "SECRETARIA DE ESTADO DE SAUDE DO RIO DE JANEIRO")
+    raw.cnes(portais[0], "1234", "UBS Central")
+    raw.estoque(portais[0], "a1", "3343715", "Rifampicina 300mg", _dia(1))
+    raw.estoque(portais[0], "a2", "1234", "Losartana 50mg", _dia(1))
+    conn.commit()
+
+    assert [(linha[0], linha[1]) for linha in _linhas(conn, portais[0])] == [("conforme", "Losartana 50mg")]
+
+
 def test_limite_de_quinze_dias_e_inclusivo(conn, raw, portais):
     raw.coleta(portais[0])
     raw.estoque(portais[0], "a1", "1234", "Losartana 50mg", _dia(15))

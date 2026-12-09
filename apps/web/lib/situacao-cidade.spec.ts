@@ -268,6 +268,15 @@ describe("card de remédios", () => {
     ).toBeNull();
   });
 
+  it("só estoque estadual: o card de remédios não existe", () => {
+    expect(
+      montarCardRemedios({
+        ...params,
+        farmaciaStatus: "sem_unidade_municipal",
+      }),
+    ).toBeNull();
+  });
+
   it("ano encerrado: avisa que o estoque é o atual", () => {
     expect(
       montarCardRemedios({ ...params, isCurrentYear: false })?.notaPeriodo,

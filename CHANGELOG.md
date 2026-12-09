@@ -5,6 +5,14 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-08
+
+### 🏛️ Engenharia de Dados & Modelagem dbt (Data & Analytics)
+* **`fct_farmacia_estoque`:** o estoque de unidade estadual (a fonte não informa a esfera; a unidade é reconhecida pelo nome, "Secretaria de Estado…") deixou de contar como estoque da Prefeitura. Município que só tem estoque estadual recebe o novo `status_conformidade` `sem_unidade_municipal`, em vez de `conforme` ou `apagao`.
+
+### 🐛 Correções & Refinamentos (Fixed & Polish)
+* **Farmácia SUS em `/farmacia`:** quando a base nacional só traz estoque do Governo do Estado, a página avisa que a Prefeitura não informa o estoque das unidades por essa fonte, sem sugerir remédio vencido ou parado no município. O card "Remédios no posto" da home e a seção "Quem pode retirar remédio na Farmácia SUS?" não aparecem nesse caso.
+
 ## [2.4.0] - 2026-12-07
 
 ### 🌟 Destaques da Versão (Nova página inicial)

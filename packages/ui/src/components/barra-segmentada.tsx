@@ -54,14 +54,19 @@ export function BarraSegmentada({
   );
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div role="img" aria-label={label} className="bg-track flex h-3 w-full">
+      <div
+        role="img"
+        aria-label={label}
+        className="bg-track flex h-3 w-full gap-px"
+      >
         {segmentos
           .filter((item) => item.quantidade > 0 && total > 0)
           .map((item) => (
             <span
               key={item.rotulo}
-              className={cn("block h-full", PREENCHIMENTO[item.tom])}
-              style={{ width: `${(item.quantidade / total) * 100}%` }}
+              className={cn("block h-full min-w-0", PREENCHIMENTO[item.tom])}
+              // flex-grow em vez de width: o gap-px não estoura a largura da barra.
+              style={{ flexGrow: item.quantidade, flexBasis: 0 }}
             />
           ))}
       </div>

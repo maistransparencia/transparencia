@@ -278,6 +278,22 @@ describe("FarmaciaPage", () => {
     );
   });
 
+  it("sem_unidade_municipal: aviso neutro, sem busca e sem a seção de direitos", async () => {
+    loadFarmaciaDataMock.mockResolvedValue(
+      makeRaw({ status: "sem_unidade_municipal" }),
+    );
+    render(await FarmaciaPage(props));
+    expect(
+      screen.getByText(/não informa o estoque das unidades de saúde/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Quem pode retirar remédio na Farmácia SUS?"),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("form", { name: "Busca de remédios" }),
+    ).toBeNull();
+  });
+
   it("dica de 2 letras so aparece em conforme com busca curta", async () => {
     loadFarmaciaDataMock.mockResolvedValue(makeRaw({}, "d"));
     const { unmount } = render(await FarmaciaPage(props));
