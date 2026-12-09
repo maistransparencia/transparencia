@@ -3,6 +3,7 @@ import { ArrowRight, Pill } from "lucide-react";
 import Link from "next/link";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import type { StatusFarmaciaCard } from "@/lib/situacao-cidade";
 import { CLASSE_ACAO_DESTAQUE, DestaqueLinha } from "../destaque-linha";
 import { FarmaciaAcoesCivicas } from "./farmacia-acoes-civicas";
 import { FarmaciaBuscaForm } from "./farmacia-busca-form";
@@ -11,7 +12,7 @@ const LINK_LEI_CLASS =
   "font-medium underline underline-offset-2 hover:text-ink";
 
 export interface FarmaciaResumoCardProps {
-  status: "conforme" | "apagao" | "indisponivel";
+  status: StatusFarmaciaCard;
   detailUrl: string;
   /** Texto do requerimento de fiscalização (usado só em `apagao`). */
   requerimento?: string;
@@ -36,7 +37,8 @@ export function FarmaciaResumoCard({
   exemplos = [],
   className = "",
 }: FarmaciaResumoCardProps) {
-  if (status === "indisponivel") return null;
+  if (status === "indisponivel" || status === "sem_unidade_municipal")
+    return null;
 
   if (status === "apagao") {
     return (

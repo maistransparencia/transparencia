@@ -29,7 +29,11 @@ export type AreaSituacao =
   | "lrf"
   | "divida"
   | "emendas";
-export type StatusFarmaciaCard = "conforme" | "apagao" | "indisponivel";
+export type StatusFarmaciaCard =
+  | "conforme"
+  | "apagao"
+  | "indisponivel"
+  | "sem_unidade_municipal";
 /** Selo de veredito do card: o mesmo tom e texto da linha do resumo, vindos de `calcularVereditosCidade`. */
 export interface SeloCard {
   tom: TomVereditoUi;

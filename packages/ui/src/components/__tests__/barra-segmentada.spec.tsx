@@ -9,15 +9,17 @@ const segmentos = [
 ];
 
 describe("BarraSegmentada", () => {
-  it("desenha 12 px sobre track com larguras proporcionais e sem cantos arredondados", () => {
+  it("desenha 12 px sobre track com divisória entre as partes, larguras proporcionais e sem cantos arredondados", () => {
     render(
       <BarraSegmentada segmentos={segmentos} label="Obras por situação" />,
     );
     const barra = screen.getByRole("img", { name: "Obras por situação" });
-    expect(barra).toHaveClass("h-3", "bg-track");
+    expect(barra).toHaveClass("h-3", "bg-track", "gap-px");
     expect(barra.className).not.toMatch(/rounded/);
     expect(barra.children).toHaveLength(2);
-    expect(barra.children[0]).toHaveStyle({ width: "75%" });
+    // flex-grow proporcional à quantidade (30 e 10), não width: o gap-px não estoura a barra.
+    expect(barra.children[0]).toHaveStyle({ flexGrow: "30" });
+    expect(barra.children[1]).toHaveStyle({ flexGrow: "10" });
     expect(barra.children[0]).toHaveClass("bg-ok-fill");
     expect(barra.children[1]).toHaveClass("bg-warn-fill");
   });
@@ -88,7 +90,7 @@ describe("BarraSegmentada", () => {
     );
     const barra = screen.getByRole("img", { name: "Caixa" });
     expect(barra.children).toHaveLength(1);
-    expect(barra.children[0]).toHaveStyle({ width: "100%" });
+    expect(barra.children[0]).toHaveStyle({ flexGrow: "90" });
   });
 
   it("legenda empilhada põe o valor sob o rótulo no celular; a padrão mantém tudo na mesma linha", () => {

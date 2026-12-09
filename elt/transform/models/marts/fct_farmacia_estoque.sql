@@ -1,5 +1,5 @@
 -- Fato: estoque de medicamentos da Farmacia SUS (BNAFAR/Horus) e conformidade com a Lei 14.654/2023.
--- Grao: uma linha por item de estoque vigente (portal conforme) ou uma linha de status por portal (apagao/indisponivel).
+-- Grao: uma linha por item de estoque vigente (portal conforme) ou uma linha de status por portal (apagao/indisponivel/sem_unidade_municipal).
 {{ config(
     materialized = 'view' if var('test_mode', false) else 'table',
     indexes = [
@@ -30,6 +30,28 @@ coletas as (
     order by portal_slug, data_hora_coleta desc
 ),
 
+-- A fonte nao informa a esfera administrativa; so o nome do estabelecimento separa a secretaria estadual
+-- (que mantem estoque estadual dentro do municipio) das unidades da prefeitura.
+unidades as (
+    select distinct on (portal_slug, codigo_cnes)
+        portal_slug,
+        codigo_cnes,
+        nome_unidade,
+        endereco_unidade,
+        telefone_unidade,
+        latitude_unidade,
+        longitude_unidade,
+        case
+            when nome_unidade is null then 'nao_informada'
+            when upper(nome_unidade) like 'SECRETARIA DE ESTADO%' or upper(nome_unidade) like 'SECRETARIA ESTADUAL%'
+                then 'estadual'
+            else 'municipal'
+        end as esfera_unidade
+    from {{ ref('stg_farmacia_sus__estabelecimentos_cnes') }}
+    where codigo_cnes is not null
+    order by portal_slug, codigo_cnes, nome_unidade
+),
+
 -- Posicoes futuras (> data da coleta) sao inconsistentes e nao contam como vigentes.
 estoque_valido as (
     select
@@ -43,8 +65,22 @@ estoque_valido as (
     from {{ ref('stg_farmacia_sus__estoque_medicamentos') }} as estoque
     inner join coletas
         on estoque.portal_slug = coletas.portal_slug
+    left join unidades
+        on estoque.portal_slug = unidades.portal_slug
+        and estoque.codigo_cnes = unidades.codigo_cnes
     where estoque.data_posicao_estoque is not null
         and estoque.data_posicao_estoque <= coletas.data_coleta
+        and unidades.esfera_unidade is distinct from 'estadual'
+),
+
+-- Portais cujo unico estoque informado vem de unidade estadual: nao e apagao da prefeitura.
+portais_com_estoque_estadual as (
+    select distinct estoque.portal_slug
+    from {{ ref('stg_farmacia_sus__estoque_medicamentos') }} as estoque
+    inner join unidades
+        on estoque.portal_slug = unidades.portal_slug
+        and estoque.codigo_cnes = unidades.codigo_cnes
+    where unidades.esfera_unidade = 'estadual'
 ),
 
 -- Frescor por unidade: a ultima posicao de cada CNES, para que linhas legadas de uma
@@ -114,6 +150,8 @@ status_portal as (
             when coletas.data_coleta is null then 'indisponivel'
             when current_date - coletas.data_coleta > {{ limite_dias_defasagem }} then 'indisponivel'
             when resumo_ativo.portal_slug is not null then 'conforme'
+            when portais_com_estoque_estadual.portal_slug is not null and posicao_geral.portal_slug is null
+                then 'sem_unidade_municipal'
             else 'apagao'
         end as status_conformidade
     from portais
@@ -123,20 +161,8 @@ status_portal as (
         on portais.portal_slug = resumo_ativo.portal_slug
     left join posicao_geral
         on portais.portal_slug = posicao_geral.portal_slug
-),
-
-unidades as (
-    select distinct on (portal_slug, codigo_cnes)
-        portal_slug,
-        codigo_cnes,
-        nome_unidade,
-        endereco_unidade,
-        telefone_unidade,
-        latitude_unidade,
-        longitude_unidade
-    from {{ ref('stg_farmacia_sus__estabelecimentos_cnes') }}
-    where codigo_cnes is not null
-    order by portal_slug, codigo_cnes, nome_unidade
+    left join portais_com_estoque_estadual
+        on portais.portal_slug = portais_com_estoque_estadual.portal_slug
 ),
 
 itens_vigentes as (

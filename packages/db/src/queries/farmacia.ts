@@ -1,7 +1,11 @@
 import { sql } from "kysely";
 import { db } from "../client";
 
-export type StatusConformidadeFarmacia = "conforme" | "apagao" | "indisponivel";
+export type StatusConformidadeFarmacia =
+  | "conforme"
+  | "apagao"
+  | "indisponivel"
+  | "sem_unidade_municipal";
 
 export interface FarmaciaSusMedicamentoDTO {
   nomeMedicamento: string;
@@ -64,6 +68,7 @@ const STATUS_VALIDOS: readonly StatusConformidadeFarmacia[] = [
   "conforme",
   "apagao",
   "indisponivel",
+  "sem_unidade_municipal",
 ];
 
 // Estoque utilizável: lote com saldo, sem validade informada ou dentro da validade hoje.
