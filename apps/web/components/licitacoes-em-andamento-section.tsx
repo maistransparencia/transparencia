@@ -17,6 +17,7 @@ import {
   fmtLicitacaoSituacao,
   fmtLicitacaoSituacaoCodigo,
   fmtPercent,
+  SectionHeader,
 } from "@transparencia/ui";
 import {
   AlertCircle,
@@ -951,27 +952,27 @@ export function LicitacoesEmAndamentoSection({
       className={cn("scroll-mt-6 space-y-6", className)}
     >
       {hideHeader ? null : (
-        <div className="border-ink flex flex-col justify-between gap-2 border-t-2 pt-8 sm:flex-row sm:items-baseline">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 id="licitacoes-em-andamento-heading">
-                Licitações Abertas e em Andamento
-              </h2>
-            </div>
-            <p className="text-mute2 mt-1 max-w-3xl text-xs leading-relaxed sm:text-sm">
-              Audite preventivamente as compras públicas em andamento antes da
-              adjudicação e homologação de contratos pelo município. Descrições
-              e itens são enriquecidos e integrados diretamente com o{" "}
+        <SectionHeader
+          title={
+            <span id="licitacoes-em-andamento-heading">
+              O que a Prefeitura está comprando por licitação?
+            </span>
+          }
+          description={
+            <>
+              Compras que ainda não viraram contrato: dá para ver o que vai ser
+              comprado antes de o contrato ser assinado. Os itens e a descrição
+              vêm do{" "}
               <a
                 href={FONTES_OFICIAIS.pncp.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-brand-text inline-flex items-center gap-0.5 font-medium hover:underline"
               >
-                PNCP (Portal Nacional de Contratações Públicas)
+                Portal Nacional de Contratações Públicas (PNCP)
                 <ExternalLink className="inline h-3 w-3" />
               </a>
-              , com fundamento no{" "}
+              , onde a lei manda publicar cada compra (
               <a
                 href={urlLegislacao("lei14133", "art174")}
                 target="_blank"
@@ -981,20 +982,18 @@ export function LicitacoesEmAndamentoSection({
                 Art. 174 da Lei 14.133/2021
                 <ExternalLink className="inline h-3 w-3" />
               </a>
-              , e cruzados com os contratos locais para eliminação de
-              truncamentos.
-            </p>
-          </div>
-          <span
-            className="text-mute2 shrink-0 text-xs font-medium"
-            aria-live="polite"
-          >
-            {totalProcessos}{" "}
-            {totalProcessos === 1
-              ? "processo em aberto"
-              : "processos em aberto"}
-          </span>
-        </div>
+              ).
+            </>
+          }
+          action={
+            <span className="text-mute2 text-xs font-medium" aria-live="polite">
+              {totalProcessos}{" "}
+              {totalProcessos === 1
+                ? "processo em aberto"
+                : "processos em aberto"}
+            </span>
+          }
+        />
       )}
 
       {totalProcessos === 0 ? (
@@ -1012,13 +1011,6 @@ export function LicitacoesEmAndamentoSection({
         <div className="space-y-6">
           {/* Tabela Completa via DenseTable */}
           <div className="space-y-3">
-            {hideHeader ? null : (
-              <div className="flex items-center justify-between">
-                <h3 className="eyebrow">
-                  Relação Completa de Licitações em Aberto
-                </h3>
-              </div>
-            )}
             <DenseTable
               data={tableData}
               columns={columns}

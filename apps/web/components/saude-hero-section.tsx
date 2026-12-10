@@ -7,6 +7,7 @@ import type {
 import { fmtDate } from "@transparencia/ui";
 import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
+import { formatExercisePeriod, PageHeader } from "./page-header";
 import {
   SaudeDestaqueFarmacia,
   SaudeDestaqueOrigem,
@@ -63,8 +64,10 @@ export function SaudeHeroSection({
 
   return (
     <div className="space-y-8">
-      <div className="space-y-4">
-        <h1>Saúde: quanto a Prefeitura aplica e o que a população encontra</h1>
+      <PageHeader
+        title="Saúde"
+        lede="Quanto a Prefeitura aplica em saúde, de onde vem o dinheiro e o que a população encontra no SUS."
+      >
         {isCurrentYear && (
           <p
             role="note"
@@ -77,7 +80,7 @@ export function SaudeHeroSection({
             fechados.
           </p>
         )}
-      </div>
+      </PageHeader>
 
       <section
         aria-label={`Resumo da saúde em ${ano}`}
@@ -85,8 +88,7 @@ export function SaudeHeroSection({
         className="space-y-4"
       >
         <p className="eyebrow">
-          Dados de {ano}
-          {isCurrentYear && partialPeriod ? ` (parcial, ${partialPeriod})` : ""}
+          {formatExercisePeriod(ano, isCurrentYear, partialPeriod)}
         </p>
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <SaudeMinimoDestaque

@@ -44,6 +44,29 @@ Este spec não cria páginas. Ele define **a anatomia que toda página deve segu
 3. Dentro do bloco: `panel` com `indicator`, `table`, texto. Título de `panel` é `h3`; título de card é `h4`.
 4. Níveis não se pulam (`h2` → `h4` é erro). Sem `h5`/`h6`.
 
+### Anatomia de página: três zonas, sempre nesta ordem
+
+Decidida em 2026-12-10, depois da comparação com um portal concorrente e de um piloto aprovado em `/saude`, `/despesas` e `/licitacoes`. O cidadão aprende a gramática na primeira página e lê as outras sem esforço.
+
+1. **Topo (`page-header`):** `h1` curto com o tema, frase-guia e, nas páginas administrativas, o eyebrow do exercício. Ferramenta de busca do tema (remédio, licitação) pode vir logo abaixo.
+2. **Resposta:** o primeiro bloco responde à pergunta principal da página com um número grande e a régua. Quando a home tem card do tema, a resposta é a mesma (mesma query, mesmo valor, mesmo veredito).
+3. **Explicação:** de 2 a 5 blocos, cada um respondendo a uma pergunta que o cidadão faria depois da primeira ("Para onde foi o dinheiro?", "Quem mais recebeu?").
+4. **Para fiscalizar (`para-fiscalizar`):** no fim, recolhido. Tabelas longas, planilhas, cruzamentos, "Outros", restos a pagar, contratos acima do limite, emendas por emenda. **Nada sai da página:** muda a posição e o estado inicial. A home e o topo podem apontar para ela com "Ver seção" (`#para-fiscalizar`).
+
+Material de especialista no meio da página é erro de anatomia, mesmo que o bloco tenha pergunta.
+
+### Anatomia de bloco: sete passos
+
+Todo bloco de Resposta e de Explicação segue a ordem da home (`TemaCard`). Pode faltar passo; a ordem não muda.
+
+1. **Eyebrow** (opcional): tema ou escopo ("SAÚDE", "Hoje, não muda com o ano escolhido").
+2. **Pergunta** (`h2`), em linguagem comum, com o escopo temporal (ver Component Patterns).
+3. **Uma frase de contexto** (descrição do `section-header`), em largura de leitura.
+4. **Número com período** ("R$ 122,8 mi pago no ano até agora", "30,8% aplicados em saúde").
+5. **Régua:** limite legal, mínimo, ano anterior ou parte do total. Número sem régua não responde à pergunta (regra 27).
+6. **Nota de leitura** (`caption`): o que o número não diz ("Reservar não é pagar", "Em cidade pequena um caso faz o número saltar") e, se o valor for derivado, como foi calculado.
+7. **Fonte** e ação ("Ver detalhes") no fim do bloco, nunca no meio.
+
 **Quem usa o quê:**
 - Valores principais (home, despesas, receitas, saúde, previdência): `panel` + `indicator`.
 - Listas e tabelas (licitações, contratos, pessoal): `table` ou `DenseTable`; com detalhe inline, `expandable-row`.
@@ -190,6 +213,8 @@ Estilo de `apps/web/styles/tokens-uso.spec.ts`, ativas desde o início:
 
 ## Open Questions
 
+- `[RESOLVIDO 2026-12-10]` Listas que são a própria resposta (licitações em andamento, contratos vigentes): o corpo mostra uma **lista de linhas** (nome, situação, valor à direita, "Ver detalhes" no modal) e a `DenseTable` com ordenação e CSV vai para "Para fiscalizar". Decisão do Julio; implementação na Story 29.3.
+- `[DECISÃO PENDENTE]` **Um formato de Fonte** para o portal. Hoje há três: `CardRodape` ("Fonte: X" + ação), `SeloFonte` ("Fonte: … · verificado em … · Como atualizamos", repetido a cada seção) e `LinhaLeiEFonte` ("Lei: … · Fonte: … · Coletado em"). Fecha na story de fonte da Epic 29, com `editor-cidadao`.
 - `[NOTE FOR UX]` O resumo inline da `expandable-row` é sempre menor que o `ModalDialog`? Fecha na story de licitações, antes de aplicar o padrão em contratos.
 - `[RESOLVIDO]` `stat-value-lg` em serifa: validado na Story 20.16 (`tabular-nums` e "R$"), sem ajuste.
 - `[ASSUMPTION]` Estados de carregando, vazio e erro seguem o que o `DenseTable` já faz; revisar na primeira story de `panel`.

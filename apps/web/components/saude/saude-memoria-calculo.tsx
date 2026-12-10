@@ -84,7 +84,7 @@ export function SaudeMemoriaCalculo({
                     </span>
                     {etapa.nota && (
                       <span className="caption">
-                        {fmtPercent(etapa.percentual)} {etapa.nota}
+                        {fmtPercent(etapa.percentual, 1)} {etapa.nota}
                       </span>
                     )}
                   </dd>
@@ -92,7 +92,7 @@ export function SaudeMemoriaCalculo({
                 <ThresholdMeter
                   value={etapa.percentual}
                   label={etapa.rotulo}
-                  valueText={`${fmtCompact(etapa.valor)}, ${fmtPercent(etapa.percentual)} do reservado`}
+                  valueText={`${fmtCompact(etapa.valor)}, ${fmtPercent(etapa.percentual, 1)} do reservado`}
                 />
               </div>
             ))}

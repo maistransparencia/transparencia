@@ -5179,3 +5179,113 @@ So that a small amount, all of it paid, is not read as "the 13th salary is settl
 **Fora do escopo:** divisão por vínculo (efetivo, comissionado, temporário; o mart só tem essa abertura para a folha total, não para o 13º); saldo em caixa e disponibilidade financeira para pagar o 13º (exige fonte própria, e é a pergunta que a fala do prefeito realmente levanta); alterar o card da home (Story 27.4 já cobre); texto sobre a declaração do prefeito.
 
 **Dependências:** nenhuma de dados. Mexe no mesmo mart de 27.4 (`fct_pessoal_folha_metricas`); se o mart ganhar o mês, atualizar os testes de paridade de `/pessoal`.
+
+---
+
+## Epic 29: Anatomia de Página: a Mesma Gramática em Todas as Páginas
+
+Cada página interna do portal foi feita numa época e fala um dialeto próprio: títulos afirmativos ou em Title Case, três formatos de fonte, o mesmo percentual com uma casa numa página e duas na outra, material de especialista no meio do texto e uma linguagem de auditor ("Audite preventivamente… antes da adjudicação"). A home, refeita na Epic 27, já seguia a gramática certa (eyebrow, pergunta, número, régua, fonte e "Ver detalhes"). Esta epic leva essa gramática para todas as páginas de tema.
+
+**Origem:** sessão de design de 2026-12-10 (party mode com Sally, Freya, Maya, Caravaggio e Creuza), a partir da comparação com um portal concorrente (Crivo "Meu Município"). O Julio escolheu **padronizar a anatomia** (reforma), **sem mudar o menu nem as rotas**. O piloto em `/saude`, `/despesas` e `/licitacoes` foi aprovado ("o incômodo diminuiu") antes da formalização.
+
+**Diferencial de produto (Julio, 2026-12-10):** tudo aberto, sem paywall. O concorrente cobra pelo "ano a ano" e pelas listas completas; aqui elas ficam abertas, em "Para fiscalizar". Essa zona é vitrine, não depósito.
+
+**Contrato:** `EXPERIENCE.md > Information Architecture` (três zonas e sete passos) e `DESIGN.md` (`page-header`, `para-fiscalizar`, descrição do `section-header` em `max-w-prose`, percentual com uma casa, título em pergunta). Componentes: `PageHeader` e `formatExercisePeriod` (`apps/web/components/page-header.tsx`) e `ParaFiscalizarSection` (`apps/web/components/para-fiscalizar-section.tsx`).
+
+**AC comuns a toda story de página (29.4 em diante):**
+- **Given** a página da story, **When** a story termina, **Then** ela abre com `PageHeader` (`h1` curto com o tema e frase-guia; eyebrow do exercício só nas administrativas), e segue as três zonas de `EXPERIENCE.md`: Resposta, Explicação e "Para fiscalizar" no fim.
+- **And** todo `h2` de seção é uma pergunta em linguagem comum com o escopo temporal (`tituloDoExercicio`, `perguntaDaSerie`, `pickTense`); nenhum título em Title Case.
+- **And** todo bloco segue a ordem dos sete passos; a fonte fica no fim do bloco.
+- **And** tabelas longas, planilhas CSV e cruzamentos de especialista estão em `ParaFiscalizarSection`, recolhidos, cada um com título em pergunta e resumo com número. **Nenhuma informação sai da página.**
+- **And** percentuais de destaque com uma casa (`fmtPercent(valor, 1)`), salvo a exceção do limite legal em `DESIGN.md`.
+- **And** textos revisados com `editor-cidadao`; jargão contábil só com explicação ao lado (regra 27).
+- **And** sem literal de município, UF ou ano (regra 23); leis citadas com link (regra 20); `llms.txt`/`llms-full.txt` só mudam se rota ou métrica mudar (regra 12).
+- **And** `pnpm test` e `pnpm typecheck` passam; prints antes e depois da página em Porciúncula e numa cidade sem provedor municipal anexados à story.
+
+**Fora do escopo:** menu, rotas e arquitetura de informação (decisão do Julio: reforma, não mudança de casa); comparação com "cidades do mesmo porte" (trabalho de dados no dbt, epic própria); páginas de texto (`/sobre`, `/metodologia`, `/como-atualizamos`, termos e privacidade).
+
+---
+
+### Story 29.1: Contrato da Anatomia e Piloto em Saúde, Despesas e Licitações
+
+As a citizen moving between pages,  
+I want every page to open, ask and answer the same way,  
+So that I learn the layout once and read the rest without effort.
+
+**Origem:** piloto da sessão de 2026-12-10, aprovado pelo Julio antes da formalização.
+
+**Acceptance Criteria:**
+- **Given** `DESIGN.md` e `EXPERIENCE.md`, **Then** trazem a anatomia de página (três zonas), a anatomia de bloco (sete passos), `page-header`, `para-fiscalizar`, a descrição de seção em `max-w-prose` e a regra de uma casa decimal.
+- **And** `/saude`, `/despesas` e `/licitacoes` seguem o contrato: `PageHeader`; títulos em pergunta; em Despesas, "Outros" e restos a pagar em "Para fiscalizar"; em Licitações, os indicadores de contratação direta viram a seção "A Prefeitura compra sem licitação?", o alerta de fracionamento vira `AlertBox` e contratos acima do limite e compras só nos empenhos vão para "Para fiscalizar".
+- **And** em Saúde, a seção repetida de leitos e profissionais sai do corpo; a série por ano vai para o "Ver detalhes" do bloco do topo (`SaudeRedeDetalhes`), numa tabela de três colunas sem rolagem lateral.
+- **And** a suíte web e a de `packages/ui` passam.
+
+**Status:** implementada na branch `feature/anatomia-paginas`; falta commit e review.
+
+---
+
+### Story 29.2: Um Formato de Fonte em Todo o Portal
+
+As a citizen checking where a number comes from,  
+I want the source line to look and read the same everywhere,  
+So that I always know where to look for it.
+
+**Acceptance Criteria:**
+- **Given** os três formatos atuais (`CardRodape`, `SeloFonte`, `LinhaLeiEFonte`), **When** a story termina, **Then** há um formato só, decidido com o Julio e o `editor-cidadao`, registrado em `DESIGN.md` e fechando o `[DECISÃO PENDENTE]` de `EXPERIENCE.md`.
+- **And** a fonte aparece uma vez por bloco, no fim, sem repetir aviso de verificação em cada seção (o aviso "Não conseguimos verificar esta fonte" fica uma vez, no topo da página).
+- **And** links de lei continuam com a regra 20.
+
+**Dependências:** 29.1. Feita antes das páginas (29.4 em diante) para não retrabalhar.
+
+---
+
+### Story 29.3: Licitações: Lista de Linhas na Resposta, Tabela em "Para fiscalizar"
+
+As a citizen asking what the Prefeitura is buying,  
+I want a short list I can read, not a spreadsheet,  
+So that I understand the purchases without sorting columns.
+
+**Acceptance Criteria:**
+- **Given** a decisão de listas em `EXPERIENCE.md` (resolvida pelo Julio em 2026-12-10), **When** a story termina, **Then** "O que a Prefeitura está comprando por licitação?" e "Quais contratos de serviço estão valendo?" mostram uma lista de linhas (nome em caixa normal, situação, valor à direita, "Ver detalhes" no modal com deep link da regra 24) e a `DenseTable` com ordenação e CSV vai para "Para fiscalizar".
+- **And** o deep link (`?numero=`, `?contratoNumero=`) continua abrindo o modal e a seção certa.
+- **And** objeto vindo em CAIXA ALTA da fonte é exibido como veio, sem reescrita (dado), mas a lista limita a duas linhas.
+
+**Dependências:** 29.1. Decisão tomada em 2026-12-10: lista de linhas no corpo, tabela em "Para fiscalizar".
+
+---
+
+### Story 29.4: Pessoal (Folha de Pagamento)
+
+As a citizen, I want the payroll page to answer "a Prefeitura respeita o limite de gasto com pessoal?" first, so that the legal rule comes with the number. **AC:** comuns da epic; a Resposta é a mesma do card da home (gasto com pessoal pelo RGF, regra da Epic 27 e da td-2).
+
+### Story 29.5: Receitas
+
+As a citizen, I want the revenue page to answer "quanto dinheiro entrou e de onde?" first. **AC:** comuns da epic; "Fontes de Receita" vira `h1` curto ("Receitas"); a Resposta é a mesma do card "Quanto dinheiro entrou?" da home.
+
+### Story 29.6: Execução Orçamentária
+
+As a citizen, I want the budget page to answer "quanto do orçamento a Prefeitura já pagou?" first. **AC:** comuns da epic; a Resposta é a mesma do card "Quanto do orçamento a Prefeitura já pagou?" da home; tabela de órgãos em "Para fiscalizar".
+
+### Story 29.7: Educação
+
+As a citizen, I want the education page in the same grammar as Saúde. **AC:** comuns da epic; reaproveita o "Para fiscalizar" que a página já tem; manter as decisões da Story 24.7 (aprendizado no topo).
+
+### Story 29.8: Obras
+
+As a citizen, I want the works page to answer "as obras estão andando?" first. **AC:** comuns da epic; a Resposta é a mesma barra segmentada do card de Obras da home.
+
+### Story 29.9: Previdência
+
+As a citizen, I want the pension page to answer one plain question first. **AC:** comuns da epic; nome do instituto vem do tenant (regra 23), nunca literal.
+
+### Story 29.10: Emendas
+
+As a citizen, I want the amendments page in the same grammar. **AC:** comuns da epic; o nome do parlamentar continua visível (decisão registrada na Epic 28).
+
+### Story 29.11: Farmácia SUS e Radar Cívico
+
+As a citizen, I want these two pages to open like the others. **AC:** comuns da epic, adaptados: na Farmácia a busca de remédio é a Resposta; no Radar, alerta segue linguagem não acusatória (Epic 12) e a lista técnica vai para "Para fiscalizar".
+
+### Story 29.12: Saúde e Home: Ajustes Finais
+
+As a citizen, I want the last loose ends of the pilot closed. **AC:** os títulos dentro do "Para fiscalizar" da Saúde viram perguntas ("Como o Fundo contrata em {ano}" e "Emendas parlamentares destinadas à Saúde em {ano}", que vêm de componentes compartilhados); a home confere com o formato de Fonte da 29.2.

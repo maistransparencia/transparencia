@@ -13,6 +13,7 @@ import {
   ThresholdMeter,
 } from "@transparencia/ui";
 import { SaudeFarmaciaBotao } from "./saude-farmacia-botao";
+import { SaudeRedeDetalhes } from "./saude-rede-sus";
 
 const formatCompetencia = (competencia: number): string =>
   `${String(competencia % 100).padStart(2, "0")}/${Math.floor(competencia / 100)}`;
@@ -154,6 +155,7 @@ export function SaudeDestaqueRede({
         Cadastro do Ministério da Saúde (CNES). Não mostra se os leitos estão
         ocupados.
       </p>
+      <SaudeRedeDetalhes rede={rede} />
     </section>
   );
 }

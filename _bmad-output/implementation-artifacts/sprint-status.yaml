@@ -336,6 +336,21 @@ development_status:
   28-23-empenhos-do-processo-e-link-pncp-com-municipio: done
   epic-28-retrospective: optional
 
+  epic-29: in-progress
+  29-1-contrato-da-anatomia-e-piloto-em-saude-despesas-e-licitacoes: review
+  29-2-um-formato-de-fonte-em-todo-o-portal: backlog
+  29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar: backlog
+  29-4-pessoal-folha-de-pagamento: backlog
+  29-5-receitas: backlog
+  29-6-execucao-orcamentaria: backlog
+  29-7-educacao: backlog
+  29-8-obras: backlog
+  29-9-previdencia: backlog
+  29-10-emendas: backlog
+  29-11-farmacia-sus-e-radar-civico: backlog
+  29-12-saude-e-home-ajustes-finais: backlog
+  epic-29-retrospective: optional
+
   td-backlog: in-progress
   td-2-gasto-com-pessoal-pelo-numero-oficial-do-rgf: review
   td-3-13o-salario-em-pessoal-com-regua-do-ano-anterior: done

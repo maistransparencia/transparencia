@@ -49,8 +49,10 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(props);
     render(element);
 
-    expect(screen.getByText("Licitações e Contratos")).toBeInTheDocument();
-    expect(screen.getByText("Taxa de Contratação Direta")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Licitações e contratos" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
   });
 
   it("cidade com portal municipal não mostra a seção de compras do PNCP nem avisos do ComprasGov", async () => {
@@ -128,7 +130,7 @@ describe("LicitacoesPage", () => {
     loadLicitacoesDataMock.mockResolvedValue(makeRaw());
     const vazia = render(await LicitacoesPage(props));
     expect(
-      screen.queryByText("Contratos acima do limite, sem licitação"),
+      screen.queryByText("Quais contratos passaram do limite sem licitação?"),
     ).not.toBeInTheDocument();
     vazia.unmount();
 
@@ -146,7 +148,7 @@ describe("LicitacoesPage", () => {
     );
     render(await LicitacoesPage(props));
     expect(
-      screen.getByText("Contratos acima do limite, sem licitação"),
+      screen.getByText("Quais contratos passaram do limite sem licitação?"),
     ).toBeInTheDocument();
   });
 
@@ -183,7 +185,9 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(props);
     render(element);
 
-    expect(screen.getByText(/1 caso de possível/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 caso de compra que pode ter sido dividida/),
+    ).toBeInTheDocument();
   });
 
   it("exibe Taxa de Contratação Direta quando sem anomalia", async () => {
@@ -200,8 +204,8 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(props);
     render(element);
 
-    expect(screen.getByText("Taxa de Contratação Direta")).toBeInTheDocument();
-    expect(screen.getByText(/20[.,]00%/)).toBeInTheDocument();
+    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
+    expect(screen.getByText(/20[.,]0%/)).toBeInTheDocument();
     expect(
       screen.queryByText("Muitas compras sem concorrência"),
     ).not.toBeInTheDocument();
@@ -227,7 +231,7 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(props);
     render(element);
 
-    expect(screen.getByText("Taxa de Contratação Direta")).toBeInTheDocument();
+    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
     expect(screen.getAllByText(/75[.,]00%/).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText("Muitas compras sem concorrência"),
@@ -294,8 +298,8 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(propsComEntidade);
     render(element);
 
-    expect(screen.getByText("Taxa de Contratação Direta")).toBeInTheDocument();
-    expect(screen.getByText(/10[.,]00%/)).toBeInTheDocument();
+    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
+    expect(screen.getByText(/10[.,]0%/)).toBeInTheDocument();
     expect(
       screen.queryByText("Muitas compras sem concorrência"),
     ).not.toBeInTheDocument();
@@ -331,7 +335,7 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(propsComEntidade);
     render(element);
 
-    expect(screen.getByText("Taxa de Contratação Direta")).toBeInTheDocument();
+    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
     expect(screen.getAllByText(/60[.,]00%/).length).toBeGreaterThanOrEqual(1);
     expect(
       screen.getByText(/Nas entidades selecionadas, 60,00% do valor apurado/),
@@ -360,7 +364,7 @@ describe("LicitacoesPage", () => {
     render(element);
 
     expect(
-      screen.getByText("Licitações Abertas e em Andamento"),
+      screen.getByText("O que a Prefeitura está comprando por licitação?"),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/042\/2024/).length).toBeGreaterThanOrEqual(1);
     fireEvent.click(
@@ -474,7 +478,9 @@ describe("LicitacoesPage", () => {
     render(element);
 
     expect(
-      screen.getByRole("heading", { name: "Contratos de Serviços Vigentes" }),
+      screen.getByRole("heading", {
+        name: "Quais contratos de serviço estão valendo?",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getAllByText("Empresa Limpeza XYZ LTDA")[0],
