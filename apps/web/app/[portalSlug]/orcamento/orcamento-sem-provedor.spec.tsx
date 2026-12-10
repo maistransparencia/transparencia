@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { avisoRgfAusenteMock, anosMock } = vi.hoisted(() => ({
@@ -63,6 +63,27 @@ describe("OrcamentoSemProvedor: aviso de RGF ausente", () => {
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       anoCorrente,
     );
+  });
+
+  it("cita o Siconfi numa linha de fonte", async () => {
+    avisoRgfAusenteMock.mockResolvedValue(null);
+
+    render(
+      await OrcamentoSemProvedor({
+        portalSlug: "alfa-zz",
+        searchParams: { ano: String(anoCorrente) },
+      }),
+    );
+
+    const fonte = screen
+      .getAllByTestId("card-rodape")
+      .find((linha) =>
+        /contas enviadas pela Prefeitura/.test(linha.textContent ?? ""),
+      );
+    if (!fonte) throw new Error("linha de fonte do Siconfi ausente");
+    expect(
+      within(fonte).getByRole("link", { name: /Siconfi/ }),
+    ).toHaveAttribute("target", "_blank");
   });
 
   it("não mostra aviso quando o RGF está em dia ou o ano é anterior à vigência", async () => {

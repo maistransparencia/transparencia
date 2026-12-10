@@ -107,16 +107,6 @@ export function EmendasFederaisSection({
           <p className="caption">{TEXTOS_PAGO_DA_UNIAO.criteriosDiferentes}</p>
         )}
 
-        <CardRodape
-          source={
-            <LeiLink
-              label={FONTES_OFICIAIS.cguEmendas.nome}
-              url={FONTES_OFICIAIS.cguEmendas.url}
-            />
-          }
-          dataUntil={emendas.dataArquivo ? fmtDate(emendas.dataArquivo) : null}
-        />
-
         {emendas.avisoConferencia && (
           <AlertBox type="info" title="Valores não conferidos com a Prefeitura">
             {emendas.avisoConferencia}
@@ -180,6 +170,16 @@ export function EmendasFederaisSection({
               : ". A lista de empresas e entidades não pôde ser carregada agora."}
           </p>
         </DetalhesRecolhiveis>
+
+        <CardRodape
+          source={
+            <LeiLink
+              label={FONTES_OFICIAIS.cguEmendas.nome}
+              url={FONTES_OFICIAIS.cguEmendas.url}
+            />
+          }
+          dataUntil={emendas.dataArquivo ? fmtDate(emendas.dataArquivo) : null}
+        />
       </div>
     </SectionWithHeader>
   );

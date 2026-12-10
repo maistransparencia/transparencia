@@ -64,6 +64,10 @@ export function FiscalizacaoFederalArea({
               emendasDaArea.emendas.rotulos.naoInformadoPorMunicipio
             }
           />
+          <p className="caption">
+            Emendas que atendem vários municípios não entram aqui: a União não
+            informa a área de cada cidade.
+          </p>
           <CardRodape
             source={
               <LeiLink
@@ -77,10 +81,6 @@ export function FiscalizacaoFederalArea({
                 : null
             }
           />
-          <p className="caption">
-            Emendas que atendem vários municípios não entram aqui: a União não
-            informa a área de cada cidade.
-          </p>
         </SectionWithHeader>
       )}
 
