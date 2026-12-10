@@ -52,7 +52,9 @@ describe("LicitacoesPage", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Licitações e contratos" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
+    expect(
+      screen.getByText("Comprado sem licitação própria"),
+    ).toBeInTheDocument();
   });
 
   it("cidade com portal municipal não mostra a seção de compras do PNCP nem avisos do ComprasGov", async () => {
@@ -204,10 +206,12 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(props);
     render(element);
 
-    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
+    expect(
+      screen.getByText("Comprado sem licitação própria"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/20[.,]0%/)).toBeInTheDocument();
     expect(
-      screen.queryByText("Muitas compras sem concorrência"),
+      screen.queryByText("Muitas compras sem licitação própria"),
     ).not.toBeInTheDocument();
   });
 
@@ -231,10 +235,12 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(props);
     render(element);
 
-    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
-    expect(screen.getAllByText(/75[.,]00%/).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText("Muitas compras sem concorrência"),
+      screen.getByText("Comprado sem licitação própria"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/75[.,]0%/).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText("Muitas compras sem licitação própria"),
     ).toBeInTheDocument();
 
     const linkArt74 = screen.getByRole("link", {
@@ -264,7 +270,9 @@ describe("LicitacoesPage", () => {
       "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14133.htm#art86",
     );
 
-    expect(screen.getByText(/Contratações diretas somam/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Compras sem licitação própria somam/),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/card acima/)).not.toBeInTheDocument();
   });
 
@@ -298,10 +306,12 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(propsComEntidade);
     render(element);
 
-    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
+    expect(
+      screen.getByText("Comprado sem licitação própria"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/10[.,]0%/)).toBeInTheDocument();
     expect(
-      screen.queryByText("Muitas compras sem concorrência"),
+      screen.queryByText("Muitas compras sem licitação própria"),
     ).not.toBeInTheDocument();
   });
 
@@ -335,10 +345,12 @@ describe("LicitacoesPage", () => {
     const element = await LicitacoesPage(propsComEntidade);
     render(element);
 
-    expect(screen.getByText("Comprado sem licitação")).toBeInTheDocument();
-    expect(screen.getAllByText(/60[.,]00%/).length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText(/Nas entidades selecionadas, 60,00% do valor apurado/),
+      screen.getByText("Comprado sem licitação própria"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/60[.,]0%/).length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(/Nas entidades selecionadas, 60,0% do valor apurado/),
     ).toBeInTheDocument();
   });
 
