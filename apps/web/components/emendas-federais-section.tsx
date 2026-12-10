@@ -1,5 +1,6 @@
 import {
   AlertBox,
+  CardRodape,
   DenseTable,
   fmtCompact,
   fmtCurrency,
@@ -11,7 +12,7 @@ import { TEXTOS_PAGO_DA_UNIAO } from "@/lib/rotulos-emendas-federais";
 import { DetalhesRecolhiveis } from "./detalhes-recolhiveis";
 import { EmendasFederaisTable } from "./emendas-federais-table";
 import { HeroDoisValores } from "./hero-dois-valores";
-import { LeiLink, LinhaLeiEFonte } from "./lei-e-fonte";
+import { LeiLink } from "./lei-e-fonte";
 import { SectionWithHeader } from "./section-with-header";
 
 export interface EmendasFederaisSectionProps {
@@ -106,18 +107,14 @@ export function EmendasFederaisSection({
           <p className="caption">{TEXTOS_PAGO_DA_UNIAO.criteriosDiferentes}</p>
         )}
 
-        <LinhaLeiEFonte
+        <CardRodape
           source={
             <LeiLink
               label={FONTES_OFICIAIS.cguEmendas.nome}
               url={FONTES_OFICIAIS.cguEmendas.url}
             />
           }
-          extra={
-            emendas.dataArquivo
-              ? `Dados de ${fmtDate(emendas.dataArquivo)}`
-              : undefined
-          }
+          dataUntil={emendas.dataArquivo ? fmtDate(emendas.dataArquivo) : null}
         />
 
         {emendas.avisoConferencia && (

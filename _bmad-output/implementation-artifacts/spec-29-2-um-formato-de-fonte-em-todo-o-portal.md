@@ -2,7 +2,7 @@
 title: 'Um formato de Fonte em todo o portal'
 type: 'refactor'
 created: '2026-12-10'
-status: 'ready-for-dev'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -61,12 +61,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `packages/ui/src/components/card-rodape.tsx` -- ação opcional; aceitar leis e data (decisões 1 e 3); filete só com ação -- um componente para card, bloco e modal.
-- [ ] `apps/web/components/lei-e-fonte.tsx` -- remover `LinhaLeiEFonte`, manter `LeiLink`; migrar os 18 usos -- formato único.
-- [ ] `apps/web/components/selo-fonte.tsx` -- dividir em linha (via componente único) e `AvisoFonte` de topo; migrar despesas e receitas, aviso uma vez como filho do `PageHeader`, com o link "Como atualizamos" (decisão 2) -- aviso único.
-- [ ] `pessoal/page.tsx`, `pessoal-sem-provedor.tsx`, `orcamento-sem-provedor.tsx`, `destaque-linha.tsx` -- trocar "Fonte:" à mão pelo componente -- sem formato paralelo.
-- [ ] specs (`*.spec.tsx`) dos componentes e páginas afetados -- cobrir a matriz de I/O e "aviso uma vez por página".
-- [ ] `DESIGN.md` (`card-rodape` → formato de Fonte) e `EXPERIENCE.md` (passo 7 + remover o `[DECISÃO PENDENTE]`) -- registrar o contrato.
+- [x] `packages/ui/src/components/card-rodape.tsx` -- ação opcional; aceitar leis e data (decisões 1 e 3); filete só com ação -- um componente para card, bloco e modal.
+- [x] `apps/web/components/lei-e-fonte.tsx` -- remover `LinhaLeiEFonte`, manter `LeiLink`; migrar os 18 usos -- formato único.
+- [x] `apps/web/components/selo-fonte.tsx` -- dividir em linha (via componente único) e `AvisoFonte` de topo; migrar despesas e receitas, aviso uma vez como filho do `PageHeader`, com o link "Como atualizamos" (decisão 2) -- aviso único.
+- [x] `pessoal/page.tsx`, `pessoal-sem-provedor.tsx`, `orcamento-sem-provedor.tsx`, `destaque-linha.tsx` -- trocar "Fonte:" à mão pelo componente -- sem formato paralelo.
+- [x] specs (`*.spec.tsx`) dos componentes e páginas afetados -- cobrir a matriz de I/O e "aviso uma vez por página".
+- [x] `DESIGN.md` (`card-rodape` → formato de Fonte) e `EXPERIENCE.md` (passo 7 + remover o `[DECISÃO PENDENTE]`) -- registrar o contrato.
 
 **Acceptance Criteria:**
 - Given qualquer página de tema, when renderizada, then não há `SeloFonte` nem `LinhaLeiEFonte` no código e cada bloco tem no máximo uma linha de fonte, no fim.

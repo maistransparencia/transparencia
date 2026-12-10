@@ -67,7 +67,7 @@ describe("EmendasPage", () => {
       favorecidos: null,
     });
     const { container } = render(await EmendasPage(props));
-    expect(container.textContent).toMatch(/Dados de 01\/04\/2031/);
+    expect(container.textContent).toMatch(/dados até 01\/04\/2031/);
     // A fonte tem link oficial (abre em nova aba).
     const fonte = screen.getAllByRole("link", {
       name: /Portal da Transparência da União/,

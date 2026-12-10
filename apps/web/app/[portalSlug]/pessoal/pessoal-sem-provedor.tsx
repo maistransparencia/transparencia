@@ -3,10 +3,16 @@ import {
   getAvisoRgfAusente,
   getRgfPessoalPorAno,
 } from "@transparencia/db";
-import { fmtCompact, fmtPercent, ThresholdMeter } from "@transparencia/ui";
+import {
+  CardRodape,
+  fmtCompact,
+  fmtPercent,
+  ThresholdMeter,
+} from "@transparencia/ui";
 import { ExternalLink } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AvisoRgfAusente } from "@/components/aviso-rgf-ausente";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { PageEyebrow } from "@/components/page-eyebrow";
 import {
   SecaoIndisponivel,
@@ -172,17 +178,20 @@ export async function PessoalSemProvedor({
           {rgf.ocultoPorAnoAnterior
             ? null
             : `Este é o número oficial do RGF (${periodo}) enviado pela Prefeitura ao Tesouro; não é calculado por nós. `}
-          Fonte:{" "}
-          <a
-            href={FONTES_OFICIAIS.siconfi.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)
-          </a>
-          , Relatório de Gestão Fiscal. A folha de pagamento por servidor vem do
-          portal da cidade e ainda não está aqui.
+          A folha de pagamento por servidor vem do portal da cidade e ainda não
+          está aqui.
         </p>
+        <CardRodape
+          source={
+            <>
+              <LeiLink
+                label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+                url={FONTES_OFICIAIS.siconfi.url}
+              />
+              , Relatório de Gestão Fiscal
+            </>
+          }
+        />
       </section>
     </div>
   );

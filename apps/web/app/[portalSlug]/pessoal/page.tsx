@@ -1,4 +1,5 @@
 import {
+  CardRodape,
   fmtCompact,
   fmtNumber,
   fmtPercent,
@@ -9,6 +10,7 @@ import {
 import { ChevronDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { DecimoTerceiroCard } from "@/components/decimo-terceiro-card";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { PageEyebrow } from "@/components/page-eyebrow";
 import { PessoalRegimeSection } from "@/components/pessoal-regime-section";
 import { ProventosDistributionChart } from "@/components/proventos-distribution-chart";
@@ -212,20 +214,6 @@ export default async function PessoalPage({
               </span>
             )}
             <span className="block">{notaFonteLrf}</span>
-            {rgf ? (
-              <span className="block">
-                Fonte:{" "}
-                <a
-                  href={FONTES_OFICIAIS.siconfi.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)
-                </a>
-                , Relatório de Gestão Fiscal. Os números de &ldquo;Ver
-                detalhes&rdquo; vêm do mesmo relatório.
-              </span>
-            ) : null}
           </p>
           {rgf ? (
             <details className="group" data-testid="pessoal-lrf-detalhes">
@@ -248,6 +236,19 @@ export default async function PessoalPage({
                 </div>
               </dl>
             </details>
+          ) : null}
+          {rgf ? (
+            <CardRodape
+              source={
+                <>
+                  <LeiLink
+                    label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+                    url={FONTES_OFICIAIS.siconfi.url}
+                  />
+                  , Relatório de Gestão Fiscal
+                </>
+              }
+            />
           ) : null}
         </section>
         <section

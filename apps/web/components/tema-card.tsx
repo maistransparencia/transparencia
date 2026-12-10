@@ -50,11 +50,11 @@ export function TemaCard({
       </div>
       {children}
       <CardRodape
-        fonte={
+        source={
           fontes && fontes.length > 0 ? <FontesLinks fontes={fontes} /> : null
         }
         href={href}
-        rotulo={rotuloDetalhe}
+        actionLabel={rotuloDetalhe}
         linkComponent={Link}
       />
     </article>

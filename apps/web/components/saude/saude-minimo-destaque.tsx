@@ -3,6 +3,7 @@
 import type { SaudeMinimoConstitucionalDTO } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
   fmtCurrency,
   fmtDate,
   fmtPercent,
@@ -11,7 +12,7 @@ import {
 } from "@transparencia/ui";
 import { useState } from "react";
 import { VerDetalhesLink } from "@/components/educacao/ver-detalhes-link";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { TEXTOS_PERIODO_OCULTO } from "@/lib/dado-a-conferir";
 
@@ -179,7 +180,7 @@ export function SaudeMinimoDestaque({
           maxWidth="2xl"
           showShareButton={false}
           footer={
-            <LinhaLeiEFonte
+            <CardRodape
               laws={leis}
               source={
                 <LeiLink

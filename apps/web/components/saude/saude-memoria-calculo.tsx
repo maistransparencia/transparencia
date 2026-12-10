@@ -1,10 +1,11 @@
 import {
+  CardRodape,
   fmtCompact,
   fmtPercent,
   SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
 export interface SaudeMemoriaCalculoProps {
@@ -109,7 +110,7 @@ export function SaudeMemoriaCalculo({
           O portal não tem despesas de saúde registradas para {ano}.
         </p>
       )}
-      <LinhaLeiEFonte
+      <CardRodape
         laws={[{ label: "Lei 4.320/1964", url: urlLegislacao("lei4320") }]}
         source={
           portalUrl ? (

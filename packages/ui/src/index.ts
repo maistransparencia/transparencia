@@ -11,6 +11,7 @@ export * from "./components/external-link-pill";
 export * from "./components/indicadores-linha";
 export * from "./components/indicator";
 export * from "./components/kpi-card";
+export * from "./components/lei-link";
 export * from "./components/modal-dialog";
 export * from "./components/multi-select";
 export * from "./components/resumo-linha";

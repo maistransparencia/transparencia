@@ -1,11 +1,12 @@
 import {
+  CardRodape,
   fmtCompact,
   fmtPercent,
   SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
 import type { EducacaoExecucaoAnoView } from "@/app/[portalSlug]/educacao/view-model";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
 export interface EducacaoMemoriaCalculoProps {
@@ -104,7 +105,7 @@ export function EducacaoMemoriaCalculo({
           ? ` Ficaram ${fmtCompact(naoPago)} sem pagar: podem ser pagos depois ou cancelados.`
           : ""}
       </p>
-      <LinhaLeiEFonte
+      <CardRodape
         laws={[{ label: "Lei 4.320/1964", url: urlLegislacao("lei4320") }]}
         source={
           portalUrl ? (

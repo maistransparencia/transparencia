@@ -1,8 +1,7 @@
 "use client";
 
 import type { EducacaoOrigemRecursoDTO } from "@transparencia/db";
-import { cn, fmtCurrency, ModalDialog } from "@transparencia/ui";
-import { LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { CardRodape, cn, fmtCurrency, ModalDialog } from "@transparencia/ui";
 import {
   BASE_LEGAL_FONTE_RECURSO,
   DESCRICAO_FONTE_RECURSO,
@@ -61,7 +60,7 @@ export function FonteRecursoModal({
       showShareButton={false}
       footer={
         fonte ? (
-          <LinhaLeiEFonte
+          <CardRodape
             source="receitas do Fundo Municipal de Educação, registradas pela Prefeitura"
             laws={basesLegais.map((baseLegal) => ({
               label: baseLegal.rotulo,

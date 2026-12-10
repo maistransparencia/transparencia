@@ -1,8 +1,8 @@
-import { fmtCompact, fmtDate } from "@transparencia/ui";
+import { CardRodape, fmtCompact, fmtDate } from "@transparencia/ui";
 import type { EmendasFederaisViewModel } from "@/app/[portalSlug]/emendas/view-model";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { EmendasFederaisTable } from "./emendas-federais-table";
-import { LeiLink, LinhaLeiEFonte } from "./lei-e-fonte";
+import { LeiLink } from "./lei-e-fonte";
 import { QuemRecebeuEmendasTable } from "./quem-recebeu-emendas-table";
 import { SectionWithHeader } from "./section-with-header";
 
@@ -64,17 +64,17 @@ export function FiscalizacaoFederalArea({
               emendasDaArea.emendas.rotulos.naoInformadoPorMunicipio
             }
           />
-          <LinhaLeiEFonte
+          <CardRodape
             source={
               <LeiLink
                 label={FONTES_OFICIAIS.cguEmendas.nome}
                 url={FONTES_OFICIAIS.cguEmendas.url}
               />
             }
-            extra={
+            dataUntil={
               emendasDaArea.emendas.dataArquivo
-                ? `Dados de ${fmtDate(emendasDaArea.emendas.dataArquivo)}`
-                : undefined
+                ? fmtDate(emendasDaArea.emendas.dataArquivo)
+                : null
             }
           />
           <p className="caption">

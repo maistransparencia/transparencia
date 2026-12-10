@@ -1,4 +1,5 @@
 import {
+  CardRodape,
   fmtCompact,
   fmtPercent,
   SectionHeader,
@@ -6,13 +7,13 @@ import {
 } from "@transparencia/ui";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { Metadata } from "next";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { CarrosChefeArrecadacao } from "@/components/carros-chefe-arrecadacao";
 import { EmendasCard } from "@/components/emendas-card";
 import { PageEyebrow } from "@/components/page-eyebrow";
 import { PrevistoVsArrecadadoOrigem } from "@/components/previsto-vs-arrecadado";
 import { RadarAnomaliaCard } from "@/components/radar-anomalia-card";
 import { secaoIndisponivelSemProvedor } from "@/components/secao-indisponivel";
-import { SeloFonte } from "@/components/selo-fonte";
 import { createSecaoMunicipalMetadata } from "@/lib/metadata";
 import { loadReceitasData } from "./loader";
 import { buildReceitasViewModel } from "./view-model";
@@ -94,6 +95,7 @@ export default async function ReceitasPage({
           repassa a terceiros, como descontos em folha, aparecem à parte e não
           entram no total.
         </p>
+        <AvisoFonte selo={seloFonte} />
       </div>
 
       <section className="space-y-4" data-testid="receitas-destaque">
@@ -151,7 +153,7 @@ export default async function ReceitasPage({
         ) : (
           <p className="caption">Previsão do ano não informada.</p>
         )}
-        <SeloFonte selo={seloFonte} />
+        <CardRodape {...sourceLineProps(seloFonte)} />
       </section>
 
       <EmendasCard
@@ -182,7 +184,7 @@ export default async function ReceitasPage({
         />
 
         <PrevistoVsArrecadadoOrigem items={origensData} />
-        <SeloFonte selo={seloFonte} showWarning={false} />
+        <CardRodape {...sourceLineProps(seloFonte)} />
       </section>
 
       <CarrosChefeArrecadacao

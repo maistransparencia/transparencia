@@ -171,7 +171,7 @@ describe("SaudePage", () => {
       );
     });
     expect(
-      screen.getAllByText(/Coletado em 05\/11\/2026/).length,
+      screen.getAllByText(/verificado em 05\/11\/2026/).length,
     ).toBeGreaterThan(0);
   });
 
@@ -290,7 +290,8 @@ describe("SaudePage", () => {
     expect(links).toContain("https://siops.saude.gov.br/");
     expect(links).toContain("https://apidadosabertos.saude.gov.br/");
     expect(topo.textContent).toMatch(/Lei Complementar 141/);
-    expect(topo.textContent).toMatch(/Coletado em/);
+    expect(topo.textContent).toMatch(/verificado em/);
+    expect(topo.textContent).not.toMatch(/Coletado em|Lei:/);
   });
 
   it("mantém todos os blocos e põe contratação, fornecedores e emendas em Para fiscalizar, recolhidos", async () => {
@@ -542,7 +543,7 @@ describe("SaudePage", () => {
 
     expect(
       within(screen.getByTestId("saude-retrato-hoje")).getByText(
-        /^Hoje, não muda com o ano escolhido · coletado em /,
+        /^Hoje, não muda com o ano escolhido · verificado em /,
       ),
     ).toBeInTheDocument();
     expect(

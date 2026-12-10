@@ -4,12 +4,12 @@ import type {
   EducacaoCategoriaContrato,
   EducacaoContratoDTO,
 } from "@transparencia/db";
-import { Badge, cn } from "@transparencia/ui";
+import { Badge, CardRodape, cn } from "@transparencia/ui";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { EducacaoContratosCategoriaTotais } from "@/app/[portalSlug]/educacao/view-model";
 import { ContratoDetalhesModal } from "@/components/contrato-detalhes-modal";
-import { type LeiLinkProps, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import type { LeiLinkProps } from "@/components/lei-e-fonte";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 import { pickTense, tituloDoExercicio } from "@/lib/escopo-bloco";
@@ -207,7 +207,7 @@ export function EducacaoContratosSection({
             Nenhum contrato registrado no exercício.
           </p>
         )}
-        <LinhaLeiEFonte laws={[LEI_MERENDA, LEI_TRANSPORTE, LEI_LOCACAO]} />
+        <CardRodape laws={[LEI_MERENDA, LEI_TRANSPORTE, LEI_LOCACAO]} />
       </SectionWithHeader>
 
       {/* Tabela completa: linha compacta com detalhe expansível (padrão das licitações em aberto) */}

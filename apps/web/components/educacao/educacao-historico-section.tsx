@@ -3,6 +3,7 @@
 import type { EtapaEnsino } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
   corDoGrafico,
   Indicator,
   IndicatorPanel,
@@ -24,7 +25,7 @@ import type {
   IdebEtapaHistorico,
   IdebHistoricoPonto,
 } from "@/app/[portalSlug]/educacao/view-model";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { FraseClassificacao } from "./educacao-textos";
 import { VerDetalhesLink } from "./ver-detalhes-link";
@@ -286,7 +287,7 @@ export function EducacaoHistoricoSection({
           </AlertBox>
         )}
 
-        <LinhaLeiEFonte
+        <CardRodape
           source={
             <LeiLink
               label="Painel do IDEB, INEP"
@@ -311,7 +312,7 @@ export function EducacaoHistoricoSection({
         maxWidth="3xl"
         showShareButton={false}
         footer={
-          <LinhaLeiEFonte
+          <CardRodape
             source={
               <LeiLink
                 label="INEP: Nota Informativa do Ideb"
