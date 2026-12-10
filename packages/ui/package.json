@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "clsx": "2.1.1",
-    "lucide-react": "1.83.0",
+    "lucide-react": "1.88.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.1"
+    "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "8.0.0",
