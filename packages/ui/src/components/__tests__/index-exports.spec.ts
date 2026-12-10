@@ -14,6 +14,7 @@ describe("barrel de @transparencia/ui", () => {
     "VereditoBadge",
     "ResumoLinha",
     "CardRodape",
+    "LeiLink",
     "BarraSegmentada",
     "AlertBox",
     "CollapsibleSection",

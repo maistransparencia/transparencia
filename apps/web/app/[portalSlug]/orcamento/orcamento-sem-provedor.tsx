@@ -5,8 +5,10 @@ import {
   getSiconfiEvolucaoMensal,
   getSiconfiPosicaoFinanceira,
 } from "@transparencia/db";
+import { CardRodape } from "@transparencia/ui";
 import { redirect } from "next/navigation";
 import { AvisoRgfAusente } from "@/components/aviso-rgf-ausente";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { PageEyebrow } from "@/components/page-eyebrow";
 import { SaldoCaixaEntidadesSection } from "@/components/saldo-caixa-entidades-section";
 import { SecaoDivida } from "@/components/secao-divida";
@@ -19,6 +21,7 @@ import {
   TEXTOS_SEM_DADO_NO_ANO,
   urlDaSecaoNoAno,
 } from "@/lib/ano-padrao-secao";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
 import { utcReferenceDate } from "@/lib/frescor-fontes";
 
@@ -100,10 +103,20 @@ export async function OrcamentoSemProvedor({
         </div>
       )}
       <p className="caption">
-        Fonte: Siconfi (Tesouro Nacional), contas enviadas pela Prefeitura. A
-        execução do orçamento (empenhado, liquidado, pago) vem do portal da
+        A execução do orçamento (empenhado, liquidado, pago) vem do portal da
         cidade e ainda não está aqui.
       </p>
+      <CardRodape
+        source={
+          <>
+            <LeiLink
+              label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+              url={FONTES_OFICIAIS.siconfi.url}
+            />
+            , contas enviadas pela Prefeitura
+          </>
+        }
+      />
     </div>
   );
 }

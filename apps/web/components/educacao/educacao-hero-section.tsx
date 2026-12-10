@@ -1,3 +1,4 @@
+import { CardRodape } from "@transparencia/ui";
 import type {
   AlunosRedeView,
   AprendizadoEtapa,
@@ -5,11 +6,7 @@ import type {
   MinimosLegaisView,
   ValorPorAlunoView,
 } from "@/app/[portalSlug]/educacao/view-model";
-import {
-  LeiLink,
-  type LeiLinkProps,
-  LinhaLeiEFonte,
-} from "@/components/lei-e-fonte";
+import { LeiLink, type LeiLinkProps } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { DestaqueIdeb, DestaqueMinimo } from "./educacao-destaques";
 import {
@@ -104,7 +101,7 @@ export function EducacaoHeroSection({
         <DestaqueIdeb etapa={aprendizado.anosFinais} />
       </section>
 
-      <LinhaLeiEFonte
+      <CardRodape
         laws={[...leiDoMinimo(mde), ...leiDoMinimo(fundebProfissionais)]}
         source={<LeiLink label={FONTE_SIOPE} url={FONTES_OFICIAIS.siope.url} />}
       />

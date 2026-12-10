@@ -165,7 +165,7 @@ describe("SaudeProducaoSus", () => {
     expect(screen.getAllByText(/Ministério da Saúde/).length).toBeGreaterThan(
       0,
     );
-    expect(screen.getByText(/Coletado em 07\/11\/2026/)).toBeTruthy();
+    expect(screen.getByText(/verificado em 07\/11\/2026/)).toBeTruthy();
     expect(
       screen.getByText(/Inclui pessoas de outras cidades atendidas aqui/),
     ).toBeTruthy();

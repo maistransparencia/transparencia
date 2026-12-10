@@ -183,14 +183,16 @@ export default async function LicitacoesPage({
         <SectionHeader
           title={pickTense(
             isCurrentYear,
-            "A Prefeitura compra sem licitação?",
-            `A Prefeitura comprou sem licitação em ${selectedYear}?`,
+            "A Prefeitura compra sem licitação própria?",
+            `A Prefeitura comprou sem licitação própria em ${selectedYear}?`,
           )}
           description={
             <>
-              Comprar sem licitação é comum e muitas vezes legal: a lei permite
-              compras pequenas e casos em que só um fornecedor atende. O ponto
-              de atenção são os contratos{" "}
+              Comprar sem fazer a própria licitação é comum e muitas vezes
+              legal: a lei permite compras pequenas, compras em que só um
+              fornecedor atende e o uso do preço já disputado na licitação de
+              outro órgão (a &ldquo;carona&rdquo; em ata de registro de preços).
+              O ponto de atenção são os contratos{" "}
               <strong className="text-ink font-semibold">
                 acima de {fmtCurrency(limiteDispensaComprasServicos)} sem
                 licitação
@@ -201,9 +203,9 @@ export default async function LicitacoesPage({
         />
         <IndicatorPanel>
           <Indicator
-            label="Comprado sem licitação"
+            label="Comprado sem licitação própria"
             value={fmtPercent(taxaContratacaoDireta, 1)}
-            note="do valor das compras do ano"
+            note="do valor das compras do ano: dispensa, inexigibilidade, ata de outro órgão ou sem processo informado"
           />
           <Indicator
             label="Acima do limite, sem licitação"
@@ -224,10 +226,10 @@ export default async function LicitacoesPage({
 
         {hasAnomaliaDispensa && (
           <div className="space-y-3">
-            <AlertBox type="info" title="Muitas compras sem concorrência">
+            <AlertBox type="info" title="Muitas compras sem licitação própria">
               {isFilteredByEntidade
-                ? `Nas entidades selecionadas em ${selectedYear}, boa parte do valor das compras foi contratada diretamente, sem licitação aberta.`
-                : `Em ${selectedYear}, uma parte grande das compras da prefeitura foi feita diretamente, sem licitação aberta. Isso é permitido em alguns casos, mas pede conferência.`}
+                ? `Nas entidades selecionadas em ${selectedYear}, boa parte do valor das compras foi feita sem licitação da própria Prefeitura.`
+                : `Em ${selectedYear}, uma parte grande das compras da Prefeitura foi feita sem licitação própria. Isso é permitido em alguns casos, mas pede conferência.`}
             </AlertBox>
             <details className="group">
               <summary className="text-ink flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
@@ -240,20 +242,20 @@ export default async function LicitacoesPage({
               <div className="text-ink mt-3 space-y-2 text-sm leading-relaxed">
                 <p>
                   {isFilteredByEntidade
-                    ? `Nas entidades selecionadas, ${fmtPercent(taxaContratacaoDireta)} do valor apurado foi contratado por dispensa, inexigibilidade ou adesão a ata`
-                    : `Contratações diretas somam ${fmtPercent(taxaContratacaoDireta)} do valor apurado em ${selectedYear}${
+                    ? `Nas entidades selecionadas, ${fmtPercent(taxaContratacaoDireta, 1)} do valor apurado foi comprado sem licitação própria: por dispensa, inexigibilidade ou ata de outro órgão`
+                    : `Compras sem licitação própria somam ${fmtPercent(taxaContratacaoDireta, 1)} do valor apurado em ${selectedYear}${
                         alertaDispensa?.valorObservado != null
-                          ? ` e ${fmtPercent(alertaDispensa.valorObservado)} dos processos`
+                          ? ` e ${fmtPercent(alertaDispensa.valorObservado, 1)} dos processos`
                           : ""
-                      }, por dispensa, inexigibilidade ou adesão a ata`}
+                      }, por dispensa, inexigibilidade ou ata de outro órgão`}
                   {alertaDispensa?.valorEsperado != null
-                    ? ` (média histórica de referência: ${fmtPercent(alertaDispensa.valorEsperado)})`
+                    ? ` (média histórica de referência: ${fmtPercent(alertaDispensa.valorEsperado, 1)})`
                     : ""}
                   .
                 </p>
                 <p>
-                  Compras sem concorrência aberta exigem justificativa formal,
-                  conforme a Lei Federal nº 14.133/2021:{" "}
+                  Cada caminho tem regras próprias na Lei Federal nº
+                  14.133/2021:{" "}
                   <a
                     href={urlLegislacao("lei14133", "art74")}
                     target="_blank"

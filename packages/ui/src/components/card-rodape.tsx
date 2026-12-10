@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LeiLink, type LeiLinkProps } from "./lei-link";
 import type { LinkComponent } from "./sidebar";
 
 const LinkPadrao: LinkComponent = ({ href, className, children, ...rest }) => (
@@ -8,29 +9,86 @@ const LinkPadrao: LinkComponent = ({ href, className, children, ...rest }) => (
 );
 
 export interface CardRodapeProps {
-  /** Nome da fonte; `null` omite a linha "Fonte" (cards sem fonte, como Arrecadação). */
-  fonte?: ReactNode | null;
-  href: string;
+  /** Nome da fonte; sem fonte, a linha mostra só as leis e a data. */
+  source?: ReactNode | null;
+  /** Leis citadas, na mesma linha depois da fonte; repetidas pela URL aparecem uma vez. */
+  laws?: LeiLinkProps[];
+  /** Até quando vão os números, em linguagem comum (ex.: "abril de 2026"). */
+  dataUntil?: string | null;
+  /** Dia em que o portal buscou a fonte; só aparece sem `dataUntil`. */
+  verifiedOn?: string | null;
+  /** Destino da ação; sem ele, a linha fica sem ação e sem filete. */
+  href?: string;
   /** "Ver detalhes" por padrão; Obras e Caixa usam outros rótulos. */
-  rotulo?: string;
+  actionLabel?: string;
   linkComponent?: LinkComponent;
 }
 
-/** Rodapé do card de tema: fonte à esquerda, link de detalhe à direita, 44 px de altura. */
+const dateText = (
+  dataUntil: string | null | undefined,
+  verifiedOn: string | null | undefined,
+): string | null => {
+  if (dataUntil) return `dados até ${dataUntil}`;
+  if (verifiedOn) return `verificado em ${verifiedOn}`;
+  return null;
+};
+
+/** Linha de fonte do portal: "Fonte: X · lei · data" à esquerda e a ação à direita, no fim de card, bloco ou modal. */
 export function CardRodape({
-  fonte = null,
+  source = null,
+  laws = [],
+  dataUntil = null,
+  verifiedOn = null,
   href,
-  rotulo = "Ver detalhes",
+  actionLabel = "Ver detalhes",
   linkComponent: Link = LinkPadrao,
 }: CardRodapeProps) {
+  const uniqueLaws = laws.filter(
+    (law, index) => laws.findIndex((other) => other.url === law.url) === index,
+  );
+  const date = dateText(dataUntil, verifiedOn);
+  const lawLinks = uniqueLaws.map((law) => <LeiLink key={law.url} {...law} />);
+  // Sem fonte, as leis soltas não diriam ao cidadão o que são.
+  const labeledLaws =
+    !source && lawLinks.length > 0
+      ? [
+          <span key="base-legal">Base legal: {lawLinks[0]}</span>,
+          ...lawLinks.slice(1),
+        ]
+      : lawLinks;
+  const parts: ReactNode[] = [
+    ...(source ? [<span key="fonte">Fonte: {source}</span>] : []),
+    ...labeledLaws,
+    ...(date ? [<span key="data">{date}</span>] : []),
+  ];
+  if (parts.length === 0 && !href) return null;
+
+  const line =
+    parts.length > 0 ? (
+      <p className="caption">
+        {parts.map((part, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: partes fixas de uma linha
+          <span key={index}>
+            {index > 0 && " · "}
+            {part}
+          </span>
+        ))}
+      </p>
+    ) : null;
+
+  if (!href) return <footer data-testid="card-rodape">{line}</footer>;
+
   return (
-    <footer className="border-line flex min-h-11 items-center justify-between gap-3 border-t">
-      {fonte ? <p className="caption">Fonte: {fonte}</p> : <span />}
+    <footer
+      data-testid="card-rodape"
+      className="border-line flex min-h-11 items-center justify-between gap-3 border-t"
+    >
+      {line ?? <span />}
       <Link
         href={href}
-        className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+        className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
       >
-        {rotulo}
+        {actionLabel}
       </Link>
     </footer>
   );

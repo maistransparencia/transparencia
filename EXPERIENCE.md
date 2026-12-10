@@ -65,7 +65,7 @@ Todo bloco de Resposta e de Explicação segue a ordem da home (`TemaCard`). Pod
 4. **Número com período** ("R$ 122,8 mi pago no ano até agora", "30,8% aplicados em saúde").
 5. **Régua:** limite legal, mínimo, ano anterior ou parte do total. Número sem régua não responde à pergunta (regra 27).
 6. **Nota de leitura** (`caption`): o que o número não diz ("Reservar não é pagar", "Em cidade pequena um caso faz o número saltar") e, se o valor for derivado, como foi calculado.
-7. **Fonte** e ação ("Ver detalhes") no fim do bloco, nunca no meio.
+7. **Fonte** e ação ("Ver detalhes") no fim do bloco, nunca no meio: uma linha `CardRodape` por bloco, card ou rodapé de modal. O aviso de verificação da fonte ("Não conseguimos verificar…") aparece uma vez por página, no topo, como filho do `PageHeader`, com o link "Como atualizamos"; esse link também fica no rodapé global, nunca na linha.
 
 **Quem usa o quê:**
 - Valores principais (home, despesas, receitas, saúde, previdência): `panel` + `indicator`.
@@ -214,7 +214,7 @@ Estilo de `apps/web/styles/tokens-uso.spec.ts`, ativas desde o início:
 ## Open Questions
 
 - `[RESOLVIDO 2026-12-10]` Listas que são a própria resposta (licitações em andamento, contratos vigentes): o corpo mostra uma **lista de linhas** (nome, situação, valor à direita, "Ver detalhes" no modal) e a `DenseTable` com ordenação e CSV vai para "Para fiscalizar". Decisão do Julio; implementação na Story 29.3.
-- `[DECISÃO PENDENTE]` **Um formato de Fonte** para o portal. Hoje há três: `CardRodape` ("Fonte: X" + ação), `SeloFonte` ("Fonte: … · verificado em … · Como atualizamos", repetido a cada seção) e `LinhaLeiEFonte` ("Lei: … · Fonte: … · Coletado em"). Fecha na story de fonte da Epic 29, com `editor-cidadao`.
+- `[RESOLVIDO 2026-12-10]` **Um formato de Fonte** para o portal: `CardRodape` ("Fonte: X · lei ↗ · dados até {período}", ação à direita). Substitui `SeloFonte` e `LinhaLeiEFonte`; o aviso de verificação sobe para o topo da página (`AvisoFonte`). Decisão do Julio; formato em `DESIGN.md` (`card-rodape`).
 - `[NOTE FOR UX]` O resumo inline da `expandable-row` é sempre menor que o `ModalDialog`? Fecha na story de licitações, antes de aplicar o padrão em contratos.
 - `[RESOLVIDO]` `stat-value-lg` em serifa: validado na Story 20.16 (`tabular-nums` e "R$"), sem ajuste.
 - `[ASSUMPTION]` Estados de carregando, vazio e erro seguem o que o `DenseTable` já faz; revisar na primeira story de `panel`.

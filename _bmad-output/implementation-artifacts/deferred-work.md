@@ -691,3 +691,21 @@ status: open
 - source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
   summary: Conferência manual antes do merge: contraste AA medido no tema escuro (selo neutro sobre a faixa `line2`), `ThresholdMeter` de 12 px nas telas de pessoal, receitas, educação, saúde e orçamento, leitor de tela no resumo, e a legenda do Caixa em uma cidade com rótulo longo.
   evidence: as verificações visuais das fases usaram só tokens e servidor local; contraste e leitor de tela não foram medidos.
+
+## Deferred from: code review of spec-29-2-um-formato-de-fonte-em-todo-o-portal.md (2026-12-10)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
+  summary: `/receitas` ainda sem `PageHeader`; o aviso de fonte ficou no fim do cabeçalho atual. O spec de receitas não confere a posição do aviso nem o link "Como atualizamos". Fazer e testar na Story 29.5.
+  evidence: review da 29.2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
+  summary: O título do `AvisoFonte` é "Fonte: {descricao}" e não diz qual é o problema; o estado `nao_monitorado` vira banner fixo. Passar pelo `editor-cidadao` (candidata: Story 29.12).
+  evidence: review da 29.2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
+  summary: Em `/licitacoes`, "Comprado sem licitação própria" também conta compras "sem processo informado", e o glossário não define esse caso. Definir na Story 29.3.
+  evidence: review da 29.2; composição anterior ao rótulo novo.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
+  summary: `textoDadosAte` em `apps/web/lib/frescor-fontes.ts` ainda escreve "Coletado em" e parece código morto (só o próprio spec o usa). Remover ou alinhar.
+  evidence: review da 29.2.

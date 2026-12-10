@@ -563,7 +563,7 @@ describe("EducacaoHeroSection: indicadores de apoio", () => {
 });
 
 describe("EducacaoHeroSection: lei, fonte e gasto", () => {
-  it("põe Lei e Fonte numa linha de legenda, com as leis em nova aba (Regra 20)", () => {
+  it("põe fonte e leis numa linha, sem rótulo de lei, com as leis em nova aba (Regra 20)", () => {
     renderizar();
     const lei = screen.getByRole("link", { name: /CF\/88 Art. 212/ });
     expect(lei.getAttribute("href")).toBe(
@@ -586,7 +586,7 @@ describe("EducacaoHeroSection: lei, fonte e gasto", () => {
         .getByRole("link", { name: /execução orçamentária da Prefeitura/ })
         .getAttribute("href"),
     ).toBe("https://transparencia.exemplo.gov.br/");
-    expect(screen.getAllByText("Leis:")).toHaveLength(1);
+    expect(screen.queryByText(/Leis?:/)).toBeNull();
     expect(screen.getByRole("link", { name: /Lei 4.320\/1964/ })).toBeTruthy();
   });
 

@@ -8,6 +8,7 @@ import {
 } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
   fmtCompact,
   fmtDate,
   fmtPercent,
@@ -26,7 +27,7 @@ import {
   FiscalizacaoFederalArea,
   resumirFiscalizacaoFederal,
 } from "@/components/fiscalizacao-federal-area";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { SaudeProducaoSus } from "@/components/saude/saude-producao-sus";
 import { SaudeContratacaoSection } from "@/components/saude-contratacao-section";
@@ -203,16 +204,14 @@ export default async function SaudePage({
             ano={selectedYear}
           />
           {portalUrl && (
-            <LinhaLeiEFonte
+            <CardRodape
               source={
                 <LeiLink
                   label="Portal da Transparência da Prefeitura"
                   url={portalUrl}
                 />
               }
-              extra={
-                dataColeta ? `Coletado em ${fmtDate(dataColeta)}` : undefined
-              }
+              verifiedOn={dataColeta ? fmtDate(dataColeta) : null}
             />
           )}
         </section>

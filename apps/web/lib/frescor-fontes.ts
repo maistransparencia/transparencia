@@ -1,6 +1,6 @@
 import { type FrescorFonteDTO, getFrescorFontes } from "@transparencia/db";
 
-export interface SeloFonteViewModel {
+export interface FonteDaPaginaViewModel {
   descricao: string;
   /** Data da última coleta já formatada em pt-BR; nula quando a fonte não é monitorada. */
   dataVerificacao: string | null;
@@ -147,7 +147,7 @@ export function buildSourceSeal(
   frescor: FrescorFonteDTO[],
   fonte: string,
   portalSlug: string,
-): SeloFonteViewModel | null {
+): FonteDaPaginaViewModel | null {
   const linha = frescor.find((item) => item.fonte === fonte);
   if (!linha) return null;
   const dataVerificacao = formatVerificationDate(linha.ultimaColetaEm);

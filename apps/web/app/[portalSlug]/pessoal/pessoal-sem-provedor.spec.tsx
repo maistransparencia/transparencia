@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { anosMock, avisoRgfAusenteMock, rgfMock, redirectMock } = vi.hoisted(
@@ -109,6 +109,11 @@ describe("PessoalSemProvedor: ano da seção", () => {
       screen.getByText(new RegExp(`Exercício ${anoCorrente}`)),
     ).toBeInTheDocument();
     expect(screen.queryByText(/ainda não está disponível/)).toBeNull();
+    const fonte = screen.getByTestId("card-rodape");
+    expect(fonte.textContent).toMatch(/Relatório de Gestão Fiscal/);
+    expect(
+      within(fonte).getByRole("link", { name: /Siconfi/ }),
+    ).toHaveAttribute("target", "_blank");
   });
 
   it("sem nenhum RGF: seção indisponível (portal não incluído)", async () => {

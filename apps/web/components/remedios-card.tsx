@@ -88,11 +88,11 @@ export function RemediosCard(props: RemediosCardProps) {
         </div>
       )}
       <CardRodape
-        fonte={<FontesLinks fontes={card.fontes} />}
+        source={<FontesLinks fontes={card.fontes} />}
         href={
           card.status === "conforme" ? props.farmaciaIndiceUrl : card.detailUrl
         }
-        rotulo={
+        actionLabel={
           card.status === "conforme" ? "Ver todos de A a Z" : "Ver detalhes"
         }
         linkComponent={Link}

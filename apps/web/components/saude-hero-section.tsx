@@ -4,8 +4,8 @@ import type {
   SaudeMinimoConstitucionalDTO,
   SaudeRedePorMilMoradoresDTO,
 } from "@transparencia/db";
-import { fmtDate } from "@transparencia/ui";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { CardRodape, fmtDate } from "@transparencia/ui";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { formatExercisePeriod, PageHeader } from "./page-header";
 import {
@@ -115,7 +115,7 @@ export function SaudeHeroSection({
         >
           <p className="eyebrow">
             Hoje, não muda com o ano escolhido
-            {dataColeta ? ` · coletado em ${fmtDate(dataColeta)}` : ""}
+            {dataColeta ? ` · verificado em ${fmtDate(dataColeta)}` : ""}
           </p>
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
             <SaudeDestaqueRede rede={redePorMilMoradores} />
@@ -127,7 +127,7 @@ export function SaudeHeroSection({
         </section>
       )}
 
-      <LinhaLeiEFonte
+      <CardRodape
         laws={
           baseLegal && urlBaseLegal
             ? [{ label: baseLegal, url: urlBaseLegal }]
@@ -146,10 +146,8 @@ export function SaudeHeroSection({
             />
           </>
         }
-        extra={
-          dataColeta && !semPortalMunicipal
-            ? `Coletado em ${fmtDate(dataColeta)}`
-            : undefined
+        verifiedOn={
+          dataColeta && !semPortalMunicipal ? fmtDate(dataColeta) : null
         }
       />
 

@@ -1,4 +1,5 @@
 import {
+  CardRodape,
   fmtCompact,
   fmtPercent,
   Indicator,
@@ -7,6 +8,7 @@ import {
 } from "@transparencia/ui";
 import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { DespesasAreasSection } from "@/components/despesas-areas-section";
 import { DespesasFornecedoresSection } from "@/components/despesas-fornecedores-section";
 import { formatExercisePeriod, PageHeader } from "@/components/page-header";
@@ -16,7 +18,6 @@ import { RestosAPagarVendorsChart } from "@/components/restos-a-pagar-vendors-ch
 import { RestosHistoricoLista } from "@/components/restos-historico-lista";
 import { secaoIndisponivelSemProvedor } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
-import { SeloFonte } from "@/components/selo-fonte";
 import { ShowYourWorkButton } from "@/components/show-your-work-button";
 import { TermometroOpacidadeFiscal } from "@/components/termometro-opacidade-fiscal";
 import { pickTense } from "@/lib/escopo-bloco";
@@ -92,7 +93,9 @@ export default async function DespesasPage({
         )}
         title="Despesas"
         lede={`Quanto a Prefeitura pagou em ${selectedYear}, para onde foi o dinheiro e quem recebeu.`}
-      />
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
 
       {/* 1. Resumo: reservado, entregue, pago */}
       <section className="space-y-6" data-testid="despesas-resumo">
@@ -158,7 +161,7 @@ export default async function DespesasPage({
             </p>
           </div>
         </details>
-        <SeloFonte selo={seloFonte} />
+        <CardRodape {...sourceLineProps(seloFonte)} />
       </section>
 
       {/* 2. Para quais áreas o dinheiro foi */}
@@ -169,7 +172,7 @@ export default async function DespesasPage({
             description="Saúde, educação, obras e outras áreas, da maior para a menor. Toque numa área para ver os detalhes."
           />
           <DespesasAreasSection areasPorEtapa={areasPorEtapa} />
-          <SeloFonte selo={seloFonte} showWarning={false} />
+          <CardRodape {...sourceLineProps(seloFonte)} />
         </section>
       )}
 
@@ -185,7 +188,7 @@ export default async function DespesasPage({
             portalSlug={portalSlug}
             ano={selectedYear}
           />
-          <SeloFonte selo={seloFonte} showWarning={false} />
+          <CardRodape {...sourceLineProps(seloFonte)} />
         </section>
       )}
 
@@ -204,7 +207,7 @@ export default async function DespesasPage({
           entidades={resolvedSearchParams.entidades}
           totalDespesasPagas={metricasGerais.pago}
         />
-        <SeloFonte selo={seloFonte} showWarning={false} />
+        <CardRodape {...sourceLineProps(seloFonte)} />
       </section>
 
       <ParaFiscalizarSection description="Para conferir o que foi pago sem dizer no quê e as contas que ficaram de anos anteriores.">
@@ -222,7 +225,7 @@ export default async function DespesasPage({
                 entidades={resolvedSearchParams.entidades}
                 showHeader={false}
               />
-              <SeloFonte selo={seloFonte} showWarning={false} />
+              <CardRodape {...sourceLineProps(seloFonte)} />
             </div>
           </SectionWithHeader>
         )}
@@ -366,7 +369,7 @@ export default async function DespesasPage({
                 </p>
               </div>
             </details>
-            <SeloFonte selo={seloFonte} showWarning={false} />
+            <CardRodape {...sourceLineProps(seloFonte)} />
           </div>
         </SectionWithHeader>
       </ParaFiscalizarSection>

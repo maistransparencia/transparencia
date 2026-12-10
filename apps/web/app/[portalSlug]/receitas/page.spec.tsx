@@ -195,7 +195,7 @@ describe("ReceitasPage", () => {
       }),
     );
     render(await ReceitasPage(props));
-    expect(screen.getAllByTestId("selo-fonte")).toHaveLength(2);
+    expect(screen.getAllByTestId("card-rodape")).toHaveLength(2);
     expect(screen.getAllByText(/verificado em 01\/10\/2026/)).toHaveLength(2);
     expect(
       screen.getAllByText(/Não conseguimos verificar esta fonte desde/),
