@@ -20,7 +20,7 @@ context:
 **Approach:** Um componente de linha de fonte em `packages/ui`, derivado do `CardRodape`, usado uma vez no fim de cada bloco e nos rodapés de modal. O aviso de verificação sai das seções e aparece uma vez no topo da página, como filho do `PageHeader`. O formato fica registrado em `DESIGN.md` e fecha o `[DECISÃO PENDENTE]` de `EXPERIENCE.md`.
 
 **Decisões (Julio, 2026-12-10):**
-1. Lei na mesma linha, depois da fonte, sem negrito, com `LeiLink`. Ordem: fonte · lei · data. Ex.: "Fonte: SIOPS · Lei: Lei Complementar 141/2012 ↗ · verificado em 29/11/2026", com "Ver detalhes" à direita quando houver ação ("Leis:" no plural).
+1. Lei na mesma linha, depois da fonte, sem negrito, com `LeiLink`. Ordem: fonte · lei · data. Sem rótulo "Lei:"; o nome da lei é o próprio link. Ex.: "Fonte: SIOPS · Lei Complementar 141/2012 ↗ · verificado em 29/11/2026", com "Ver detalhes" à direita quando houver ação (várias leis separadas por " · ").
 2. "Como atualizamos" sai da linha; fica no aviso do topo (quando há aviso) e no rodapé global.
 3. Data da linha: "dados até {período}"; sem período, "verificado em {data}"; sem nenhum, nada. O "Coletado em" de `/saude` vira "verificado em" (glossário).
 
