@@ -93,7 +93,9 @@ describe("ContratosServicosVigentesSection", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "Contratos de Serviços Vigentes" }),
+      screen.getByRole("heading", {
+        name: "Quais contratos de serviço estão valendo?",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText(/3 contratos/i)).toBeInTheDocument();
     expect(screen.getByText(/Em Execução \(1\)/i)).toBeInTheDocument();

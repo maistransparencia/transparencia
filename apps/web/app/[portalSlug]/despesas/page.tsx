@@ -9,14 +9,17 @@ import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import { DespesasAreasSection } from "@/components/despesas-areas-section";
 import { DespesasFornecedoresSection } from "@/components/despesas-fornecedores-section";
-import { PageEyebrow } from "@/components/page-eyebrow";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { RadarGastosSensiveis } from "@/components/radar-gastos-sensiveis";
 import { RestosAPagarVendorsChart } from "@/components/restos-a-pagar-vendors-chart";
 import { RestosHistoricoLista } from "@/components/restos-historico-lista";
 import { secaoIndisponivelSemProvedor } from "@/components/secao-indisponivel";
+import { SectionWithHeader } from "@/components/section-with-header";
 import { SeloFonte } from "@/components/selo-fonte";
 import { ShowYourWorkButton } from "@/components/show-your-work-button";
 import { TermometroOpacidadeFiscal } from "@/components/termometro-opacidade-fiscal";
+import { pickTense } from "@/lib/escopo-bloco";
 import { createSecaoMunicipalMetadata } from "@/lib/metadata";
 import { loadDespesasData } from "./loader";
 import { buildDespesasViewModel } from "./view-model";
@@ -81,22 +84,26 @@ export default async function DespesasPage({
   return (
     <div className="space-y-10">
       {/* Header Principal */}
-      <div className="space-y-2">
-        <PageEyebrow>
-          Administrativo · Exercício {selectedYear}
-          {isCurrentYear && partialPeriod ? ` (parcial, ${partialPeriod})` : ""}
-        </PageEyebrow>
-        <h1>Despesas & Controle de Gastos</h1>
-        <p className="text-mute2 text-sm leading-relaxed">
-          Para onde foi o dinheiro da prefeitura em {selectedYear}, quanto já
-          saiu de verdade do caixa e quem recebeu.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+        title="Despesas"
+        lede={`Quanto a Prefeitura pagou em ${selectedYear}, para onde foi o dinheiro e quem recebeu.`}
+      />
 
       {/* 1. Resumo: reservado, entregue, pago */}
       <section className="space-y-6" data-testid="despesas-resumo">
         <div className="space-y-2" data-testid="despesas-resumo-destaque">
-          <p className="eyebrow">Dinheiro que saiu (pago) em {selectedYear}</p>
+          <h2>
+            {pickTense(
+              isCurrentYear,
+              `Quanto a Prefeitura já pagou em ${selectedYear}?`,
+              `Quanto a Prefeitura pagou em ${selectedYear}?`,
+            )}
+          </h2>
           <p className="stat-value-lg text-brand-text">
             {fmtCompact(metricasGerais.pago)}
           </p>
@@ -107,10 +114,10 @@ export default async function DespesasPage({
               <>
                 {" "}
                 Isso é{" "}
-                <strong>{fmtPercent(metricasGerais.taxaPagamento)}</strong> do
-                que estava reservado ({fmtCompact(metricasGerais.empenhado)}). O
-                restante não é, necessariamente, dívida: pode ser serviço em
-                andamento ou pagamento previsto para os próximos meses.
+                <strong>{fmtPercent(metricasGerais.taxaPagamento, 1)}</strong>{" "}
+                do que estava reservado ({fmtCompact(metricasGerais.empenhado)}
+                ). O restante não é, necessariamente, dívida: pode ser serviço
+                em andamento ou pagamento previsto para os próximos meses.
               </>
             )}
           </p>
@@ -158,7 +165,7 @@ export default async function DespesasPage({
       {areasPorEtapa.pago.length > 0 && (
         <section className="space-y-6">
           <SectionHeader
-            title="Para quais áreas o dinheiro foi"
+            title="Para onde foi o dinheiro?"
             description="Saúde, educação, obras e outras áreas, da maior para a menor. Toque numa área para ver os detalhes."
           />
           <DespesasAreasSection areasPorEtapa={areasPorEtapa} />
@@ -170,7 +177,7 @@ export default async function DespesasPage({
       {fornecedoresLinhas.length > 0 && (
         <section className="space-y-6">
           <SectionHeader
-            title="Quem mais recebeu"
+            title="Quem mais recebeu da Prefeitura?"
             description={`As empresas e pessoas que mais receberam em ${selectedYear}, com a parte de cada uma no total pago. A folha de pagamento dos servidores não entra nesta lista.`}
           />
           <DespesasFornecedoresSection
@@ -185,7 +192,7 @@ export default async function DespesasPage({
       {/* 4. Gastos que merecem acompanhamento */}
       <section className="space-y-6">
         <SectionHeader
-          title="Gastos que merecem acompanhamento"
+          title="Os gastos que a população mais acompanha subiram?"
           description={`Contas que a população mais acompanha: quanto cada categoria pesa no total pago em ${selectedYear} e como o valor pago mudou em relação a ${radarGastosSensiveis?.anoAnterior ?? selectedYear - 1}.`}
         />
 
@@ -197,158 +204,172 @@ export default async function DespesasPage({
           entidades={resolvedSearchParams.entidades}
           totalDespesasPagas={metricasGerais.pago}
         />
+        <SeloFonte selo={seloFonte} showWarning={false} />
+      </section>
 
+      <ParaFiscalizarSection description="Para conferir o que foi pago sem dizer no quê e as contas que ficaram de anos anteriores.">
         {/* Termômetro de Subitens Genéricos (.99) */}
-        {opacidadeContabil && (
-          <TermometroOpacidadeFiscal
-            data={opacidadeContabil}
-            portalSlug={portalSlug}
-            entidades={resolvedSearchParams.entidades}
-          />
-        )}
-        <SeloFonte selo={seloFonte} showWarning={false} />
-      </section>
-
-      {/* 5. Dívidas de anos anteriores */}
-      <section className="space-y-6">
-        <SectionHeader
-          title="Dívidas de anos anteriores"
-          description={`Compras feitas em anos passados que ainda não foram pagas e foram levadas para ${selectedYear}.`}
-        />
-
-        <IndicatorPanel tone="warn">
-          <Indicator
-            label="Total pendente"
-            value={fmtCompact(restosResumo.totalPendente)}
-            tone="warn"
-            note={
-              restosResumo.totalLiquidadoPendente > 0
-                ? `${fmtCompact(restosResumo.totalLiquidadoPendente)} liquidados`
-                : `pendentes a ${restosResumo.fornecedoresAguardando} fornecedores`
-            }
-          />
-          <Indicator
-            label="Fornecedores aguardando"
-            value={restosResumo.fornecedoresAguardando}
-            note="Empresas e pessoas com valores em aberto."
-          />
-          <Indicator
-            label="Pendência mais antiga desde"
-            value={restosResumo.dividaMaisAntigaAno}
-            note="Ano estimado: o portal não informa em que ano a conta surgiu. Quanto mais antiga, mais atenção merece."
-          />
-          <Indicator
-            label={`Já pago em ${selectedYear}`}
-            value={fmtCompact(restosPagosNoAno)}
-            note={
-              isCurrentYear
-                ? "Pago até agora neste ano por contas de anos anteriores."
-                : "Pago no ano por contas de anos anteriores."
-            }
-          />
-        </IndicatorPanel>
-
-        {restosHistorico.length > 0 && (
-          <div className="space-y-3" data-testid="restos-historico">
-            <h3>
-              A Prefeitura está pagando as contas de anos anteriores? (
-              {restosHistorico[0].ano}–
-              {restosHistorico[restosHistorico.length - 1].ano})
-            </h3>
-            <RestosHistoricoLista linhas={restosHistorico} />
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr>
-                    <th scope="col">Ano</th>
-                    <th scope="col" className="numeric">
-                      Contas levadas para o ano
-                    </th>
-                    <th scope="col" className="numeric">
-                      Pago no ano
-                    </th>
-                    <th scope="col" className="numeric">
-                      Ainda a pagar
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {restosHistorico.map((linha) => (
-                    <tr key={linha.ano}>
-                      <td>{linha.ano}</td>
-                      <td className="numeric">
-                        {fmtCompact(linha.restosInscritos)}
-                      </td>
-                      <td className="numeric">
-                        {fmtCompact(linha.restosPagos)}
-                      </td>
-                      <td className="numeric">
-                        {fmtCompact(linha.saldoRestos)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        {opacidadeContabil?.exercicioAtual && (
+          <SectionWithHeader
+            id="gastos-em-outros"
+            title="Quanto foi pago como “Outros”?"
+            summary={`${fmtPercent(opacidadeContabil.exercicioAtual.taxaValorOpacidadePct, 1)} dos pagamentos de ${selectedYear} foram registrados como “Outros”, sem dizer no quê`}
+          >
+            <div className="space-y-6">
+              <TermometroOpacidadeFiscal
+                data={opacidadeContabil}
+                portalSlug={portalSlug}
+                entidades={resolvedSearchParams.entidades}
+                showHeader={false}
+              />
+              <SeloFonte selo={seloFonte} showWarning={false} />
             </div>
-            <p className="caption">
-              Cada linha mostra a situação daquele ano. O que não é pago passa
-              para o ano seguinte, então a mesma conta aparece em mais de um
-              ano: somar as linhas contaria a mesma conta várias vezes. Só "Pago
-              no ano" pode ser somado.
-            </p>
-          </div>
+          </SectionWithHeader>
         )}
 
-        <ShowYourWorkButton
-          portalSlug={portalSlug}
-          tipo="restos_a_pagar"
-          ano={selectedYear}
-          entidades={resolvedSearchParams.entidades}
-          variante="link"
-          rotulo={`Baixar os restos a pagar de ${selectedYear} (planilha CSV)`}
-          legenda="Traz cada conta de anos anteriores com fornecedor, valor reservado, entregue, pago e o que ainda falta pagar, na situação do ano escolhido."
-        />
+        {/* Dívidas de anos anteriores */}
+        <SectionWithHeader
+          id="restos-a-pagar"
+          title="Quanto a Prefeitura ainda deve de anos anteriores?"
+          description={`Compras feitas em anos passados que ainda não foram pagas e foram levadas para ${selectedYear}.`}
+          summary={`${fmtCompact(restosResumo.totalPendente)} ainda a pagar a ${restosResumo.fornecedoresAguardando} fornecedores · ${fmtCompact(restosPagosNoAno)} pagos em ${selectedYear}`}
+        >
+          <div className="space-y-6">
+            <IndicatorPanel tone="warn">
+              <Indicator
+                label="Total pendente"
+                value={fmtCompact(restosResumo.totalPendente)}
+                tone="warn"
+                note={
+                  restosResumo.totalLiquidadoPendente > 0
+                    ? `${fmtCompact(restosResumo.totalLiquidadoPendente)} liquidados`
+                    : `pendentes a ${restosResumo.fornecedoresAguardando} fornecedores`
+                }
+              />
+              <Indicator
+                label="Fornecedores aguardando"
+                value={restosResumo.fornecedoresAguardando}
+                note="Empresas e pessoas com valores em aberto."
+              />
+              <Indicator
+                label="Pendência mais antiga desde"
+                value={restosResumo.dividaMaisAntigaAno}
+                note="Ano estimado: o portal não informa em que ano a conta surgiu. Quanto mais antiga, mais atenção merece."
+              />
+              <Indicator
+                label={`Já pago em ${selectedYear}`}
+                value={fmtCompact(restosPagosNoAno)}
+                note={
+                  isCurrentYear
+                    ? "Pago até agora neste ano por contas de anos anteriores."
+                    : "Pago no ano por contas de anos anteriores."
+                }
+              />
+            </IndicatorPanel>
 
-        {/* Top 5 Credores com Maior Saldo Pendente */}
-        {restosResumo.topFornecedores.length > 0 && (
-          <RestosAPagarVendorsChart
-            items={restosResumo.topFornecedores}
-            portalSlug={portalSlug}
-            ano={selectedYear}
-          />
-        )}
+            {restosHistorico.length > 0 && (
+              <div className="space-y-3" data-testid="restos-historico">
+                <h3>
+                  A Prefeitura está pagando as contas de anos anteriores? (
+                  {restosHistorico[0].ano}–
+                  {restosHistorico[restosHistorico.length - 1].ano})
+                </h3>
+                <RestosHistoricoLista linhas={restosHistorico} />
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr>
+                        <th scope="col">Ano</th>
+                        <th scope="col" className="numeric">
+                          Contas levadas para o ano
+                        </th>
+                        <th scope="col" className="numeric">
+                          Pago no ano
+                        </th>
+                        <th scope="col" className="numeric">
+                          Ainda a pagar
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {restosHistorico.map((linha) => (
+                        <tr key={linha.ano}>
+                          <td>{linha.ano}</td>
+                          <td className="numeric">
+                            {fmtCompact(linha.restosInscritos)}
+                          </td>
+                          <td className="numeric">
+                            {fmtCompact(linha.restosPagos)}
+                          </td>
+                          <td className="numeric">
+                            {fmtCompact(linha.saldoRestos)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="caption">
+                  Cada linha mostra a situação daquele ano. O que não é pago
+                  passa para o ano seguinte, então a mesma conta aparece em mais
+                  de um ano: somar as linhas contaria a mesma conta várias
+                  vezes. Só "Pago no ano" pode ser somado.
+                </p>
+              </div>
+            )}
 
-        <details className="group">
-          <summary className="text-ink flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold select-none">
-            <span>O que são restos a pagar?</span>
-            <ChevronDown className="text-mute2 h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="text-ink mt-4 space-y-2.5 text-sm leading-relaxed">
-            <p>
-              É a conta que sobra de um ano para o outro. Isso é comum:
-              contratos assinados no fim do ano podem ser pagos no começo do
-              seguinte.
-            </p>
-            <p>Há dois tipos:</p>
-            <ul className="space-y-1.5">
-              <li>
-                • <strong>Já entregues e conferidos</strong> (restos
-                processados): o serviço ou o bem já foi recebido e falta só
-                pagar.
-              </li>
-              <li>
-                • <strong>Ainda em andamento</strong> (restos não processados):
-                dependem de conferência antes do pagamento.
-              </li>
-            </ul>
-            <p className="text-mute2">
-              Ter resto a pagar não indica erro. Boa parte é prazo normal de
-              execução. Para entender cada caso, vale consultar o processo.
-            </p>
+            <ShowYourWorkButton
+              portalSlug={portalSlug}
+              tipo="restos_a_pagar"
+              ano={selectedYear}
+              entidades={resolvedSearchParams.entidades}
+              variante="link"
+              rotulo={`Baixar os restos a pagar de ${selectedYear} (planilha CSV)`}
+              legenda="Traz cada conta de anos anteriores com fornecedor, valor reservado, entregue, pago e o que ainda falta pagar, na situação do ano escolhido."
+            />
+
+            {/* Top 5 Credores com Maior Saldo Pendente */}
+            {restosResumo.topFornecedores.length > 0 && (
+              <RestosAPagarVendorsChart
+                items={restosResumo.topFornecedores}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+              />
+            )}
+
+            <details className="group">
+              <summary className="text-ink flex cursor-pointer items-center justify-between gap-2 text-sm font-semibold select-none">
+                <span>O que são restos a pagar?</span>
+                <ChevronDown className="text-mute2 h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="text-ink mt-4 space-y-2.5 text-sm leading-relaxed">
+                <p>
+                  É a conta que sobra de um ano para o outro. Isso é comum:
+                  contratos assinados no fim do ano podem ser pagos no começo do
+                  seguinte.
+                </p>
+                <p>Há dois tipos:</p>
+                <ul className="space-y-1.5">
+                  <li>
+                    • <strong>Já entregues e conferidos</strong> (restos
+                    processados): o serviço ou o bem já foi recebido e falta só
+                    pagar.
+                  </li>
+                  <li>
+                    • <strong>Ainda em andamento</strong> (restos não
+                    processados): dependem de conferência antes do pagamento.
+                  </li>
+                </ul>
+                <p className="text-mute2">
+                  Ter resto a pagar não indica erro. Boa parte é prazo normal de
+                  execução. Para entender cada caso, vale consultar o processo.
+                </p>
+              </div>
+            </details>
+            <SeloFonte selo={seloFonte} showWarning={false} />
           </div>
-        </details>
-        <SeloFonte selo={seloFonte} showWarning={false} />
-      </section>
+        </SectionWithHeader>
+      </ParaFiscalizarSection>
     </div>
   );
 }

@@ -54,7 +54,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     render(<LicitacoesEmAndamentoSection licitacoes={sampleItems} />);
 
     expect(
-      screen.getByText("Licitações Abertas e em Andamento"),
+      screen.getByText("O que a Prefeitura está comprando por licitação?"),
     ).toBeInTheDocument();
     expect(screen.getByText(/2 processos em aberto/i)).toBeInTheDocument();
 
@@ -64,9 +64,6 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     expect(screen.queryByTestId("top-destaques-grid")).not.toBeInTheDocument();
 
     // Tabela completa
-    expect(
-      screen.getByText("Relação Completa de Licitações em Aberto"),
-    ).toBeInTheDocument();
     expect(screen.getAllByText(/PE 001\/2025/i).length).toBeGreaterThanOrEqual(
       1,
     );

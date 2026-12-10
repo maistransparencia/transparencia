@@ -123,13 +123,13 @@ export function SaudeMinimoDestaque({
         <span
           className={`stat-value-lg ${abaixo ? "text-warn-text" : "text-brand-text"}`}
         >
-          {temValor ? fmtPercent(percentualAplicado) : "—"}
+          {temValor ? fmtPercent(percentualAplicado, 1) : "—"}
         </span>
       </p>
       {comBarra && (
         <div className="space-y-2">
           <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-            <span>Aplicado: {fmtPercent(percentualAplicado)}</span>
+            <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
             <span>Exigido por lei: {formatarLimite(limite)}</span>
           </p>
           <ThresholdMeter
@@ -137,7 +137,7 @@ export function SaudeMinimoDestaque({
             threshold={limite}
             tone={abaixo ? "warn" : "brand"}
             label="Aplicado em saúde"
-            valueText={`${fmtPercent(percentualAplicado)} aplicado; mínimo de ${formatarLimite(limite)}`}
+            valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
           />
         </div>
       )}

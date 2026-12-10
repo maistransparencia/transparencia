@@ -420,10 +420,14 @@ Etiqueta de situação ou de atenção, em `packages/ui` (`Badge`). Toda etiquet
 ### `section-header`
 
 Cabeçalho de seção, em `packages/ui` (`SectionHeader`): filete de 2px `{colors.ink}` no topo, `eyebrow` opcional, título no nível `h2` (aceita `h1` e `h3`), ação à direita e descrição.
-- **Descrição:** `{typography.body}` de 14px em `{colors.mute}`, **a 6px do título e na largura inteira do contêiner**, dentro do próprio cabeçalho. É o único lugar do subtítulo de seção: nunca um parágrafo solto (`p` ou `lead`) abaixo do cabeçalho, que o afasta do título.
+- **Descrição:** `{typography.body}` de 14px em `{colors.mute}`, **a 6px do título e na largura de leitura (`max-w-prose`, ~65 caracteres por linha)**, dentro do próprio cabeçalho. Só gráficos, barras e tabelas ocupam a largura inteira; texto corrido nunca. É o único lugar do subtítulo de seção: nunca um parágrafo solto (`p` ou `lead`) abaixo do cabeçalho, que o afasta do título.
 - **Eyebrow:** escopo ou contagem da seção ("18 emendas · exercício 2026"), nunca um selo.
 - **Ação:** link curto à direita do título, sem botão. Com `eyebrow`, a ação é compacta e fica na linha do título.
 - O espaço do cabeçalho até o primeiro bloco é do contêiner (`section`).
+
+### `para-fiscalizar`
+
+`ParaFiscalizarSection` (`apps/web/components/para-fiscalizar-section.tsx`): a última zona de toda página de tema, com `section-header` "Para fiscalizar" e uma descrição que diz o que dá para conferir ali. `id="para-fiscalizar"` fixo, para o link "Ver seção" do topo. Cada item dentro dela é um `collapsible-section` recolhido, com título em pergunta e resumo com número (via `SectionWithHeader` com `summary`). Página sem material de especialista não renderiza a zona. Referências: `/saude`, `/despesas`, `/licitacoes`.
 
 ### `collapsible-section`
 
@@ -463,7 +467,9 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 | `button` | ação do cidadão | copiar, compartilhar, ativar |
 | `list-text` | lista com marcador em texto corrido | termos, privacidade |
 
-**Eyebrow de página:** o rótulo acima do `h1` usa sempre o componente `PageEyebrow` (`apps/web/components/page-eyebrow.tsx`): papel `eyebrow` em `{colors.brand-text}`, texto escrito em caixa normal (o papel põe em caixa alta) e o bloco do topo em `space-y-2` (eyebrow, `h1`, descrição). Nas páginas administrativas o texto é "Administrativo · Exercício {ano}", com "(parcial, {período})" no ano em andamento; nunca "Ano". Páginas temáticas (Saúde, Educação, Previdência, Obras, Farmácia) não têm eyebrow. Proibido montar o eyebrow com classes soltas (`text-xs uppercase tracking-wider`).
+**Topo de página (`page-header`):** toda página de tema abre com o componente `PageHeader` (`apps/web/components/page-header.tsx`): eyebrow opcional, `h1` e uma frase-guia (`lede`) em `{colors.mute2}` na largura de leitura (`max-w-prose`), em `space-y-2`. Avisos do topo (ex.: "Ano em andamento") entram como filhos do `PageHeader`.
+- **`h1` curto:** o nome do tema ("Despesas", "Saúde", "Licitações e contratos"), sem "&", sem dois-pontos e sem tese. A pergunta fica nas seções; a frase-guia diz em uma linha o que a página responde.
+- **Eyebrow de página:** `PageEyebrow` (`apps/web/components/page-eyebrow.tsx`), papel `eyebrow` em `{colors.brand-text}`, texto em caixa normal (o papel põe em caixa alta). Nas páginas administrativas (Despesas, Receitas, Execução Orçamentária, Licitações, Pessoal) o texto vem de `formatExercisePeriod`: "Exercício {ano}", com "(parcial, {período})" no ano em andamento; nunca "Ano" e sem o grupo do menu ("Administrativo ·"), que é navegação, não escopo. Páginas temáticas (Saúde, Educação, Previdência, Obras, Farmácia) não têm eyebrow de página: misturam exercício e retrato de "hoje", e cada grupo leva o próprio eyebrow ("Exercício {ano} (parcial, {período})" e "Hoje, não muda com o ano escolhido"). Proibido montar o eyebrow com classes soltas (`text-xs uppercase tracking-wider`).
 
 ## Do's and Don'ts
 
@@ -481,4 +487,7 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 - **Don't** escrever o subtítulo da seção como parágrafo solto: use a descrição do `section-header`.
 - **Don't** usar `h4` como título de `alert-box` nem passar de duas frases no corpo.
 - **Don't** crescer o `h1` para acomodar um valor grande: usar `stat-value-lg`.
-- **Do** manter o `h1` e o eyebrow das páginas de tema (`/saude`, `/educacao`, `/previdencia`) sem ano. O escopo vai no título de cada bloco: exercício ("O que entrou em {ano}"), série ("Como mudou ao longo dos anos ({anoMin}–{anoMax})", só o ano quando há um) ou retrato atual ("... hoje", com a data da coleta). O ano vem do parâmetro ou dos dados, nunca de literal.
+- **Do** manter o `h1` e o eyebrow das páginas de tema (`/saude`, `/educacao`, `/previdencia`) sem ano. O escopo vai no título de cada bloco, que é uma pergunta: exercício ("Quanto entrou no Fundo de Saúde em {ano}?"), série ("Quanto o Fundo de Saúde gastou a cada ano, de {anoMin} a {anoMax}?", via `perguntaDaSerie`; só o ano quando há um) ou retrato atual ("... hoje?", com a data da coleta). O ano vem do parâmetro ou dos dados, nunca de literal.
+- **Do** mostrar percentual de destaque (valor de indicador, resumo, nota ao lado do número) com **uma casa decimal**: `fmtPercent(valor, 1)`. Duas casas só dentro de `table` e quando a diferença de 0,1 ponto muda a leitura diante de um limite legal (ex.: gasto com pessoal a 53,96% de um teto de 54%). O mesmo número aparece igual em todas as páginas.
+- **Don't** escrever título de seção como afirmação, rótulo de relatório ou em Title Case ("Gastos que merecem acompanhamento", "Licitações Abertas e em Andamento"). Toda `section` abre com a pergunta do cidadão (regra 27).
+- **Don't** usar emoji como ícone de alerta nem montar caixa de aviso à mão (`bg-warn-fill/10 ... ⚠️`): use `AlertBox`.

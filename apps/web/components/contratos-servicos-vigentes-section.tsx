@@ -10,6 +10,7 @@ import {
   fmtCurrency,
   fmtDate,
   fmtPercent,
+  SectionHeader,
   SegmentedButton,
 } from "@transparencia/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -531,20 +532,16 @@ export function ContratosServicosVigentesSection({
   return (
     <section id="contratos-servicos-vigentes" className="scroll-mt-6 space-y-6">
       {/* Header */}
-      <div className="border-ink flex flex-col justify-between gap-1 border-t-2 pt-8 sm:flex-row sm:items-baseline">
-        <div>
-          <h2>Contratos de Serviços Vigentes</h2>
-          <p className="text-mute2 text-xs leading-relaxed sm:text-sm">
-            Principais contratos de serviços de terceiros em execução, ordenados
-            pelo menor valor pago e maior saldo pendente para evidenciar
-            potenciais exposições fiscais.
-          </p>
-        </div>
-        <span className="border-line text-mute2 shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium">
-          {filteredContratos.length} de {contratos.length}{" "}
-          {contratos.length === 1 ? "contrato" : "contratos"}
-        </span>
-      </div>
+      <SectionHeader
+        title="Quais contratos de serviço estão valendo?"
+        description="Empresas contratadas para prestar serviço à Prefeitura, com contrato ainda em vigor. No topo ficam os que têm mais dinheiro ainda a pagar."
+        action={
+          <span className="text-mute2 text-xs font-medium">
+            {filteredContratos.length} de {contratos.length}{" "}
+            {contratos.length === 1 ? "contrato" : "contratos"}
+          </span>
+        }
+      />
 
       {/* Segmented Filter Pills */}
       <div className="border-line flex flex-wrap items-center gap-2 border-b pb-3">

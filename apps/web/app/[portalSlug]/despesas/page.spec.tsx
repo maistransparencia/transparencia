@@ -88,12 +88,10 @@ describe("DespesasPage", () => {
     const element = await DespesasPage(props);
     render(element);
 
-    expect(
-      screen.getByText("Despesas & Controle de Gastos"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Despesas")).toBeInTheDocument();
     expect(screen.getByText("Reservado (empenhado)")).toBeInTheDocument();
     expect(
-      screen.getByText("Gastos que merecem acompanhamento"),
+      screen.getByText("Os gastos que a população mais acompanha subiram?"),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Combustíveis & Frotas").length).toBeGreaterThan(
       0,
@@ -191,7 +189,7 @@ describe("DespesasPage", () => {
     expect(screen.getByText("Fornecedor X")).toBeInTheDocument();
   });
 
-  it("ordena as seções: resumo, áreas, fornecedores, acompanhamento, dívidas", async () => {
+  it("ordena as seções: resumo, áreas, fornecedores, acompanhamento e, no fim, Para fiscalizar", async () => {
     loadDespesasDataMock.mockResolvedValue(
       makeRaw({
         areasPorFuncao: [
@@ -219,10 +217,12 @@ describe("DespesasPage", () => {
       (h) => h.textContent,
     );
     expect(titulos).toEqual([
-      "Para quais áreas o dinheiro foi",
-      "Quem mais recebeu",
-      "Gastos que merecem acompanhamento",
-      "Dívidas de anos anteriores",
+      expect.stringMatching(/^Quanto a Prefeitura (já )?pagou em \d{4}\?$/),
+      "Para onde foi o dinheiro?",
+      "Quem mais recebeu da Prefeitura?",
+      "Os gastos que a população mais acompanha subiram?",
+      "Para fiscalizar",
+      "Quanto a Prefeitura ainda deve de anos anteriores?",
     ]);
     expect(
       screen.getByText(
@@ -230,8 +230,8 @@ describe("DespesasPage", () => {
       ),
     ).toBeInTheDocument();
     const destaque = screen.getByTestId("despesas-resumo-destaque");
-    expect(destaque).toHaveTextContent("Dinheiro que saiu (pago) em");
-    expect(destaque).toHaveTextContent("70,00%");
+    expect(destaque).toHaveTextContent(/Quanto a Prefeitura (já )?pagou em/);
+    expect(destaque).toHaveTextContent("70,0%");
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
   });
 

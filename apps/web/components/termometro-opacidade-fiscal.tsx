@@ -19,6 +19,8 @@ export interface TermometroOpacidadeFiscalProps {
   portalSlug?: string;
   entidades?: string;
   className?: string;
+  /** `false` quando a seção que envolve o termômetro já traz o título. */
+  showHeader?: boolean;
 }
 
 function getRiscoConfig(
@@ -128,6 +130,7 @@ export function TermometroOpacidadeFiscal({
   data,
   portalSlug,
   className = "",
+  showHeader = true,
 }: TermometroOpacidadeFiscalProps) {
   if (!data?.exercicioAtual) return null;
 
@@ -150,15 +153,16 @@ export function TermometroOpacidadeFiscal({
 
   return (
     <div
-      className={`border-ink border-t-1 pt-6 ${className}`}
+      className={`${showHeader ? "border-ink border-t-1 pt-6" : ""} ${className}`}
       data-testid="termometro-opacidade-fiscal"
     >
-      {/* Cabeçalho do Card */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1.5">
-          <h2>Gastos registrados como &ldquo;Outros&rdquo;</h2>
+      {showHeader && (
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <h2>Gastos registrados como &ldquo;Outros&rdquo;</h2>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Descrição Didática e Cidadã */}
       <p className="text-mute2 mt-3 text-sm leading-relaxed">

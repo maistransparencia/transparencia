@@ -125,7 +125,7 @@ describe("SaudePage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Saúde: quanto a Prefeitura aplica e o que a população encontra",
+        name: "Saúde",
       }),
     ).toBeInTheDocument();
     [
@@ -311,12 +311,13 @@ describe("SaudePage", () => {
       expect(fiscalizar?.contains(secao)).toBe(true);
       expect(secao?.querySelector("details")?.open).toBe(false);
     });
-    [/^O que entrou em \d{4}$/, /^Como mudou ao longo dos anos/].forEach(
-      (titulo) => {
-        const heading = screen.getByRole("heading", { name: titulo });
-        expect(fiscalizar?.contains(heading)).toBe(false);
-      },
-    );
+    [
+      /^Quanto entrou no Fundo de Saúde em \d{4}\?$/,
+      /^Quanto o Fundo de Saúde gastou a cada ano/,
+    ].forEach((titulo) => {
+      const heading = screen.getByRole("heading", { name: titulo });
+      expect(fiscalizar?.contains(heading)).toBe(false);
+    });
   });
 
   it("não exibe alerta de subexecução quando alertaSubExecucao é falso", async () => {
@@ -499,9 +500,8 @@ describe("SaudePage", () => {
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual(
       expect.arrayContaining([
-        "O que entrou em 2030",
-        "Como mudou ao longo dos anos (2017–2027)",
-        "Quantos leitos e profissionais de saúde a cidade tem hoje?",
+        "Quanto entrou no Fundo de Saúde em 2030?",
+        "Quanto o Fundo de Saúde gastou a cada ano, de 2017 a 2027?",
         "Quanto atendimento o SUS registra na cidade, de 2017 a 2027?",
         "Quem recebeu o dinheiro da saúde em 2030",
       ]),
@@ -527,7 +527,7 @@ describe("SaudePage", () => {
       within(exercicio).queryByTestId("saude-destaque-farmacia"),
     ).toBeNull();
     expect(within(retrato).queryByTestId("saude-destaque-origem")).toBeNull();
-    expect(within(exercicio).getByText("Dados de 2030")).toBeInTheDocument();
+    expect(within(exercicio).getByText("Exercício 2030")).toBeInTheDocument();
   });
 
   it("mostra a data de coleta no grupo Hoje e o aviso de parcial no grupo do exercício", async () => {
@@ -547,7 +547,7 @@ describe("SaudePage", () => {
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId("saude-resumo-destaque")).getByText(
-        /^Dados de 2026 \(parcial, .+\)$/,
+        /^Exercício 2026 \(parcial, .+\)$/,
       ),
     ).toBeInTheDocument();
   });
