@@ -47,6 +47,26 @@ describe("CardRodape", () => {
     expect(lei.querySelector("svg")).not.toBeNull();
   });
 
+  it("sem fonte, abre as leis com 'Base legal:'", () => {
+    render(
+      <CardRodape
+        laws={[LC_141, { label: "Lei 4.320/1964", url: "https://l4320" }]}
+      />,
+    );
+    const linha = screen.getByTestId("card-rodape");
+    expect(linha).toHaveTextContent(
+      /^Base legal: Lei Complementar 141\/2012\(abre em nova aba\) · Lei 4\.320\/1964/,
+    );
+    expect(linha).not.toHaveTextContent("Fonte:");
+  });
+
+  it("com fonte, as leis seguem sem rótulo", () => {
+    render(<CardRodape source="SIOPS" laws={[LC_141]} />);
+    expect(screen.getByTestId("card-rodape")).not.toHaveTextContent(
+      "Base legal:",
+    );
+  });
+
   it("mostra 'dados até' quando há período e ignora a data de verificação", () => {
     render(
       <CardRodape

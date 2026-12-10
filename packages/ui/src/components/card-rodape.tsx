@@ -47,9 +47,18 @@ export function CardRodape({
     (law, index) => laws.findIndex((other) => other.url === law.url) === index,
   );
   const date = dateText(dataUntil, verifiedOn);
+  const lawLinks = uniqueLaws.map((law) => <LeiLink key={law.url} {...law} />);
+  // Sem fonte, as leis soltas não diriam ao cidadão o que são.
+  const labeledLaws =
+    !source && lawLinks.length > 0
+      ? [
+          <span key="base-legal">Base legal: {lawLinks[0]}</span>,
+          ...lawLinks.slice(1),
+        ]
+      : lawLinks;
   const parts: ReactNode[] = [
     ...(source ? [<span key="fonte">Fonte: {source}</span>] : []),
-    ...uniqueLaws.map((law) => <LeiLink key={law.url} {...law} />),
+    ...labeledLaws,
     ...(date ? [<span key="data">{date}</span>] : []),
   ];
   if (parts.length === 0 && !href) return null;
