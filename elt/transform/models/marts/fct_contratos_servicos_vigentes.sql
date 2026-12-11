@@ -103,6 +103,24 @@ despesas_licitacao as (
         regexp_replace(fornecedor_cpf_cnpj, '[^\d]', '', 'g')
 ),
 
+-- Restos a pagar do fornecedor sem numero de licitacao: no caixa do ano, contratos com licitacao recebem sua parte
+-- (rateada como no fornecedor); sem isso, o pago do contrato perde restos de anos anteriores. Contratos sem licitacao
+-- ja recebem essa parte pelo total do fornecedor, entao nao ha contagem dupla.
+restos_sem_licitacao_fornecedor as (
+    select
+        portal_slug,
+        empresa_id,
+        ano,
+        regexp_replace(fornecedor_cpf_cnpj, '[^\d]', '', 'g') as cnpj_clean,
+        sum(coalesce(liquidado, 0)) as total_liquidado,
+        sum(coalesce(pago, 0)) as total_pago
+    from {{ ref('fct_despesas') }}
+    where fornecedor_cpf_cnpj is not null
+      and fonte = 'restos_a_pagar'
+      and (licitacao_numero is null or trim(licitacao_numero) in ('', '/'))
+    group by portal_slug, empresa_id, ano, regexp_replace(fornecedor_cpf_cnpj, '[^\d]', '', 'g')
+),
+
 totais_licitacao as (
     select
         portal_slug,
@@ -159,6 +177,7 @@ calculado as (
                 case
                     when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != '' then
                         nullif(dl.total_liquidado * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)), 0)
+                        + coalesce(rsl.total_liquidado * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)), 0)
                 end,
                 df.total_liquidado * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)),
                 0
@@ -170,6 +189,7 @@ calculado as (
                 case
                     when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != '' then
                         nullif(dl.total_pago * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)), 0)
+                        + coalesce(rsl.total_pago * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)), 0)
                 end,
                 df.total_pago * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)),
                 0
@@ -221,6 +241,11 @@ calculado as (
        and cb.empresa_id = df.empresa_id
        and cb.ano = df.ano
        and cb.cnpj_clean = df.cnpj_clean
+    left join restos_sem_licitacao_fornecedor rsl
+        on cb.portal_slug = rsl.portal_slug
+       and cb.empresa_id = rsl.empresa_id
+       and cb.ano = rsl.ano
+       and cb.cnpj_clean = rsl.cnpj_clean
 )
 
 select
