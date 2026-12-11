@@ -557,6 +557,47 @@ describe("licitacoes-metrics", () => {
       expect(itens[1].numeroItem).toBe(2);
       expect(itens[1].descricao).toBe("Amoxicilina 500mg");
     });
+
+    it("com a entidade, descarta itens de outra entidade com o mesmo número e mantém os sem entidade", async () => {
+      const comum = {
+        portalSlug: FIXTURE_PORTAL,
+        ano: 2023,
+        licitacaoNumero: "000231/2023",
+      };
+      await seedLicitacaoItem({
+        ...comum,
+        numeroControlePncp: "CTRL-PREFEITURA",
+        numeroItem: 1,
+        descricao: "Item da Prefeitura",
+        empresaId: "7",
+      });
+      await seedLicitacaoItem({
+        ...comum,
+        numeroControlePncp: "CTRL-FUNDO",
+        numeroItem: 2,
+        descricao: "Item do Fundo",
+        empresaId: "9",
+      });
+      await seedLicitacaoItem({
+        ...comum,
+        numeroControlePncp: "CTRL-SEM-ENTIDADE",
+        numeroItem: 3,
+        descricao: "Item sem entidade",
+        empresaId: null,
+      });
+
+      const itens = await getLicitacaoItens(FIXTURE_PORTAL, {
+        ano: 2023,
+        licitacaoNumero: "000231/2023",
+        empresaId: "9",
+      });
+
+      expect(itens.map((i) => i.descricao)).toEqual([
+        "Item do Fundo",
+        "Item sem entidade",
+      ]);
+      expect(itens.map((i) => i.empresaId)).toEqual(["9", null]);
+    });
   });
 
   describe("getLicitacaoItensBatch", () => {

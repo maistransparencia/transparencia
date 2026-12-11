@@ -94,7 +94,8 @@ export function ContratoDetalhesModal({
 }: ContratoDetalhesModalProps) {
   if (!contrato || !isOpen) return null;
 
-  const temAditivo = (contrato.valorAditado ?? 0) > 0;
+  // Aditivo negativo (supressão) também muda o valor contratado.
+  const temAditivo = (contrato.valorAditado ?? 0) !== 0;
 
   const handleLicitacaoClick = () => {
     const licNum = contrato.licitacaoNumero;
@@ -401,7 +402,7 @@ export function ContratoDetalhesModal({
                 <p className="numeric text-brand mt-1 text-left text-lg font-bold tabular-nums">
                   {fmtCurrency(
                     contrato.valorContratadoComAditivos ??
-                      contrato.valorContrato,
+                      contrato.valorContrato + (contrato.valorAditado ?? 0),
                   )}
                 </p>
                 {temAditivo && (
@@ -467,6 +468,12 @@ export function ContratoDetalhesModal({
                       {fmtPercent(contrato.percentualPagoDoContratado)} do valor
                       contratado{temAditivo ? " com aditivos" : ""} já foi pago.
                     </p>
+                    {contrato.percentualPagoDoContratado > 100 && (
+                      <p className="caption">
+                        O pago passa do valor contratado. Pode faltar algum
+                        aditivo nos dados; vale consultar o contrato.
+                      </p>
+                    )}
                   </div>
                 )}
                 <div className="mt-3 space-y-1">
@@ -502,11 +509,19 @@ export function ContratoDetalhesModal({
             <div className="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4">
               <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
                 <span className="text-mute2 text-xs font-medium">
-                  Reservado
+                  {contrato.origemReservado === "restos_a_pagar"
+                    ? "Reservado em anos anteriores"
+                    : "Reservado"}
                 </span>
                 <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
                   {fmtCurrency(contrato.totalEmpenhado)}
                 </p>
+                {contrato.origemReservado === "restos_a_pagar" && (
+                  <p className="caption mt-1">
+                    Sem reserva nova em {contrato.ano}: são contas de anos
+                    anteriores (restos a pagar).
+                  </p>
+                )}
               </div>
 
               <div className="border-line bg-page min-w-0 rounded-md border p-3.5">

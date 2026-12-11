@@ -25,7 +25,7 @@ models:
         tests:
           - not_null
       - name: empresa_id
-        description: "Entidade compradora (dim_orgao) pelo CNPJ do órgão no PNCP; nula quando o CNPJ não bate com nenhuma entidade do portal."
+        description: "Entidade compradora (dim_orgao) pelo CNPJ do órgão no PNCP; nula quando o CNPJ não bate com nenhuma entidade do portal ou é de mais de uma entidade."
         data_type: text
       - name: numero_controle_pncp
         description: "Chave única da compra no PNCP; identifica a compra do item (licitacao_numero não é único entre modalidades)."
@@ -92,17 +92,20 @@ models:
 
 unit_tests:
   - name: test_itens_recebem_a_entidade_pelo_cnpj_do_orgao
-    description: "O item leva o empresa_id da entidade cujo CNPJ é o do órgão comprador no PNCP; sem correspondência, fica nulo"
+    description: "O item leva o empresa_id da entidade cujo CNPJ é o do órgão comprador no PNCP (da compra ou do próprio item); sem correspondência ou com CNPJ de mais de uma entidade, fica nulo"
     model: fct_licitacoes_itens
     given:
       - input: ref('stg_pncp__itens')
         rows:
           - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-FUNDO", ano_compra: 2023, sequencial_compra: 1, numero_compra: "000231/2023", numero_item: 1, descricao: "Coleta de residuos", quantidade: 1, valor_unitario_estimado: 10.00, valor_total_estimado: 10.00 }
           - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-OUTRO", ano_compra: 2023, sequencial_compra: 2, numero_compra: "000232/2023", numero_item: 1, descricao: "Papel", quantidade: 1, valor_unitario_estimado: 5.00, valor_total_estimado: 5.00 }
+          - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-COMPARTILHADO", ano_compra: 2023, sequencial_compra: 3, numero_compra: "000233/2023", numero_item: 1, descricao: "Combustivel", quantidade: 1, valor_unitario_estimado: 7.00, valor_total_estimado: 7.00 }
+          - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-SEM-COMPRA", cnpj_orgao: "43472312000100", ano_compra: 2023, sequencial_compra: 4, numero_compra: "000234/2023", numero_item: 1, descricao: "Pneus", quantidade: 1, valor_unitario_estimado: 3.00, valor_total_estimado: 3.00 }
       - input: ref('stg_pncp__compras')
         rows:
           - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-FUNDO", cnpj_orgao: "43.472.312/0001-00", ano_compra: 2023, sequencial_compra: 1, numero_compra: "000231/2023" }
           - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-OUTRO", cnpj_orgao: "99.999.999/0001-99", ano_compra: 2023, sequencial_compra: 2, numero_compra: "000232/2023" }
+          - { portal_slug: "cidade-x", numero_controle_pncp: "CTRL-COMPARTILHADO", cnpj_orgao: "11.111.111/0001-11", ano_compra: 2023, sequencial_compra: 3, numero_compra: "000233/2023" }
       - input: ref('seed_pncp_licitacoes_mapeamento')
         rows: []
       - input: ref('stg_pncp__itens_resultados')
@@ -111,7 +114,12 @@ unit_tests:
         rows:
           - { portal_slug: "cidade-x", empresa_id: "9", orgao_nome: "FUNDO MUNICIPAL DE DEFESA AMBIENTAL", cnpj: "43472312000100" }
           - { portal_slug: "cidade-x", empresa_id: "7", orgao_nome: "PREFEITURA", cnpj: "28920999000106" }
+          - { portal_slug: "cidade-x", empresa_id: "10", orgao_nome: "FUNDO A", cnpj: "11111111000111" }
+          - { portal_slug: "cidade-x", empresa_id: "11", orgao_nome: "FUNDO B", cnpj: "11111111000111" }
+          - { portal_slug: "cidade-x", empresa_id: "12", orgao_nome: "SEM CNPJ", cnpj: "" }
     expect:
       rows:
         - { numero_controle_pncp: "CTRL-FUNDO", empresa_id: "9" }
         - { numero_controle_pncp: "CTRL-OUTRO", empresa_id: null }
+        - { numero_controle_pncp: "CTRL-COMPARTILHADO", empresa_id: null }
+        - { numero_controle_pncp: "CTRL-SEM-COMPRA", empresa_id: "9" }

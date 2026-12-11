@@ -727,3 +727,10 @@ status: open
 - Testes unitários dbt de `fct_contratos_servicos_vigentes`: base pelos restos (sem empenho do ano), rateio da base entre contratos, `dl` zero caindo no total do fornecedor, `inexecutado` quando só restos foram pagos.
 - Base da mesma base com `dl` zero cai no total do fornecedor (`nullif(...)` + `coalesce`), mesmo padrão do caixa.
 - CSV de contratos sem as colunas de caixa do ano; modal do contrato ainda diz "Liquidado"; ordem padrão da tabela segue `total_pago` (caixa).
+
+## Deferred from: code review of spec-29-3 vida do contrato (2026-12-11)
+
+- Restos pagos depois do fim da vigência não entram no "pago desde o início": `fct_contratos_servicos_vigentes` só tem os anos em que o contrato está vigente. Corrigir pede um histórico de pagamentos por contrato fora do grão vigente.
+- `origem_reservado` e `vinculo_reservado` repetem a lógica de `empenhado_calc` (coalesce/rateio). Extrair a fonte escolhida num CTE e reaproveitar, com os testes dbt no ar.
+- Contrato com só restos pagos no ano marcado `inexecutado` e contado em "Contratos ainda sem pagamento do valor reservado" na home: sem story.
+- Sem validação no banco (5545 fora do ar): `contratos-servicos-vigentes-historico.spec.ts`, o caso de itens por entidade em `licitacoes-metrics.spec.ts`, o unit test dbt de `fct_licitacoes_itens` com CNPJ compartilhado e o seed com as colunas novas.

@@ -206,4 +206,39 @@ describe("ContratoDetalhesModal: vida do contrato e ano", () => {
       "Os dados começam em 2021.",
     );
   });
+
+  it("reservado de restos a pagar: a faixa do ano não diz que é reserva do ano", () => {
+    abrir({ ...comHistorico, origemReservado: "restos_a_pagar" });
+    const faixa = screen.getByTestId("contrato-so-no-ano");
+    expect(faixa).toHaveTextContent("Reservado em anos anteriores");
+    expect(faixa).toHaveTextContent(
+      "Sem reserva nova em 2026: são contas de anos anteriores (restos a pagar).",
+    );
+  });
+
+  it("aditivo negativo (supressão) reduz o valor contratado", () => {
+    abrir({
+      ...base,
+      valorContrato: 1000,
+      valorAditado: -200,
+      valorContratadoComAditivos: 800,
+    });
+    const bloco = screen.getByTestId("contrato-valor-contratado");
+    expect(bloco).toHaveTextContent("Valor contratado com aditivos");
+    expect(bloco).toHaveTextContent("R$ 800,00");
+  });
+
+  it("sem a soma calculada (outra fonte), soma os aditivos no próprio bloco", () => {
+    abrir({ ...base, valorContrato: 1000, valorAditado: 500 });
+    expect(screen.getByTestId("contrato-valor-contratado")).toHaveTextContent(
+      "R$ 1.500,00",
+    );
+  });
+
+  it("pago acima do contratado ganha nota para conferir", () => {
+    abrir({ ...comHistorico, percentualPagoDoContratado: 130 });
+    expect(screen.getByTestId("contrato-desde-inicio")).toHaveTextContent(
+      "O pago passa do valor contratado.",
+    );
+  });
 });

@@ -155,6 +155,33 @@ Rejeitados (pós-merge):
 - `expression_is_true` de reservado ≥ entregue da base é verdade por construção: inofensivo.
 - Corpo da spec (linha do contrato com "Falta pagar") desatualizado: o Change Log de 2026-12-11 vale; a regra do review não edita a spec.
 
+### Review Findings (vida do contrato, 2026-12-11)
+
+- [ ] [Review][Decision] "Desde o início" soma anos depois do ano escolhido — `historicoDoContrato` agrega todos os anos do mart; com `?ano=2024` a faixa mostra 2023–2026 ao lado de "Só em 2024" [packages/db/src/queries/contratos-servicos-vigentes.ts:historicoDoContrato].
+- [ ] [Review][Decision] Pago desde o início pode ser estimativa sem aviso e a diferença com a tabela do processo não é explicada — o caixa inclui restos sem número de licitação rateados pelo fornecedor; `desdeInicioEstimado` olha só o vínculo do reservado; a janela explica a diferença do reservado (5,40 mi × 5,13 mi), não a do pago (4,16 mi × 3,30 mi).
+- [x] [Review][Patch] Faixa do ano dizia "Reservado" quando o valor vem de restos a pagar [apps/web/components/contrato-detalhes-modal.tsx]
+- [x] [Review][Patch] Rodapé da home "reservados em {ano}" somava reservado de restos de anos anteriores [apps/web/app/[portalSlug]/loader.ts]
+- [x] [Review][Patch] `desdeInicioEstimado` ligava com ano de restos que fica fora da soma [packages/db/src/queries/contratos-servicos-vigentes.ts]
+- [x] [Review][Patch] Aditivo negativo (supressão) era ignorado no valor contratado [packages/db/src/queries/contratos-servicos-vigentes.ts, contrato-detalhes-modal.tsx]
+- [x] [Review][Patch] Contrato de outra fonte (educação) com aditivo: rótulo "com aditivos" e valor só do original [apps/web/components/contrato-detalhes-modal.tsx]
+- [x] [Review][Patch] Pago acima de 100% do contratado sem explicação [apps/web/components/contrato-detalhes-modal.tsx]
+- [x] [Review][Patch] Itens: CNPJ de mais de uma entidade ia para uma delas pela ordem de texto do id; CNPJ vazio; item sem compra ficava sem entidade [elt/transform/models/marts/fct_licitacoes_itens.sql]
+- [x] [Review][Patch] Seed de `fct_contratos_servicos_vigentes` sem `origem_reservado`/`vinculo_reservado` (NOT NULL com contrato): quebraria três specs de integração [packages/db/tests/fixtures/seed.ts]
+- [x] [Review][Patch] Sem teste de integração da vida do contrato nem do filtro de itens por entidade [packages/db/src/queries/__tests__/]
+- [x] [Review][Defer] Restos pagos depois do fim da vigência ficam fora do pago desde o início (o mart só tem anos vigentes) — deferred: muda o grão do mart.
+- [x] [Review][Defer] `origem_reservado`/`vinculo_reservado` repetem a expressão do `empenhado_calc` — deferred: refatorar num CTE com o banco de teste no ar.
+- [x] [Review][Defer] Contrato só com restos pagos marcado `inexecutado` alimenta o alerta da home — deferred: já registrado; sem story.
+
+Rejeitados (vida do contrato):
+- `R$ 0,00` no pago sem dado: a faixa só aparece quando o histórico existe, e reservado e pago vêm da mesma linha.
+- "Só em 0": `ano` é NOT NULL no mart.
+- Linha com `sem_empenho` dizendo "Reservado em {ano}": mostra R$ 0,00, raro.
+- Razão zero marcando `exercicio`: o valor também é zero; nada exibido muda.
+- Aditivos 4,75× o original: decisão do Julio (soma com a nota "informados pela Prefeitura").
+- Rótulo curto do OG ("inclui anos anteriores"): espaço do card, documentado no llms.
+- Import de `@transparencia/db/src/...` no cliente: padrão já usado em outros componentes de cliente.
+- `aria-label` repetindo o `h4`, barra do ano sem `role`, faixas com marcação diferente, identificadores em português: cosméticos.
+
 ## Verification
 
 **Commands:**

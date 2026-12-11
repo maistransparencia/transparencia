@@ -238,8 +238,8 @@ function contratadoComAditivos(
   ContratoServicoVigente,
   "valorContratadoComAditivos" | "percentualPagoDoContratado"
 > {
-  const valorContratadoComAditivos =
-    Math.max(0, valorContrato) + Math.max(0, valorAditado);
+  // Aditivo negativo (supressão) reduz o valor contratado.
+  const valorContratadoComAditivos = valorContrato + valorAditado;
   if (valorContratadoComAditivos <= 0) return {};
   return {
     valorContratadoComAditivos,
@@ -274,7 +274,7 @@ function historicoDoContrato(portalSlug: string) {
       sql<number>`coalesce(sum(total_empenhado) filter (where origem_reservado = 'exercicio' and vinculo_reservado = 'processo'), 0)`.as(
         "total_empenhado_desde_inicio_pelo_processo",
       ),
-      sql<boolean>`bool_or(vinculo_reservado = 'fornecedor')`.as(
+      sql<boolean>`coalesce(bool_or(vinculo_reservado = 'fornecedor') filter (where origem_reservado = 'exercicio'), false)`.as(
         "desde_inicio_estimado",
       ),
     ])
