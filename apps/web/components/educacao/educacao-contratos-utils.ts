@@ -15,7 +15,10 @@ export function formatCategoriaLabel(cat: EducacaoCategoriaContrato): string {
 // Sem "entregue e não pago": /educacao mostra o saldo pendente (reservado menos pago).
 export function educacaoDtoToContratoServicoVigente(
   c: EducacaoContratoDTO,
-): Omit<ContratoServicoVigente, "entregueNaoPago" | "origemReservado"> {
+): Omit<
+  ContratoServicoVigente,
+  "entregueNaoPago" | "origemReservado" | "vinculoReservado"
+> {
   const percentualPago =
     c.totalEmpenhado > 0 ? (c.totalPago / c.totalEmpenhado) * 100 : 0;
   const statusExecucao = (() => {

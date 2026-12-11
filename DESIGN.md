@@ -456,6 +456,7 @@ Lista de compras do PNCP em `/licitacoes`: usa a `DenseTable` sem variação (ca
 ### `ModalDialog`
 
 O detalhamento completo abre em `ModalDialog` do design system (regra 24). Este spec não altera o `ModalDialog`; só exige que o conteúdo use os elementos base e papéis.
+- **Valores com recortes de tempo diferentes vão em faixas com título explícito**, nunca lado a lado sem aviso. No detalhe do contrato: primeiro o "Valor contratado com aditivos" (soma derivada, com o original e os aditivos e a nota dizendo que é soma); depois "Desde o início do contrato ({primeiro}–{último ano com dados})" (reservado, pago e o percentual sobre o contratado); por fim "Só em {ano}" (reservado, entregue, pago e entregue e não pago, com "Valores de {ano}"). Cada faixa é um bloco com `h4` e borda `{colors.line}`; notas de estimativa em `caption` dentro da faixa a que se referem.
 
 ### `veredito-badge`, `resumo-linha` e `card-rodape`
 

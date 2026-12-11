@@ -281,6 +281,7 @@ export function ContratosServicosVigentesSection({
           saldoPendente: searchDetail.valor || 0,
           entregueNaoPago: 0,
           origemReservado: "exercicio",
+          vinculoReservado: "processo",
           percentualPago: 0,
           statusExecucao,
         };

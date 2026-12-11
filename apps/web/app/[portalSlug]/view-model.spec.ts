@@ -183,6 +183,13 @@ describe("buildVisaoGeralViewModel - licitacoesCardData", () => {
     );
   });
 
+  it("rodapé do card de contratos diz que o valor é o reservado do ano", () => {
+    const vm = buildVisaoGeralViewModel(makeRawVisaoGeral());
+    expect(vm.licitacoesCardData.footerText).toMatch(
+      /reservados em \d{4} para contratos de serviço vigentes$/,
+    );
+  });
+
   it("exibe contagem de compras em andamento no plural quando maior que 1 ou zero", () => {
     const rawZero = makeRawVisaoGeral({ licitacoesEmAndamentoCount: 0 });
     const vmZero = buildVisaoGeralViewModel(rawZero);

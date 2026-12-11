@@ -483,7 +483,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     ],
     footerText:
       contratosServicos.totalEmpenhado > 0
-        ? `${fmtCompact(contratosServicos.totalEmpenhado)} em contratos de serviços vigentes`
+        ? `${fmtCompact(contratosServicos.totalEmpenhado)} reservados em ${selectedYear} para contratos de serviço vigentes`
         : undefined,
   };
 

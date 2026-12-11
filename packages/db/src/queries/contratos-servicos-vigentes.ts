@@ -44,12 +44,34 @@ export interface ContratoServicoVigente {
   entregueNaoPago: number;
   /** Pago sobre reservado, na mesma base. */
   percentualPago: number;
+  /** Primeiro e último ano com dados do contrato no portal (todos os exercícios em que esteve vigente). */
+  anoInicioDados?: number;
+  anoFimDados?: number;
+  /** Reservado desde o início: só o empenho de cada ano, sem os restos (que repetiriam o empenho antigo). */
+  totalEmpenhadoDesdeInicio?: number;
+  /** Pago desde o início: caixa de cada ano, com os restos a pagar. */
+  totalPagoDesdeInicio?: number;
+  /** Valor original mais os aditivos informados pela Prefeitura (soma calculada, não um campo da fonte). */
+  valorContratadoComAditivos?: number;
+  /** Pago desde o início sobre o valor contratado com aditivos. */
+  percentualPagoDoContratado?: number;
+  /** Parte do reservado desde o início que veio pelo número do processo; o resto foi rateado pelo fornecedor. */
+  totalEmpenhadoDesdeInicioPeloProcesso?: number;
+  /** Algum ano do contrato teve o reservado rateado pelo fornecedor: o total é estimado. */
+  desdeInicioEstimado?: boolean;
+  /** Como o reservado do ano chegou ao contrato: pelo número do processo ou rateado pelo fornecedor. */
+  vinculoReservado: VinculoReservadoContrato;
   statusExecucao: StatusExecucaoContrato;
 }
 
 export type OrigemReservadoContrato =
   | "exercicio"
   | "restos_a_pagar"
+  | "sem_empenho";
+
+export type VinculoReservadoContrato =
+  | "processo"
+  | "fornecedor"
   | "sem_empenho";
 
 function toIsoDateString(val: unknown): string | null {
@@ -87,6 +109,13 @@ type ContratoRow = {
   total_liquidado_base_empenhado?: string | number | null;
   total_pago_base_empenhado?: string | number | null;
   origem_reservado?: string | null;
+  ano_inicio_dados?: string | number | null;
+  ano_fim_dados?: string | number | null;
+  total_empenhado_desde_inicio?: string | number | null;
+  total_pago_desde_inicio?: string | number | null;
+  total_empenhado_desde_inicio_pelo_processo?: string | number | null;
+  desde_inicio_estimado?: boolean | null;
+  vinculo_reservado?: string | null;
   status_execucao?: string | null;
 };
 
@@ -175,8 +204,83 @@ function mapRowToContratoServicoVigente(
     saldoPendente,
     entregueNaoPago,
     percentualPago,
+    anoInicioDados: optionalNumber(row.ano_inicio_dados),
+    anoFimDados: optionalNumber(row.ano_fim_dados),
+    totalEmpenhadoDesdeInicio: optionalNumber(row.total_empenhado_desde_inicio),
+    totalPagoDesdeInicio: optionalNumber(row.total_pago_desde_inicio),
+    ...contratadoComAditivos(
+      valorContrato,
+      valorAditado,
+      optionalNumber(row.total_pago_desde_inicio),
+    ),
+    totalEmpenhadoDesdeInicioPeloProcesso: optionalNumber(
+      row.total_empenhado_desde_inicio_pelo_processo,
+    ),
+    desdeInicioEstimado:
+      row.desde_inicio_estimado == null
+        ? undefined
+        : Boolean(row.desde_inicio_estimado),
+    // Sem a coluna (fallback em fct_contratos), o vínculo não é conhecido; tratado como processo, sem nota de estimativa.
+    vinculoReservado: (() => {
+      if (row.vinculo_reservado === "fornecedor") return "fornecedor";
+      if (row.vinculo_reservado === "sem_empenho") return "sem_empenho";
+      return "processo";
+    })(),
     statusExecucao,
   };
+}
+
+function contratadoComAditivos(
+  valorContrato: number,
+  valorAditado: number,
+  totalPagoDesdeInicio: number | undefined,
+): Pick<
+  ContratoServicoVigente,
+  "valorContratadoComAditivos" | "percentualPagoDoContratado"
+> {
+  const valorContratadoComAditivos =
+    Math.max(0, valorContrato) + Math.max(0, valorAditado);
+  if (valorContratadoComAditivos <= 0) return {};
+  return {
+    valorContratadoComAditivos,
+    percentualPagoDoContratado:
+      totalPagoDesdeInicio === undefined
+        ? undefined
+        : (totalPagoDesdeInicio / valorContratadoComAditivos) * 100,
+  };
+}
+
+function optionalNumber(val: string | number | null | undefined) {
+  return val == null ? undefined : Number(val);
+}
+
+/**
+ * Totais do contrato em todos os exercícios do mart (grão contrato × ano), agregados antes do join (Regra 22).
+ * O entregue fica de fora: nos restos a pagar, o liquidado repete o que já tinha sido entregue no ano anterior.
+ */
+function historicoDoContrato(portalSlug: string) {
+  return db
+    .selectFrom("fct_contratos_servicos_vigentes")
+    .select([
+      "portal_slug",
+      "empresa_id",
+      "contrato_numero",
+      sql<number>`min(ano)`.as("ano_inicio_dados"),
+      sql<number>`max(ano)`.as("ano_fim_dados"),
+      sql<number>`coalesce(sum(total_empenhado) filter (where origem_reservado = 'exercicio'), 0)`.as(
+        "total_empenhado_desde_inicio",
+      ),
+      sql<number>`coalesce(sum(total_pago), 0)`.as("total_pago_desde_inicio"),
+      sql<number>`coalesce(sum(total_empenhado) filter (where origem_reservado = 'exercicio' and vinculo_reservado = 'processo'), 0)`.as(
+        "total_empenhado_desde_inicio_pelo_processo",
+      ),
+      sql<boolean>`bool_or(vinculo_reservado = 'fornecedor')`.as(
+        "desde_inicio_estimado",
+      ),
+    ])
+    .where("portal_slug", "=", portalSlug)
+    .groupBy(["portal_slug", "empresa_id", "contrato_numero"])
+    .as("hist");
 }
 
 export async function getContratosServicosVigentes(
@@ -191,6 +295,12 @@ export async function getContratosServicosVigentes(
         join
           .onRef("o.portal_slug", "=", "csv.portal_slug")
           .onRef("o.empresa_id", "=", "csv.empresa_id"),
+      )
+      .leftJoin(historicoDoContrato(portalSlug), (join) =>
+        join
+          .onRef("hist.portal_slug", "=", "csv.portal_slug")
+          .onRef("hist.empresa_id", "=", "csv.empresa_id")
+          .onRef("hist.contrato_numero", "=", "csv.contrato_numero"),
       )
       .leftJoin(
         db
@@ -277,6 +387,13 @@ export async function getContratosServicosVigentes(
         "csv.total_liquidado_base_empenhado",
         "csv.total_pago_base_empenhado",
         "csv.origem_reservado",
+        "hist.ano_inicio_dados",
+        "hist.ano_fim_dados",
+        "hist.total_empenhado_desde_inicio",
+        "hist.total_pago_desde_inicio",
+        "hist.total_empenhado_desde_inicio_pelo_processo",
+        "hist.desde_inicio_estimado",
+        "csv.vinculo_reservado",
         "csv.status_execucao",
       ])
       .where("csv.portal_slug", "=", portalSlug)
@@ -324,6 +441,12 @@ export async function getContratoByNumero(
           .onRef("o.portal_slug", "=", "csv.portal_slug")
           .onRef("o.empresa_id", "=", "csv.empresa_id"),
       )
+      .leftJoin(historicoDoContrato(cleanSlug), (join) =>
+        join
+          .onRef("hist.portal_slug", "=", "csv.portal_slug")
+          .onRef("hist.empresa_id", "=", "csv.empresa_id")
+          .onRef("hist.contrato_numero", "=", "csv.contrato_numero"),
+      )
       .leftJoin(
         db
           .selectFrom("fct_contratos")
@@ -409,6 +532,13 @@ export async function getContratoByNumero(
         "csv.total_liquidado_base_empenhado",
         "csv.total_pago_base_empenhado",
         "csv.origem_reservado",
+        "hist.ano_inicio_dados",
+        "hist.ano_fim_dados",
+        "hist.total_empenhado_desde_inicio",
+        "hist.total_pago_desde_inicio",
+        "hist.total_empenhado_desde_inicio_pelo_processo",
+        "hist.desde_inicio_estimado",
+        "csv.vinculo_reservado",
         "csv.status_execucao",
       ])
       .where("csv.portal_slug", "=", cleanSlug)

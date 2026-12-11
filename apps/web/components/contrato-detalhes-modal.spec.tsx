@@ -129,3 +129,81 @@ describe("ContratoDetalhesModal: link para a licitação", () => {
     expect(screen.queryByText("Saldo Pendente")).not.toBeInTheDocument();
   });
 });
+
+describe("ContratoDetalhesModal: vida do contrato e ano", () => {
+  const comHistorico: ContratoDetalhesData = {
+    ...base,
+    ano: 2026,
+    dataInicio: "2023-03-29",
+    valorContrato: 1354315.21,
+    valorAditado: 6432997.24,
+    valorContratadoComAditivos: 7787312.45,
+    totalEmpenhado: 1717350.11,
+    anoInicioDados: 2023,
+    anoFimDados: 2026,
+    totalEmpenhadoDesdeInicio: 5398846.51,
+    totalPagoDesdeInicio: 4157415.66,
+    percentualPagoDoContratado: 53.39,
+    totalEmpenhadoDesdeInicioPeloProcesso: 5131472.79,
+    desdeInicioEstimado: true,
+    vinculoReservado: "processo",
+  };
+
+  it("destaca o valor contratado com aditivos e diz que é uma soma", () => {
+    abrir(comHistorico);
+    const bloco = screen.getByTestId("contrato-valor-contratado");
+    expect(bloco).toHaveTextContent("Valor contratado com aditivos");
+    expect(bloco).toHaveTextContent("R$ 7.787.312,45");
+    expect(bloco).toHaveTextContent(
+      "Original R$ 1.354.315,21 · aditivos R$ 6.432.997,24",
+    );
+    expect(bloco).toHaveTextContent(
+      "Soma do valor original com os aditivos informados pela Prefeitura.",
+    );
+  });
+
+  it("mostra a vida do contrato com período, percentual sobre o contratado e a conciliação com o processo", () => {
+    abrir(comHistorico);
+    const faixa = screen.getByTestId("contrato-desde-inicio");
+    expect(faixa).toHaveTextContent("Desde o início do contrato (2023–2026)");
+    expect(faixa).toHaveTextContent("R$ 5.398.846,51");
+    expect(faixa).toHaveTextContent("R$ 4.157.415,66");
+    expect(faixa).toHaveTextContent(
+      "do valor contratado com aditivos já foi pago.",
+    );
+    expect(faixa).toHaveTextContent(
+      "Só pelo número do processo, o reservado é R$ 5.131.472,79.",
+    );
+    expect(faixa).toHaveTextContent("O valor entregue aparece só ano a ano");
+    expect(faixa).not.toHaveTextContent("Entregue e não pago");
+  });
+
+  it("a faixa do ano tem título e nota explícitos", () => {
+    abrir({ ...comHistorico, vinculoReservado: "fornecedor" });
+    const faixa = screen.getByTestId("contrato-so-no-ano");
+    expect(faixa).toHaveTextContent("Só em 2026");
+    expect(faixa).toHaveTextContent("Pago sobre o reservado em 2026");
+    expect(faixa).toHaveTextContent("Valores de 2026.");
+    expect(faixa).toHaveTextContent(
+      "Valor estimado: este fornecedor tem empenhos",
+    );
+  });
+
+  it("sem histórico (outra fonte), não mostra a faixa desde o início nem soma aditivos", () => {
+    abrir(base);
+    expect(screen.queryByTestId("contrato-desde-inicio")).toBeNull();
+    expect(screen.getByTestId("contrato-valor-contratado")).toHaveTextContent(
+      "Valor contratado",
+    );
+    expect(
+      screen.getByTestId("contrato-valor-contratado"),
+    ).not.toHaveTextContent("aditivos");
+  });
+
+  it("avisa quando os dados começam depois do início do contrato", () => {
+    abrir({ ...comHistorico, dataInicio: "2019-01-01", anoInicioDados: 2021 });
+    expect(screen.getByTestId("contrato-desde-inicio")).toHaveTextContent(
+      "Os dados começam em 2021.",
+    );
+  });
+});
