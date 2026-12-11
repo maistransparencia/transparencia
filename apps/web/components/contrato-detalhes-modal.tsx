@@ -15,14 +15,6 @@ import Link from "next/link";
 import type React from "react";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
-function periodoDosDados(contrato: ContratoDetalhesData): string {
-  const { anoInicioDados, anoFimDados } = contrato;
-  if (anoFimDados === undefined || anoFimDados === anoInicioDados) {
-    return String(anoInicioDados);
-  }
-  return `${anoInicioDados}–${anoFimDados}`;
-}
-
 /** O contrato começou antes do primeiro ano com dados (o portal guarda só alguns exercícios). */
 function dadosComecamDepois(contrato: ContratoDetalhesData): boolean {
   if (!contrato.dataInicio || contrato.anoInicioDados === undefined) {
@@ -423,13 +415,11 @@ export function ContratoDetalhesModal({
           {contrato.totalEmpenhadoDesdeInicio !== undefined &&
             contrato.anoInicioDados !== undefined && (
               <section
-                aria-label="Desde o início do contrato"
+                aria-label={`Desde o início do contrato até ${contrato.ano}`}
                 className="border-line rounded-md border p-4"
                 data-testid="contrato-desde-inicio"
               >
-                <h4>
-                  Desde o início do contrato ({periodoDosDados(contrato)})
-                </h4>
+                <h4>Desde o início do contrato até {contrato.ano}</h4>
                 <dl className="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
                   <div>
                     <dt className="eyebrow">Reservado</dt>
@@ -490,6 +480,13 @@ export function ContratoDetalhesModal({
                       {contrato.totalEmpenhadoDesdeInicioPeloProcesso !==
                         undefined &&
                         ` Só pelo número do processo, o reservado é ${fmtCurrency(contrato.totalEmpenhadoDesdeInicioPeloProcesso)}.`}
+                    </p>
+                  )}
+                  {contrato.pagoIncluiRestosSemProcesso && (
+                    <p className="caption">
+                      A tabela do processo soma só o que traz o número do
+                      processo. Aqui entram também as contas de anos anteriores
+                      (restos a pagar), que chegam sem esse número.
                     </p>
                   )}
                   <p className="caption">

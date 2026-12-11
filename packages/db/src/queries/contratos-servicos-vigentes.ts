@@ -59,6 +59,8 @@ export interface ContratoServicoVigente {
   totalEmpenhadoDesdeInicioPeloProcesso?: number;
   /** Algum ano do contrato teve o reservado rateado pelo fornecedor: o total é estimado. */
   desdeInicioEstimado?: boolean;
+  /** O pago desde o início inclui restos a pagar sem número do processo: não bate com a tabela do processo. */
+  pagoIncluiRestosSemProcesso?: boolean;
   /** Como o reservado do ano chegou ao contrato: pelo número do processo ou rateado pelo fornecedor. */
   vinculoReservado: VinculoReservadoContrato;
   statusExecucao: StatusExecucaoContrato;
@@ -115,6 +117,7 @@ type ContratoRow = {
   total_pago_desde_inicio?: string | number | null;
   total_empenhado_desde_inicio_pelo_processo?: string | number | null;
   desde_inicio_estimado?: boolean | null;
+  pago_inclui_restos_sem_processo?: boolean | null;
   vinculo_reservado?: string | null;
   status_execucao?: string | null;
 };
@@ -216,6 +219,10 @@ function mapRowToContratoServicoVigente(
     totalEmpenhadoDesdeInicioPeloProcesso: optionalNumber(
       row.total_empenhado_desde_inicio_pelo_processo,
     ),
+    pagoIncluiRestosSemProcesso:
+      row.pago_inclui_restos_sem_processo == null
+        ? undefined
+        : Boolean(row.pago_inclui_restos_sem_processo),
     desdeInicioEstimado:
       row.desde_inicio_estimado == null
         ? undefined
@@ -258,8 +265,8 @@ function optionalNumber(val: string | number | null | undefined) {
  * Totais do contrato em todos os exercícios do mart (grão contrato × ano), agregados antes do join (Regra 22).
  * O entregue fica de fora: nos restos a pagar, o liquidado repete o que já tinha sido entregue no ano anterior.
  */
-function historicoDoContrato(portalSlug: string) {
-  return db
+function historicoDoContrato(portalSlug: string, anoLimite?: number) {
+  const query = db
     .selectFrom("fct_contratos_servicos_vigentes")
     .select([
       "portal_slug",
@@ -277,8 +284,17 @@ function historicoDoContrato(portalSlug: string) {
       sql<boolean>`coalesce(bool_or(vinculo_reservado = 'fornecedor') filter (where origem_reservado = 'exercicio'), false)`.as(
         "desde_inicio_estimado",
       ),
+      sql<boolean>`coalesce(bool_or(total_pago_restos_sem_processo > 0), false)`.as(
+        "pago_inclui_restos_sem_processo",
+      ),
     ])
-    .where("portal_slug", "=", portalSlug)
+    .where("portal_slug", "=", portalSlug);
+  // A vida do contrato vai só até o ano escolhido: anos seguintes ainda não "aconteceram" para quem consulta.
+  const comCorte =
+    anoLimite !== undefined && !Number.isNaN(anoLimite)
+      ? query.where("ano", "<=", anoLimite)
+      : query;
+  return comCorte
     .groupBy(["portal_slug", "empresa_id", "contrato_numero"])
     .as("hist");
 }
@@ -296,7 +312,7 @@ export async function getContratosServicosVigentes(
           .onRef("o.portal_slug", "=", "csv.portal_slug")
           .onRef("o.empresa_id", "=", "csv.empresa_id"),
       )
-      .leftJoin(historicoDoContrato(portalSlug), (join) =>
+      .leftJoin(historicoDoContrato(portalSlug, ano), (join) =>
         join
           .onRef("hist.portal_slug", "=", "csv.portal_slug")
           .onRef("hist.empresa_id", "=", "csv.empresa_id")
@@ -393,6 +409,7 @@ export async function getContratosServicosVigentes(
         "hist.total_pago_desde_inicio",
         "hist.total_empenhado_desde_inicio_pelo_processo",
         "hist.desde_inicio_estimado",
+        "hist.pago_inclui_restos_sem_processo",
         "csv.vinculo_reservado",
         "csv.status_execucao",
       ])
@@ -441,7 +458,7 @@ export async function getContratoByNumero(
           .onRef("o.portal_slug", "=", "csv.portal_slug")
           .onRef("o.empresa_id", "=", "csv.empresa_id"),
       )
-      .leftJoin(historicoDoContrato(cleanSlug), (join) =>
+      .leftJoin(historicoDoContrato(cleanSlug, ano), (join) =>
         join
           .onRef("hist.portal_slug", "=", "csv.portal_slug")
           .onRef("hist.empresa_id", "=", "csv.empresa_id")
@@ -538,6 +555,7 @@ export async function getContratoByNumero(
         "hist.total_pago_desde_inicio",
         "hist.total_empenhado_desde_inicio_pelo_processo",
         "hist.desde_inicio_estimado",
+        "hist.pago_inclui_restos_sem_processo",
         "csv.vinculo_reservado",
         "csv.status_execucao",
       ])

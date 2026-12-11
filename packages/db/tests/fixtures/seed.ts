@@ -445,6 +445,7 @@ export interface ContratosServicosVigentesRow {
   statusExecucao?: "em_execucao" | "concluido" | "inexecutado";
   origemReservado?: "exercicio" | "restos_a_pagar" | "sem_empenho";
   vinculoReservado?: "processo" | "fornecedor" | "sem_empenho";
+  totalPagoRestosSemProcesso?: number;
 }
 
 export async function seedContratosServicosVigentes(
@@ -470,6 +471,7 @@ export async function seedContratosServicosVigentes(
       status_execucao: row.statusExecucao ?? "em_execucao",
       origem_reservado: row.origemReservado ?? "exercicio",
       vinculo_reservado: row.vinculoReservado ?? "processo",
+      total_pago_restos_sem_processo: row.totalPagoRestosSemProcesso ?? 0,
     })
     .execute();
 }

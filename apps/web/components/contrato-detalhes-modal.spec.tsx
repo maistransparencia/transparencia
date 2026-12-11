@@ -165,7 +165,8 @@ describe("ContratoDetalhesModal: vida do contrato e ano", () => {
   it("mostra a vida do contrato com período, percentual sobre o contratado e a conciliação com o processo", () => {
     abrir(comHistorico);
     const faixa = screen.getByTestId("contrato-desde-inicio");
-    expect(faixa).toHaveTextContent("Desde o início do contrato (2023–2026)");
+    expect(faixa).toHaveTextContent("Desde o início do contrato até 2026");
+    expect(faixa).not.toHaveTextContent("A tabela do processo soma só");
     expect(faixa).toHaveTextContent("R$ 5.398.846,51");
     expect(faixa).toHaveTextContent("R$ 4.157.415,66");
     expect(faixa).toHaveTextContent(
@@ -176,6 +177,15 @@ describe("ContratoDetalhesModal: vida do contrato e ano", () => {
     );
     expect(faixa).toHaveTextContent("O valor entregue aparece só ano a ano");
     expect(faixa).not.toHaveTextContent("Entregue e não pago");
+  });
+
+  it("com pago de restos sem número do processo, explica a diferença para a tabela do processo, uma vez", () => {
+    abrir({ ...comHistorico, pagoIncluiRestosSemProcesso: true });
+    expect(
+      screen.getAllByText(
+        /A tabela do processo soma só o que traz o número do processo/,
+      ),
+    ).toHaveLength(1);
   });
 
   it("a faixa do ano tem título e nota explícitos", () => {
