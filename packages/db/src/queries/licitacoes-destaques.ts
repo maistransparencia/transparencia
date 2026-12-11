@@ -5,7 +5,11 @@ import type {
 
 // Funções puras (sem acesso ao banco): usadas também por componentes de cliente.
 function normalizarTexto(texto: string): string {
-  return texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
 }
 
 const MODALIDADES_SEM_LICITACAO_PROPRIA = [
