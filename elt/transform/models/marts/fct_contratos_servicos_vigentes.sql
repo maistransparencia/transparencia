@@ -172,6 +172,20 @@ calculado as (
             ),
             2
         ) as empenhado_calc,
+        -- De onde veio o reservado: empenho do ano ou, sem ele, restos a pagar de anos anteriores (mesma ordem do empenhado_calc).
+        case
+            when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != ''
+             and coalesce(nullif(dl.total_empenhado_exercicio, 0), nullif(dl.total_empenhado_rap, 0))
+                 * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)) is not null
+            then case when nullif(dl.total_empenhado_exercicio, 0) is not null then 'exercicio' else 'restos_a_pagar' end
+            when nullif(df.total_empenhado_exercicio, 0) is not null
+             and cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0) is not null
+            then 'exercicio'
+            when nullif(df.total_empenhado_rap, 0) is not null
+             and cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0) is not null
+            then 'restos_a_pagar'
+            else 'sem_empenho'
+        end as origem_reservado,
         round(
             coalesce(
                 case
@@ -266,6 +280,7 @@ select
     greatest(0, least(coalesce(pago_calc, 0), coalesce(liquidado_calc, 0)))::numeric(15, 2) as total_pago,
     greatest(0, coalesce(liquidado_base_calc, 0))::numeric(15, 2) as total_liquidado_base_empenhado,
     greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0)))::numeric(15, 2) as total_pago_base_empenhado,
+    origem_reservado,
     case
         when greatest(0, coalesce(liquidado_base_calc, 0)) = 0
          and greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0))) = 0

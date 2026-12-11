@@ -16,6 +16,18 @@ compras as (
     where portal_slug is not null
 ),
 
+-- Entidade compradora pelo CNPJ do orgao no PNCP: o mesmo numero de processo se repete entre entidades.
+orgaos as (
+    -- um orgao por CNPJ, para nao multiplicar itens se o cadastro repetir o CNPJ
+    select distinct on (portal_slug, regexp_replace(cnpj, '[^\d]', '', 'g'))
+        portal_slug,
+        empresa_id,
+        regexp_replace(cnpj, '[^\d]', '', 'g') as cnpj_clean
+    from {{ ref('dim_orgao') }}
+    where cnpj is not null
+    order by portal_slug, regexp_replace(cnpj, '[^\d]', '', 'g'), empresa_id
+),
+
 licitacoes_municipais as (
     select
         portal_slug,
@@ -66,6 +78,8 @@ select
         "i.numero_item"
     ]) }} as item_id,
     coalesce(c.portal_slug, i.portal_slug) as portal_slug,
+    -- nulo quando o CNPJ do orgao nao bate com nenhuma entidade do portal: a busca por entidade aceita o item
+    o.empresa_id,
     i.numero_controle_pncp,
     coalesce(c.origem_dado, i.origem_dado) as origem_dado,
     coalesce(c.modalidade_codigo, 'nao_informada') as modalidade,
@@ -96,6 +110,9 @@ from itens i
 left join compras c
     on c.portal_slug = i.portal_slug
    and c.numero_controle_pncp = i.numero_controle_pncp
+left join orgaos o
+    on o.portal_slug = coalesce(c.portal_slug, i.portal_slug)
+   and o.cnpj_clean = regexp_replace(c.cnpj_orgao, '[^\d]', '', 'g')
 left join licitacoes_municipais l
     on l.portal_slug = coalesce(c.portal_slug, i.portal_slug)
    and l.ano = coalesce(i.ano_compra, c.ano_compra)

@@ -100,6 +100,16 @@ models:
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
                 min_value: 0
+      - name: origem_reservado
+        description: "De onde vem o total_empenhado (e a mesma base de liquidado e pago): exercicio (empenho do ano) ou restos_a_pagar (sem empenho do ano, restos de anos anteriores); sem_empenho quando não há nenhum."
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['exercicio', 'restos_a_pagar', 'sem_empenho']
       - name: status_execucao
         data_type: text
         constraints:
@@ -169,7 +179,7 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", fornecedor_cpf_cnpj: "11.816.706/0001-42", fornecedor_nome: "L.PHILIPPE CONSTRUCOES LTDA", empenhado_liquido: 10615123.41, liquidado: 500776.48, pago: 22034.17 }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2937/24", fornecedor_nome: "L.PHILIPPE CONSTRUCOES LTDA", fornecedor_cnpj: "11.816.706/0001-42", objeto_descricao: "Obras de esgotamento", data_inicio: "2024-06-21", vencimento_atual: "2026-06-21", total_empenhado: 10615123.41, total_liquidado: 500776.48, total_pago: 22034.17 }
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2937/24", fornecedor_nome: "L.PHILIPPE CONSTRUCOES LTDA", fornecedor_cnpj: "11.816.706/0001-42", objeto_descricao: "Obras de esgotamento", data_inicio: "2024-06-21", vencimento_atual: "2026-06-21", total_empenhado: 10615123.41, total_liquidado: 500776.48, total_pago: 22034.17, origem_reservado: "restos_a_pagar" }
 
   - name: test_descarte_contratos_sem_datas
     description: "Valida se contratos que não possuem nem data_inicio nem vencimento_atual cadastrados são descartados do resultado final"
@@ -231,7 +241,7 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", empenhado_liquido: 0.00, liquidado: 1600000.00, pago: 592000.00 }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "0100/25", total_empenhado: 1717000.00, total_liquidado: 2393000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, status_execucao: "em_execucao" }
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "0100/25", total_empenhado: 1717000.00, total_liquidado: 2393000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, origem_reservado: "exercicio", status_execucao: "em_execucao" }
 
   - name: test_caixa_inclui_restos_sem_licitacao
     description: "Contrato com licitação: o caixa do ano soma os restos a pagar do fornecedor sem número de licitação (rateados pelo fornecedor); a mesma base do reservado continua só com o exercício"
