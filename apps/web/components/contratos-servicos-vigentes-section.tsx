@@ -28,6 +28,8 @@ interface ContratosServicosVigentesSectionProps {
   observarUrl?: boolean;
   /** Oculta o cabeçalho próprio quando a página já apresenta a seção. */
   hideHeader?: boolean;
+  /** Oculta o campo de busca da tabela quando a página já tem uma busca própria. */
+  hideSearch?: boolean;
   /** Id do elemento raiz; o "Voltar ao Contrato" da licitação usa o padrão. */
   sectionId?: string;
   /** Âncora da tabela completa, usada pelo link no fim da lista. */
@@ -54,6 +56,7 @@ export function ContratosServicosVigentesSection({
   view = "tabela",
   observarUrl = true,
   hideHeader = false,
+  hideSearch = false,
   sectionId = "contratos-servicos-vigentes",
   fullTableHref,
   sourceLine,
@@ -744,6 +747,7 @@ export function ContratosServicosVigentesSection({
                 ? "bg-line2 border-l-4 border-l-warn font-medium"
                 : undefined;
             }}
+            hideSearch={hideSearch}
             searchPlaceholder="Buscar por fornecedor, CNPJ ou objeto..."
             searchableKeys={[
               "contratoNumero",

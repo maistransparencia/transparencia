@@ -584,8 +584,19 @@ describe("LicitacoesPage", () => {
         "Quais são todas as licitações em andamento?",
       );
       expect(todasLicitacoes).toHaveTextContent(
-        "37 licitações, com busca, ordem por coluna e planilha para baixar",
+        "37 licitações, com ordem por coluna e planilha para baixar",
       );
+      // A busca do topo já procura licitações e contratos; as tabelas não têm busca própria.
+      expect(
+        todasLicitacoes.querySelector(
+          'input[type="search"], input[placeholder^="Buscar"]',
+        ),
+      ).toBeNull();
+      expect(
+        todosContratos.querySelector(
+          'input[type="search"], input[placeholder^="Buscar"]',
+        ),
+      ).toBeNull();
       expect(todosContratos).toHaveTextContent(
         "1 contrato, com filtro pela situação e planilha para baixar",
       );

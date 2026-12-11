@@ -368,7 +368,7 @@ export default async function LicitacoesPage({
             <SectionWithHeader
               id="todas-licitacoes"
               title="Quais são todas as licitações em andamento?"
-              summary={`${licitacoesEmAndamento.length} ${licitacoesEmAndamento.length === 1 ? "licitação" : "licitações"}, com busca, ordem por coluna e planilha para baixar`}
+              summary={`${licitacoesEmAndamento.length} ${licitacoesEmAndamento.length === 1 ? "licitação" : "licitações"}, com ordem por coluna e planilha para baixar`}
               defaultOpen={Boolean(resolvedSearchParams.numero)}
             >
               <LicitacoesEmAndamentoSection
@@ -381,7 +381,7 @@ export default async function LicitacoesPage({
                 view="tabela"
                 observarUrl={false}
                 hideHeader
-                hideSearch={false}
+                hideSearch
               />
               <CardRodape {...sourceLine} />
             </SectionWithHeader>
@@ -402,6 +402,7 @@ export default async function LicitacoesPage({
                 view="tabela"
                 observarUrl={false}
                 hideHeader
+                hideSearch
               />
               <CardRodape {...sourceLine} />
             </SectionWithHeader>
