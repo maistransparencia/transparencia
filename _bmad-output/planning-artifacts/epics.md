@@ -5301,3 +5301,22 @@ So that it reads like the page of cities that have a portal.
 **AC:** comuns da epic; mesmo padrão da 29.3 (as 5 maiores compras do ano selecionado no corpo, link "Ver todas" para a `DenseTable` recolhida em "Para fiscalizar"); `?compra=` continua abrindo "Detalhes da Licitação"; o corte em 500 compras e o aviso de cobertura continuam; o texto diz que só aparecem compras feitas pelo ComprasGov (a API do PNCP está desligada desde 2026-12-02); `llms` atualizado pelos modelos, com `llms:generate`.
 
 **Dependências:** 29.3.
+
+### Story 29.14: Home: Card de Licitações e Contratos
+
+As a citizen opening the portal,  
+I want the home to tell me what the Prefeitura is buying now,  
+So that I see the purchases without having to find the Licitações page.
+
+**Origem:** pedido do Julio em 2026-12-10. Licitações é a página mais visitada depois da home (PostHog, 180 dias) e a home só tem um atalho para ela em "Mais detalhes". O concorrente responde "o que a cidade está comprando" no Resumo, com uma frase e um link.
+
+**Acceptance Criteria:**
+- **Given** a home de uma cidade com portal municipal, **When** há licitações em aberto ou compras no ano, **Then** aparece um card de tema (`TemaCard`) com a pergunta "O que a Prefeitura está comprando agora?" (no ano fechado, com `pickTense`), o número de licitações em aberto e as 3 maiores pelo valor estimado (nome e valor), em lista de linhas (`row-list`).
+- **And** uma linha de apoio com a parte do valor das compras feita sem licitação própria (`ShareMeter`, mesmo texto e nota de /licitacoes); **nunca** veredito "Merece atenção": dispensa e carona são lícitas, e o valor não tem régua legal (regras da Epic 27). O card fica no grupo "Para acompanhar" do resumo da cidade no celular, com tom neutro.
+- **And** os números saem das **mesmas queries** de /licitacoes (regra 2), com teste de paridade entre a home e a página no mesmo ano e portal.
+- **And** o rodapé segue o formato único de Fonte da 29.2 ("portal da Prefeitura"), com a ação "Ver licitações e contratos".
+- **And** cidade sem licitações nem compras no ano: o card não aparece, sem espaço reservado (Epic 27). Cidade sem portal próprio fica fora até a 29.13; se ela tiver terminado, o card usa a mesma lista.
+- **And** posição na home decidida no planning, com o Julio, sem mudar a ordem fixa da Epic 27 por dado. O atalho "Licitações e Contratos" de "Mais detalhes" sai ou fica, conforme essa decisão.
+- **And** textos revisados com o `editor-cidadao`; `llms` pelos modelos; `pnpm test` e `tsc` verdes.
+
+**Dependências:** 29.3 (lista de linhas, `ShareMeter`, Fonte em /licitacoes).
