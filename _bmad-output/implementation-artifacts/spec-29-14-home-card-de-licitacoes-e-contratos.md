@@ -2,7 +2,7 @@
 title: 'Home: Card de Licitações e Contratos'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-review'
+status: 'done'
 baseline_commit: '661172e6649bb49deb2e18d0c30ec767a90f36d1'
 route: 'dispatch'
 context:
