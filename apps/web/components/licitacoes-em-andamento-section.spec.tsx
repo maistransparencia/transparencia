@@ -213,6 +213,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -680,6 +681,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -936,6 +938,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -1323,5 +1326,134 @@ describe("LicitacoesEmAndamentoSection Component", () => {
           ?.getAttribute("aria-labelledby"),
       ).toBeNull();
     });
+  });
+
+  it("evento sem entidade não herda a entidade de um item aberto antes na URL", async () => {
+    window.history.replaceState(null, "", "/porciuncula/licitacoes?entidade=7");
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={[
+          {
+            ...sampleItems[0],
+            licitacaoId: "lic-fundo",
+            empresaId: "9",
+            licitacaoNumero: "000231",
+            objeto: "TRANSPORTE DE RESIDUOS SOLIDOS",
+          },
+        ]}
+      />,
+    );
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", { detail: { numero: "000231" } }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("TRANSPORTE DE RESIDUOS SOLIDOS"),
+    ).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("fora da tabela, pede à API a licitação da entidade do evento", async () => {
+    const buscar = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({}),
+    });
+    vi.stubGlobal("fetch", buscar);
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={sampleItems}
+        portalSlug="porciuncula-rj"
+      />,
+    );
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", {
+        detail: { numero: "999999", empresaId: "9" },
+      }),
+    );
+    await waitFor(() => expect(buscar).toHaveBeenCalled());
+    expect(String(buscar.mock.calls[0][0])).toContain("entidade=9");
+    vi.unstubAllGlobals();
+  });
+
+  it("com a entidade no evento, abre a licitação dela quando o número se repete entre entidades", async () => {
+    const mesmoNumero: LicitacaoEmAndamentoDTO[] = [
+      {
+        ...sampleItems[0],
+        licitacaoId: "lic-prefeitura",
+        empresaId: "7",
+        licitacaoNumero: "000231",
+        objeto: "OBRA DE ESGOTAMENTO SANITARIO",
+      },
+      {
+        ...sampleItems[0],
+        licitacaoId: "lic-fundo",
+        empresaId: "9",
+        licitacaoNumero: "000231",
+        objeto: "TRANSPORTE DE RESIDUOS SOLIDOS",
+      },
+    ];
+    render(<LicitacoesEmAndamentoSection licitacoes={mesmoNumero} />);
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", {
+        detail: { numero: "000231", empresaId: "9" },
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("TRANSPORTE DE RESIDUOS SOLIDOS"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("OBRA DE ESGOTAMENTO SANITARIO"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("no modal, mostra só os itens da entidade da licitação quando o número se repete", () => {
+    const itemBase = {
+      licitacaoNumero: "000231",
+      ano: 2023,
+      portalSlug: "porciuncula-rj",
+      numeroItem: 1,
+      quantidade: 1,
+      unidadeMedida: "UN",
+      valorUnitarioEstimado: 1,
+      valorTotalEstimado: 1,
+      valorUnitarioHomologado: null,
+      valorTotalHomologado: null,
+      percentualDesconto: null,
+      situacaoItem: "em_andamento",
+      fornecedorNome: null,
+      fornecedorCpfCnpj: null,
+    };
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={[
+          {
+            ...sampleItems[0],
+            licitacaoId: "lic-fundo",
+            empresaId: "9",
+            licitacaoNumero: "000231",
+          },
+        ]}
+        itensByLicitacao={{
+          "000231": [
+            {
+              ...itemBase,
+              itemId: "i-fundo",
+              empresaId: "9",
+              descricao: "COLETA DE RESIDUOS",
+            },
+            {
+              ...itemBase,
+              itemId: "i-pref",
+              empresaId: "7",
+              descricao: "TUBOS DE ESGOTO",
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "000231" })[0]);
+    expect(screen.getByText("COLETA DE RESIDUOS")).toBeInTheDocument();
+    expect(screen.queryByText("TUBOS DE ESGOTO")).not.toBeInTheDocument();
   });
 });

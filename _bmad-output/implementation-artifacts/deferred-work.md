@@ -717,3 +717,20 @@ status: open
 - `/licitacoes` serializa licitações e contratos duas vezes (lista + tabela); medir o payload antes de otimizar.
 - ShareMeter "Comprado sem licitação própria" mostra 0,0% quando o ano não tem total por modalidade nem alerta (fallback 0 em `view-model.ts`).
 - Faltam testes de /saude inalterado e de "Voltar ao Contrato" com as duas instâncias de /licitacoes montadas.
+- Marcar só os contratos rateados em `fct_contratos_servicos_vigentes` (flag no mart, rateio em `fct_contratos_servicos_vigentes.sql`, CTE `calculado`) para trocar a nota fixa de estimativa da seção por um aviso por linha.
+- Rateio de `fct_contratos_servicos_vigentes` pode dar ao fornecedor mais pago nos contratos do que o pago a ele em `fct_despesas` (Porciúncula: 3 a 8 fornecedores por ano em 2021-2026; ex. 2022: R$ 1,93 mi nos contratos contra R$ 1,62 mi em despesas). Já existia antes da inclusão dos restos sem licitação no caixa; acontece quando o contrato tem licitação mas não casa por ela e cai no total do fornecedor.
+- `getLicitacaoItens` busca itens só por número e ano (`fct_licitacoes_itens` não tem `empresa_id`): com o mesmo número em duas entidades no mesmo ano, os itens podem vir da outra.
+
+## Deferred from: code review of spec-29-3 correção pós-merge (2026-12-11)
+
+- Testes de integração do packages/db (5545 fora do ar): seed com `total_liquidado_base_empenhado`/`total_pago_base_empenhado` diferentes do caixa em `contratos-servicos-vigentes.spec.ts` e `educacao-metrics.spec.ts`; `getLicitacaoByNumero` com o mesmo número em duas entidades e o fallback sem entidade.
+- Testes unitários dbt de `fct_contratos_servicos_vigentes`: base pelos restos (sem empenho do ano), rateio da base entre contratos, `dl` zero caindo no total do fornecedor, `inexecutado` quando só restos foram pagos.
+- Base da mesma base com `dl` zero cai no total do fornecedor (`nullif(...)` + `coalesce`), mesmo padrão do caixa.
+- CSV de contratos sem as colunas de caixa do ano; modal do contrato ainda diz "Liquidado"; ordem padrão da tabela segue `total_pago` (caixa).
+
+## Deferred from: code review of spec-29-3 vida do contrato (2026-12-11)
+
+- Restos pagos depois do fim da vigência não entram no "pago desde o início": `fct_contratos_servicos_vigentes` só tem os anos em que o contrato está vigente. Corrigir pede um histórico de pagamentos por contrato fora do grão vigente.
+- `origem_reservado` e `vinculo_reservado` repetem a lógica de `empenhado_calc` (coalesce/rateio). Extrair a fonte escolhida num CTE e reaproveitar, com os testes dbt no ar.
+- Contrato com só restos pagos no ano marcado `inexecutado` e contado em "Contratos ainda sem pagamento do valor reservado" na home: sem story.
+- Sem validação no banco (5545 fora do ar): `contratos-servicos-vigentes-historico.spec.ts`, o caso de itens por entidade em `licitacoes-metrics.spec.ts`, o unit test dbt de `fct_licitacoes_itens` com CNPJ compartilhado e o seed com as colunas novas.

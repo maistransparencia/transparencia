@@ -6,6 +6,7 @@ import type {
   LicitacaoItemDTO,
   LicitacaoSituacaoCodigo,
 } from "@transparencia/db";
+import { itensDaLicitacao } from "@transparencia/db/src/queries/licitacao-itens-entidade";
 import {
   Badge,
   CardRodape,
@@ -219,6 +220,7 @@ export function LicitacoesEmAndamentoSection({
       if (url.searchParams.has("numero")) {
         url.searchParams.delete("numero");
       }
+      url.searchParams.delete("entidade");
       if (ano) {
         url.searchParams.set("ano", String(ano));
       } else {
@@ -241,6 +243,7 @@ export function LicitacoesEmAndamentoSection({
       if (typeof window !== "undefined") {
         const url = new URL(window.location.href);
         url.searchParams.delete("numero");
+        url.searchParams.delete("entidade");
         if (contratoInfo.contratoNumero) {
           url.searchParams.set("contratoNumero", contratoInfo.contratoNumero);
         }
@@ -273,6 +276,12 @@ export function LicitacoesEmAndamentoSection({
     if (typeof window !== "undefined" && row.licitacaoNumero) {
       const url = new URL(window.location.href);
       url.searchParams.set("numero", row.licitacaoNumero);
+      // O link compartilhado precisa da entidade: o número se repete entre entidades.
+      if (row.empresaId) {
+        url.searchParams.set("entidade", row.empresaId);
+      } else {
+        url.searchParams.delete("entidade");
+      }
       url.hash = "licitacoes-em-andamento";
       window.history.pushState({}, "", url.pathname + url.search + url.hash);
     }
@@ -372,6 +381,7 @@ export function LicitacoesEmAndamentoSection({
         linkSistemaOrigem?: string | null;
         ano?: number;
         portalSlug?: string;
+        empresaId?: string;
       },
     ) => {
       const urlParams =
@@ -390,8 +400,16 @@ export function LicitacoesEmAndamentoSection({
 
       setHighlightedNumero(numero);
       const cleanNum = numero.trim();
+      // Mesmo número em entidades diferentes: com a entidade informada, só ela serve.
+      // Um evento traz a própria entidade; a da URL pode ser de um item aberto antes.
+      const empresaAlvo = searchDetail
+        ? searchDetail.empresaId || undefined
+        : urlParams?.get("entidade") || undefined;
       const match = tableData.find((t) => {
         if (!t) return false;
+        if (empresaAlvo && t.empresaId && t.empresaId !== empresaAlvo) {
+          return false;
+        }
         if (
           searchDetail?.ano &&
           (t.ano ?? ano) &&
@@ -434,7 +452,7 @@ export function LicitacoesEmAndamentoSection({
         }
         try {
           const res = await fetch(
-            `/api/${encodeURIComponent(targetSlug)}/licitacoes/details?numero=${encodeURIComponent(cleanNum)}${targetAno ? `&ano=${targetAno}` : ""}`,
+            `/api/${encodeURIComponent(targetSlug)}/licitacoes/details?numero=${encodeURIComponent(cleanNum)}${targetAno ? `&ano=${targetAno}` : ""}${empresaAlvo ? `&entidade=${encodeURIComponent(empresaAlvo)}` : ""}`,
           );
           if (res.ok) {
             const data = await res.json();
@@ -544,6 +562,7 @@ export function LicitacoesEmAndamentoSection({
         linkSistemaOrigem?: string | null;
         ano?: number;
         portalSlug?: string;
+        empresaId?: string;
       }>;
       const num = customEvent.detail?.numero || customEvent.detail?.id;
       if (num) {
@@ -1135,12 +1154,13 @@ export function LicitacoesEmAndamentoSection({
 
       {selectedLicitacaoForItens &&
         (() => {
-          const itens =
+          // Os mapas são chaveados pelo número, que se repete entre entidades.
+          const itens = itensDaLicitacao(
             dynamicItensByLicitacao[
               selectedLicitacaoForItens.licitacaoNumero
-            ] ??
-            itensByLicitacao?.[selectedLicitacaoForItens.licitacaoNumero] ??
-            [];
+            ] ?? itensByLicitacao?.[selectedLicitacaoForItens.licitacaoNumero],
+            selectedLicitacaoForItens.empresaId,
+          );
 
           const temEmpenhos =
             empenhosDaSelecionada?.licitacaoId ===

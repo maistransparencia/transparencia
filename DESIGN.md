@@ -446,7 +446,7 @@ Padrão **resposta com régua à esquerda, contagens à direita**: quando a perg
 Lista curta de linhas no corpo da página (licitações em andamento e contratos vigentes em `/licitacoes`), montada só com elementos e papéis, sem token novo.
 - `ul` com divisórias `{colors.line2}` entre as linhas e acima da lista (embaixo, a borda do `CardRodape` fecha; sem linha dupla); cada `li` em duas colunas no desktop, `py-3`. No celular, o nome ocupa a largura toda e o valor desce para a linha da situação.
 - À esquerda: o nome em `p` (`{colors.ink}`, `line-clamp-2`, texto inteiro no `title`); abaixo, `Badge` da situação e o dado de apoio em `caption`; e "Ver detalhes" com estilo de `link`, altura mínima `{spacing.touch-target}`.
-- À direita: o valor no papel `numeric` em bold, com rótulo ou nota em `caption` ("Falta pagar", "empenhado"); sem valor, "Não divulgado" em `caption`.
+- À direita: o valor no papel `numeric` em bold, com rótulo ou nota em `caption` ("Reservado em {ano}" ou "Reservado em anos anteriores", com "entregue R$ X · pago R$ Y" abaixo; "empenhado"); sem valor, "Não divulgado" em `caption`.
 - Fecha com `CardRodape`: a linha de Fonte e, na mesma linha, a ação por âncora para a tabela completa.
 
 ### `filtered-list`
@@ -456,6 +456,7 @@ Lista de compras do PNCP em `/licitacoes`: usa a `DenseTable` sem variação (ca
 ### `ModalDialog`
 
 O detalhamento completo abre em `ModalDialog` do design system (regra 24). Este spec não altera o `ModalDialog`; só exige que o conteúdo use os elementos base e papéis.
+- **Valores com recortes de tempo diferentes vão em faixas com título explícito**, nunca lado a lado sem aviso. No detalhe do contrato: primeiro o "Valor contratado com aditivos" (soma derivada, com o original e os aditivos e a nota dizendo que é soma); depois "Desde o início do contrato até {ano}" (reservado, pago e o percentual sobre o contratado, somados só até o ano escolhido no seletor); por fim "Só em {ano}" (reservado, entregue, pago e entregue e não pago, com "Valores de {ano}"). Cada faixa é um bloco com `h4` e borda `{colors.line}`; notas de estimativa em `caption` dentro da faixa a que se referem.
 
 ### `veredito-badge`, `resumo-linha` e `card-rodape`
 

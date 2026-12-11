@@ -477,13 +477,13 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       },
       {
         count: contratosServicos.totalContratosComPendencia,
-        label: "Contratos sem pagamento registrado",
+        label: "Contratos ainda sem pagamento do valor reservado",
         isAlert: contratosServicos.totalContratosComPendencia > 0,
       },
     ],
     footerText:
       contratosServicos.totalEmpenhado > 0
-        ? `${fmtCompact(contratosServicos.totalEmpenhado)} em contratos de serviços vigentes`
+        ? `${fmtCompact(contratosServicos.totalEmpenhado)} reservados em ${selectedYear} para contratos de serviço vigentes`
         : undefined,
   };
 

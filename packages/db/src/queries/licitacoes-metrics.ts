@@ -571,6 +571,8 @@ export interface LicitacaoEmAndamentoDTO {
 export interface LicitacaoItemDTO {
   itemId: string;
   portalSlug: string;
+  /** Entidade compradora pelo CNPJ do órgão no PNCP; nula quando não foi possível identificar. */
+  empresaId: string | null;
   ano: number;
   licitacaoNumero: string;
   numeroItem: number;
@@ -590,6 +592,8 @@ export interface LicitacaoItemDTO {
 export interface GetLicitacaoItensOptions {
   ano?: number;
   licitacaoNumero: string;
+  /** Entidade dona do processo: o número se repete entre entidades. Itens sem entidade identificada continuam valendo. */
+  empresaId?: string;
 }
 
 export interface GetLicitacoesEmAndamentoOptions {
@@ -818,8 +822,13 @@ export async function getLicitacoesEmAndamentoMetrics(
 export async function getLicitacaoByNumero(
   portalSlug: string,
   licitacaoNumeroOuId: string,
-  ano?: number,
+  options: {
+    ano?: number;
+    /** Entidade dona do processo: o mesmo número pode existir em entidades diferentes no mesmo ano. */
+    empresaId?: string;
+  } = {},
 ): Promise<LicitacaoEmAndamentoDTO | null> {
+  const { ano, empresaId } = options;
   if (
     !portalSlug ||
     typeof portalSlug !== "string" ||
@@ -907,7 +916,10 @@ export async function getLicitacaoByNumero(
       ]),
     );
 
-  const baseQuery = query;
+  const cleanEmpresaId = empresaId?.trim();
+  const baseQuery = cleanEmpresaId
+    ? query.where("l.empresa_id", "=", cleanEmpresaId)
+    : query;
 
   let r =
     ano !== undefined && !Number.isNaN(ano)
@@ -921,6 +933,11 @@ export async function getLicitacaoByNumero(
   if (!r && ano !== undefined && !Number.isNaN(ano)) {
     // Fallback: se o processo licitatório ocorreu em outro exercício (ex: contrato plurianual), busca pelo mais recente
     r = await baseQuery.orderBy("l.ano", "desc").limit(1).executeTakeFirst();
+  }
+
+  // O contrato pode ser de uma entidade (ex: um Fundo) sobre licitação feita por outra (a Prefeitura).
+  if (!r && cleanEmpresaId) {
+    return getLicitacaoByNumero(portalSlug, licitacaoNumeroOuId, { ano });
   }
 
   if (!r) return null;
@@ -1001,6 +1018,7 @@ export async function getLicitacaoItens(
     .select([
       "item_id",
       "portal_slug",
+      "empresa_id",
       "ano",
       "licitacao_numero",
       "numero_item",
@@ -1019,7 +1037,15 @@ export async function getLicitacaoItens(
     .where("portal_slug", "=", cleanSlug)
     .where("licitacao_numero", "=", cleanNumero);
 
-  const baseQuery = query;
+  const cleanEmpresaId = options.empresaId?.trim();
+  const baseQuery = cleanEmpresaId
+    ? query.where((eb) =>
+        eb.or([
+          eb("empresa_id", "=", cleanEmpresaId),
+          eb("empresa_id", "is", null),
+        ]),
+      )
+    : query;
 
   let rows =
     options.ano !== undefined
@@ -1039,6 +1065,7 @@ export async function getLicitacaoItens(
   return rows.map((r) => ({
     itemId: String(r.item_id),
     portalSlug: String(r.portal_slug),
+    empresaId: r.empresa_id != null ? String(r.empresa_id) : null,
     ano: Number(r.ano),
     licitacaoNumero: String(r.licitacao_numero),
     numeroItem: Number(r.numero_item),
@@ -1081,6 +1108,7 @@ export interface GetLicitacaoItensBatchOptions {
 function mapRowToLicitacaoItemDTO(r: {
   item_id?: string | number | null;
   portal_slug?: string | null;
+  empresa_id?: string | number | null;
   ano?: number | null;
   licitacao_numero?: string | null;
   numero_item?: number | null;
@@ -1099,6 +1127,7 @@ function mapRowToLicitacaoItemDTO(r: {
   return {
     itemId: String(r.item_id),
     portalSlug: String(r.portal_slug),
+    empresaId: r.empresa_id != null ? String(r.empresa_id) : null,
     ano: Number(r.ano),
     licitacaoNumero: String(r.licitacao_numero),
     numeroItem: Number(r.numero_item),
@@ -1169,6 +1198,7 @@ export async function getLicitacaoItensBatch(
   const selectColumns = [
     "item_id",
     "portal_slug",
+    "empresa_id",
     "ano",
     "licitacao_numero",
     "numero_item",

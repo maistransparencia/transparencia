@@ -379,12 +379,12 @@ async function fetchRawVisaoGeralData(
     contratosServicos: {
       totalContratosVigentes: contratosServicosVigentes.length,
       totalContratosComPendencia: contratosServicosVigentes.filter(
-        (c) => c.totalPago === 0 && c.totalEmpenhado > 0,
+        (c) => c.totalPagoBaseEmpenhado === 0 && c.totalEmpenhado > 0,
       ).length,
-      totalEmpenhado: contratosServicosVigentes.reduce(
-        (acc, c) => acc + c.totalEmpenhado,
-        0,
-      ),
+      // O rodapé diz "reservados em {ano}": reservado de restos de anos anteriores fica de fora.
+      totalEmpenhado: contratosServicosVigentes
+        .filter((c) => c.origemReservado === "exercicio")
+        .reduce((acc, c) => acc + c.totalEmpenhado, 0),
     },
     radarAlertas: radarAlertas ?? [],
     licitacoesEmAndamentoCount: licitacoesEmAndamento.length,

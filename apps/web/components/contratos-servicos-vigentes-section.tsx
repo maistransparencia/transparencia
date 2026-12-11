@@ -16,7 +16,10 @@ import {
   SegmentedButton,
 } from "@transparencia/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ContratoDetalhesModal } from "./contrato-detalhes-modal";
+import {
+  ContratoDetalhesModal,
+  NOTA_ENTREGUE_NAO_PAGO,
+} from "./contrato-detalhes-modal";
 
 interface ContratosServicosVigentesSectionProps {
   contratos: ContratoServicoVigente[];
@@ -40,6 +43,21 @@ interface ContratosServicosVigentesSectionProps {
 
 /** Quantos contratos a lista do corpo mostra; o resto fica na tabela completa. */
 export const CONTRATOS_NA_LISTA = 5;
+
+/** Sem empenho no ano, o reservado (e o entregue e o pago da linha) vem de restos de anos anteriores. */
+export function rotuloReservado(
+  origem: ContratoServicoVigente["origemReservado"],
+  ano?: number,
+): string {
+  if (origem === "restos_a_pagar") return "Reservado em anos anteriores";
+  return ano ? `Reservado em ${ano}` : "Reservado";
+}
+
+/** Os valores são do exercício e, com vários contratos do mesmo fornecedor, rateados entre eles. */
+export function notaValoresDoAno(ano?: number): string {
+  const periodo = ano ? `de ${ano}` : "do ano";
+  return `Os valores são ${periodo}, não do contrato inteiro. Quando o mesmo fornecedor tem mais de um contrato, o valor de cada um é uma estimativa.`;
+}
 
 type FilterStatus = "em_execucao" | "concluido" | "inexecutado" | "todos";
 
@@ -258,7 +276,12 @@ export function ContratosServicosVigentesSection({
           totalEmpenhado: searchDetail.valor || 0,
           totalLiquidado: 0,
           totalPago: 0,
+          totalLiquidadoBaseEmpenhado: 0,
+          totalPagoBaseEmpenhado: 0,
           saldoPendente: searchDetail.valor || 0,
+          entregueNaoPago: 0,
+          origemReservado: "exercicio",
+          vinculoReservado: "processo",
           percentualPago: 0,
           statusExecucao,
         };
@@ -449,7 +472,7 @@ export function ContratosServicosVigentesSection({
       className: "min-w-[120px] numeric text-left text-mute2 tabular-nums",
     },
     {
-      header: "Empenhado",
+      header: "Reservado",
       accessorKey: "totalEmpenhado",
       align: "right",
       sortable: true,
@@ -462,18 +485,18 @@ export function ContratosServicosVigentesSection({
       exportOnly: true,
     },
     {
-      header: "Liquidado",
-      accessorKey: "totalLiquidado",
+      header: "Entregue",
+      accessorKey: "totalLiquidadoBaseEmpenhado",
       exportOnly: true,
     },
     {
       header: "Pago",
-      accessorKey: "totalPago",
+      accessorKey: "totalPagoBaseEmpenhado",
       exportOnly: true,
     },
     {
-      header: "Saldo Pendente",
-      accessorKey: "saldoPendente",
+      header: "Entregue e não pago",
+      accessorKey: "entregueNaoPago",
       exportOnly: true,
     },
     {
@@ -515,15 +538,16 @@ export function ContratosServicosVigentesSection({
           <div>
             <dt className="eyebrow">Pago</dt>
             <dd className="text-ink mt-1 font-bold tabular-nums">
-              {fmtCurrency(row.totalPago)}
+              {fmtCurrency(row.totalPagoBaseEmpenhado)}
             </dd>
           </div>
           {!inexecutado && (
             <div>
-              <dt className="eyebrow">Saldo</dt>
-              <dd className="text-warn-text mt-1 font-bold tabular-nums">
-                {fmtCurrency(row.saldoPendente)}
+              <dt className="eyebrow">Entregue e não pago</dt>
+              <dd className="text-ink mt-1 font-bold tabular-nums">
+                {fmtCurrency(row.entregueNaoPago)}
               </dd>
+              <dd className="caption mt-1">{NOTA_ENTREGUE_NAO_PAGO}</dd>
             </div>
           )}
         </dl>
@@ -563,10 +587,11 @@ export function ContratosServicosVigentesSection({
     );
   };
 
-  // A query ordena primeiro pelo que já foi pago; a lista quer o maior valor ainda a pagar.
+  // A query ordena primeiro pelo que já foi pago; a lista quer o maior reservado.
   const emExecucao = (contratos ?? [])
     .filter((c) => (c.statusExecucao || "em_execucao") === "em_execucao")
-    .toSorted((a, b) => b.saldoPendente - a.saldoPendente);
+    .toSorted((a, b) => b.totalEmpenhado - a.totalEmpenhado);
+  const notaValores = notaValoresDoAno(ano);
   const totalContratos = contratos?.length ?? 0;
 
   const renderLista = () => (
@@ -599,11 +624,18 @@ export function ContratosServicosVigentesSection({
                   Em Execução
                 </Badge>
               </div>
-              <p className="text-right sm:col-start-2 sm:row-span-3 sm:row-start-1">
-                <span className="caption block">Falta pagar</span>
-                <span className="numeric text-ink block font-bold">
-                  {fmtCurrency(contrato.saldoPendente)}
+              <p className="text-right sm:col-start-2 sm:row-start-1">
+                <span className="caption block">
+                  {rotuloReservado(contrato.origemReservado, ano)}
                 </span>
+                <span className="numeric text-ink block font-bold">
+                  {fmtCurrency(contrato.totalEmpenhado)}
+                </span>
+              </p>
+              {/* No celular as etapas ocupam a largura toda para não espremer o fornecedor. */}
+              <p className="caption col-span-2 sm:col-span-1 sm:col-start-2 sm:row-start-2 sm:text-right">
+                entregue {fmtCurrency(contrato.totalLiquidadoBaseEmpenhado)} ·
+                pago {fmtCurrency(contrato.totalPagoBaseEmpenhado)}
               </p>
               <div className="col-span-2 sm:col-span-1">
                 <button
@@ -619,6 +651,9 @@ export function ContratosServicosVigentesSection({
           ))}
         </ul>
       )}
+      <p className="caption" data-testid="contratos-nota-valores">
+        {notaValores}
+      </p>
       {fullTableHref && totalContratos > 0 && (
         <CardRodape
           {...sourceLine}
@@ -638,7 +673,7 @@ export function ContratosServicosVigentesSection({
       {hideHeader ? null : (
         <SectionHeader
           title="Quais contratos de serviço estão valendo?"
-          description="Empresas contratadas para prestar serviço à Prefeitura, com contrato ainda em vigor. No topo ficam os que têm mais dinheiro ainda a pagar."
+          description={`Empresas contratadas para prestar serviço à Prefeitura, com contrato ainda em vigor. No topo, os que têm mais dinheiro reservado${ano ? ` em ${ano}` : ""}.`}
           action={
             <span className="text-mute2 text-xs font-medium">
               {view === "lista" ? emExecucao.length : filteredContratos.length}{" "}
@@ -653,6 +688,9 @@ export function ContratosServicosVigentesSection({
         renderLista()
       ) : (
         <>
+          <p className="caption" data-testid="contratos-nota-valores">
+            {notaValores}
+          </p>
           {/* Segmented Filter Pills */}
           <div className="border-line flex flex-wrap items-center gap-2 border-b pb-3">
             <span className="text-ink text-xs font-semibold">

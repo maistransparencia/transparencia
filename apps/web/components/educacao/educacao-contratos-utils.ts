@@ -12,9 +12,13 @@ export function formatCategoriaLabel(cat: EducacaoCategoriaContrato): string {
   return "Outros Suprimentos & Serviços";
 }
 
+// Sem "entregue e não pago": /educacao mostra o saldo pendente (reservado menos pago).
 export function educacaoDtoToContratoServicoVigente(
   c: EducacaoContratoDTO,
-): ContratoServicoVigente {
+): Omit<
+  ContratoServicoVigente,
+  "entregueNaoPago" | "origemReservado" | "vinculoReservado"
+> {
   const percentualPago =
     c.totalEmpenhado > 0 ? (c.totalPago / c.totalEmpenhado) * 100 : 0;
   const statusExecucao = (() => {
@@ -51,6 +55,9 @@ export function educacaoDtoToContratoServicoVigente(
     totalEmpenhado: c.totalEmpenhado,
     totalLiquidado: c.totalLiquidado,
     totalPago: c.totalPago,
+    // O DTO de /educacao já vem na mesma base do reservado.
+    totalLiquidadoBaseEmpenhado: c.totalLiquidado,
+    totalPagoBaseEmpenhado: c.totalPago,
     saldoPendente: c.saldoAPagar,
     percentualPago,
     statusExecucao,

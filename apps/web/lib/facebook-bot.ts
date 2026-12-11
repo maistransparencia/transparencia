@@ -133,7 +133,7 @@ export function buildFiscalDigestFacebookPost(
       return `• ${c.fornecedorNome}: ${formatCurrency(c.totalPago)}${objetoStr}`;
     });
 
-    blocoContratos = `\n\n📑 Destaques de Contratos e Fornecedores:\n${topContratos.join("\n")}`;
+    blocoContratos = `\n\n📑 Destaques de Contratos e Fornecedores (pago no ano, inclui contas de anos anteriores):\n${topContratos.join("\n")}`;
   }
 
   const message = `🏛️ BOLETIM FISCAL MUNICIPAL: ${municipioNome.toUpperCase()} (${ano})

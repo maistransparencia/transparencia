@@ -979,8 +979,9 @@ export async function getEducacaoContratos(
           valorContrato: c.valorContrato ?? 0,
           valorAditado: c.valorAditado ?? 0,
           totalEmpenhado: c.totalEmpenhado,
-          totalLiquidado: c.totalLiquidado,
-          totalPago: c.totalPago,
+          // Mesma base do reservado, para que reservado − pago feche com o saldo.
+          totalLiquidado: c.totalLiquidadoBaseEmpenhado,
+          totalPago: c.totalPagoBaseEmpenhado,
           saldoAPagar: c.saldoPendente,
           fontePrincipal: c.fontePrincipal ?? null,
           fontesRecursos: c.fontesRecursos ?? null,
