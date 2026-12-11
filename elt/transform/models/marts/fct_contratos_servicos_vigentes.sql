@@ -15,7 +15,19 @@ with despesas_fornecedor as (
         sum(case when fonte = 'exercicio' then coalesce(empenhado_liquido, 0) else 0 end) as total_empenhado_exercicio,
         sum(case when fonte = 'restos_a_pagar' then coalesce(empenhado_liquido, 0) else 0 end) as total_empenhado_rap,
         sum(coalesce(liquidado, 0)) as total_liquidado,
-        sum(coalesce(pago, 0)) as total_pago
+        sum(coalesce(pago, 0)) as total_pago,
+        -- Mesma base do empenhado: o exercicio e, sem empenho do ano, os restos a pagar.
+        -- O total acima (caixa do ano) mistura pagamento de empenho antigo com a reserva do ano.
+        case
+            when sum(case when fonte = 'exercicio' then coalesce(empenhado_liquido, 0) else 0 end) != 0
+            then sum(case when fonte = 'exercicio' then coalesce(liquidado, 0) else 0 end)
+            else sum(case when fonte = 'restos_a_pagar' then coalesce(liquidado, 0) else 0 end)
+        end as total_liquidado_base_empenhado,
+        case
+            when sum(case when fonte = 'exercicio' then coalesce(empenhado_liquido, 0) else 0 end) != 0
+            then sum(case when fonte = 'exercicio' then coalesce(pago, 0) else 0 end)
+            else sum(case when fonte = 'restos_a_pagar' then coalesce(pago, 0) else 0 end)
+        end as total_pago_base_empenhado
     from {{ ref('fct_despesas') }}
     where fornecedor_cpf_cnpj is not null
     group by portal_slug, empresa_id, ano, regexp_replace(fornecedor_cpf_cnpj, '[^\d]', '', 'g')
@@ -65,7 +77,19 @@ despesas_licitacao as (
         sum(case when fonte = 'exercicio' then coalesce(empenhado_liquido, 0) else 0 end) as total_empenhado_exercicio,
         sum(case when fonte = 'restos_a_pagar' then coalesce(empenhado_liquido, 0) else 0 end) as total_empenhado_rap,
         sum(coalesce(liquidado, 0)) as total_liquidado,
-        sum(coalesce(pago, 0)) as total_pago
+        sum(coalesce(pago, 0)) as total_pago,
+        -- Mesma base do empenhado: o exercicio e, sem empenho do ano, os restos a pagar.
+        -- O total acima (caixa do ano) mistura pagamento de empenho antigo com a reserva do ano.
+        case
+            when sum(case when fonte = 'exercicio' then coalesce(empenhado_liquido, 0) else 0 end) != 0
+            then sum(case when fonte = 'exercicio' then coalesce(liquidado, 0) else 0 end)
+            else sum(case when fonte = 'restos_a_pagar' then coalesce(liquidado, 0) else 0 end)
+        end as total_liquidado_base_empenhado,
+        case
+            when sum(case when fonte = 'exercicio' then coalesce(empenhado_liquido, 0) else 0 end) != 0
+            then sum(case when fonte = 'exercicio' then coalesce(pago, 0) else 0 end)
+            else sum(case when fonte = 'restos_a_pagar' then coalesce(pago, 0) else 0 end)
+        end as total_pago_base_empenhado
     from {{ ref('fct_despesas') }}
     where fornecedor_cpf_cnpj is not null
       and licitacao_numero is not null
@@ -151,7 +175,29 @@ calculado as (
                 0
             ),
             2
-        ) as pago_calc
+        ) as pago_calc,
+        round(
+            coalesce(
+                case
+                    when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != '' then
+                        nullif(dl.total_liquidado_base_empenhado * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)), 0)
+                end,
+                df.total_liquidado_base_empenhado * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)),
+                0
+            ),
+            2
+        ) as liquidado_base_calc,
+        round(
+            coalesce(
+                case
+                    when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != '' then
+                        nullif(dl.total_pago_base_empenhado * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)), 0)
+                end,
+                df.total_pago_base_empenhado * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)),
+                0
+            ),
+            2
+        ) as pago_base_calc
     from contratos_base cb
     left join totais_licitacao tl
         on cb.portal_slug = tl.portal_slug
@@ -189,17 +235,20 @@ select
     data_inicio,
     vencimento_atual,
     valor_aditado::numeric(15, 2) as valor_aditado,
-    greatest(0, greatest(coalesce(empenhado_calc, empenhado_contrato), coalesce(liquidado_calc, 0)))::numeric(15, 2) as total_empenhado,
+    -- O reservado sobe ate o entregue da mesma base (estorno ou rateio podem deixar o liquidado acima); nunca pelo caixa com restos.
+    greatest(0, greatest(coalesce(empenhado_calc, empenhado_contrato), coalesce(liquidado_base_calc, 0)))::numeric(15, 2) as total_empenhado,
     greatest(0, coalesce(liquidado_calc, 0))::numeric(15, 2) as total_liquidado,
     greatest(0, least(coalesce(pago_calc, 0), coalesce(liquidado_calc, 0)))::numeric(15, 2) as total_pago,
+    greatest(0, coalesce(liquidado_base_calc, 0))::numeric(15, 2) as total_liquidado_base_empenhado,
+    greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0)))::numeric(15, 2) as total_pago_base_empenhado,
     case
-        when greatest(0, coalesce(liquidado_calc, 0)) = 0
-         and greatest(0, least(coalesce(pago_calc, 0), coalesce(liquidado_calc, 0))) = 0
+        when greatest(0, coalesce(liquidado_base_calc, 0)) = 0
+         and greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0))) = 0
          and vencimento_atual < current_date
          and ano < extract(year from current_date)
         then 'inexecutado'
-        when greatest(0, least(coalesce(pago_calc, 0), coalesce(liquidado_calc, 0))) >= (greatest(0, greatest(coalesce(empenhado_calc, empenhado_contrato), coalesce(liquidado_calc, 0))) * 0.999)
-          and greatest(0, greatest(coalesce(empenhado_calc, empenhado_contrato), coalesce(liquidado_calc, 0))) > 0
+        when greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0))) >= (greatest(0, greatest(coalesce(empenhado_calc, empenhado_contrato), coalesce(liquidado_base_calc, 0))) * 0.999)
+          and greatest(0, greatest(coalesce(empenhado_calc, empenhado_contrato), coalesce(liquidado_base_calc, 0))) > 0
         then 'concluido'
         else 'em_execucao'
     end as status_execucao

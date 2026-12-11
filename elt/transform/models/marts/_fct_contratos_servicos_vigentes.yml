@@ -8,9 +8,14 @@ models:
         enforced: true
     tests:
       - dbt_utils.expression_is_true:
-          name: fct_contratos_servicos_empenhado_gte_liquidado
+          name: fct_contratos_servicos_empenhado_gte_liquidado_base_empenhado
+          # Na mesma base: entregue <= reservado. O liquidado do caixa (com restos) pode passar do reservado, por isso nao entra aqui.
           arguments:
-            expression: "total_empenhado >= total_liquidado"
+            expression: "total_empenhado >= total_liquidado_base_empenhado"
+      - dbt_utils.expression_is_true:
+          name: fct_contratos_servicos_liquidado_base_gte_pago_base
+          arguments:
+            expression: "total_liquidado_base_empenhado >= total_pago_base_empenhado"
       - dbt_utils.expression_is_true:
           name: fct_contratos_servicos_liquidado_gte_pago
           arguments:
@@ -76,6 +81,20 @@ models:
               arguments:
                 min_value: 0
       - name: total_pago
+        data_type: numeric(15, 2)
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: total_liquidado_base_empenhado
+        description: "Liquidado (entregue) na mesma base do total_empenhado: só o exercício do ano e, sem empenho do ano, os restos a pagar. O total_liquidado é o caixa do ano (exercício + restos)."
+        data_type: numeric(15, 2)
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: total_pago_base_empenhado
+        description: "Pago na mesma base do total_empenhado (ver total_liquidado_base_empenhado). O total_pago é o caixa do ano (exercício + restos)."
         data_type: numeric(15, 2)
         tests:
           - dbt_expectations.expect_column_values_to_be_between:
@@ -198,3 +217,18 @@ unit_tests:
 
 
 
+
+  - name: test_entregue_e_pago_na_mesma_base_do_reservado
+    description: "Com empenho do ano, entregue e pago da mesma base usam só o exercício; o caixa do ano (com restos) continua em total_liquidado e total_pago, e o reservado não sobe por causa dos restos"
+    model: fct_contratos_servicos_vigentes
+    given:
+      - input: ref('fct_contratos')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2025, contrato_numero: "0100/25", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", objeto: "Coleta", objeto_completo: null, data_inicio: "2025-01-01", vencimento_atual: "2027-12-31", valor_contrato: 3000000.00, empenhado: 1717000.00 }
+      - input: ref('fct_despesas')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "exercicio", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", empenhado_liquido: 1717000.00, liquidado: 793000.00, pago: 476000.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", empenhado_liquido: 0.00, liquidado: 1600000.00, pago: 592000.00 }
+    expect:
+      rows:
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "0100/25", total_empenhado: 1717000.00, total_liquidado: 2393000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, status_execucao: "em_execucao" }
