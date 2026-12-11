@@ -186,6 +186,17 @@ calculado as (
             then 'restos_a_pagar'
             else 'sem_empenho'
         end as origem_reservado,
+        -- Como o reservado chegou ao contrato: pelo numero do processo (licitacao) ou, sem ele, rateado pelo fornecedor.
+        case
+            when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != ''
+             and coalesce(nullif(dl.total_empenhado_exercicio, 0), nullif(dl.total_empenhado_rap, 0))
+                 * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)) is not null
+            then 'processo'
+            when coalesce(nullif(df.total_empenhado_exercicio, 0), nullif(df.total_empenhado_rap, 0))
+                 * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)) is not null
+            then 'fornecedor'
+            else 'sem_empenho'
+        end as vinculo_reservado,
         round(
             coalesce(
                 case
@@ -281,6 +292,7 @@ select
     greatest(0, coalesce(liquidado_base_calc, 0))::numeric(15, 2) as total_liquidado_base_empenhado,
     greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0)))::numeric(15, 2) as total_pago_base_empenhado,
     origem_reservado,
+    vinculo_reservado,
     case
         when greatest(0, coalesce(liquidado_base_calc, 0)) = 0
          and greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0))) = 0
