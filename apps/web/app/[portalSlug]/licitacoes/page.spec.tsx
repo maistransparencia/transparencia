@@ -714,6 +714,11 @@ describe("LicitacoesPage", () => {
           name: "Comprado sem licitação própria",
         }),
       ).toHaveAttribute("aria-valuetext", "10,4%");
+      expect(
+        within(colunas).getByRole("meter", {
+          name: "Comprado sem licitação própria",
+        }),
+      ).toHaveAttribute("aria-valuenow", "10.4");
       const linhas = within(colunas).getAllByTestId("count-list-row");
       expect(
         linhas.map((linha) => linha.querySelector("dt")?.textContent),

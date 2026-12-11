@@ -709,3 +709,11 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
   summary: `textoDadosAte` em `apps/web/lib/frescor-fontes.ts` ainda escreve "Coletado em" e parece código morto (só o próprio spec o usa). Remover ou alinhar.
   evidence: review da 29.2.
+
+## Deferred from: code review of spec-29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar.md (2026-12-10)
+
+- Tabela de "Para fiscalizar" aberta por deep link (`?numero=`, `?contratoNumero=`) não destaca nem revela a linha pedida: o destaque vive na instância do corpo.
+- Voltar/Avançar com modal aberto pela instância da tabela (`observarUrl={false}`) pode deixar dois modais; mesmo padrão de "compras só nos empenhos".
+- `/licitacoes` serializa licitações e contratos duas vezes (lista + tabela); medir o payload antes de otimizar.
+- ShareMeter "Comprado sem licitação própria" mostra 0,0% quando o ano não tem total por modalidade nem alerta (fallback 0 em `view-model.ts`).
+- Faltam testes de /saude inalterado e de "Voltar ao Contrato" com as duas instâncias de /licitacoes montadas.

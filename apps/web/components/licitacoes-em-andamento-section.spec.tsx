@@ -1154,6 +1154,26 @@ describe("LicitacoesEmAndamentoSection Component", () => {
       ).toHaveAttribute("href", "#todas-licitacoes");
     });
 
+    it("lista escolhe as 5 maiores mesmo com a entrada fora de ordem", () => {
+      const valores = [3, 9, 1, 7, 5, 8, 2];
+      const licitacoes = muitas(7).map((licitacao, i) => ({
+        ...licitacao,
+        valorEstimado: i === 6 ? null : valores[i] * 1000,
+        valor: valores[i] * 1000,
+      }));
+      render(
+        <LicitacoesEmAndamentoSection licitacoes={licitacoes} view="lista" />,
+      );
+      const linhas = screen.getAllByTestId("licitacao-linha");
+      expect(linhas.map((linha) => linha.textContent)).toEqual([
+        expect.stringContaining("OBJETO DA COMPRA 2"),
+        expect.stringContaining("OBJETO DA COMPRA 6"),
+        expect.stringContaining("OBJETO DA COMPRA 4"),
+        expect.stringContaining("OBJETO DA COMPRA 5"),
+        expect.stringContaining("OBJETO DA COMPRA 1"),
+      ]);
+    });
+
     it("lista curta mostra todas e mantém o link para a tabela", () => {
       render(
         <LicitacoesEmAndamentoSection

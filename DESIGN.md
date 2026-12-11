@@ -447,7 +447,7 @@ Lista curta de linhas no corpo da página (licitações em andamento e contratos
 - `ul` com divisórias `{colors.line2}` entre as linhas e acima da lista (embaixo, a borda do `CardRodape` fecha; sem linha dupla); cada `li` em duas colunas no desktop, `py-3`. No celular, o nome ocupa a largura toda e o valor desce para a linha da situação.
 - À esquerda: o nome em `p` (`{colors.ink}`, `line-clamp-2`, texto inteiro no `title`); abaixo, `Badge` da situação e o dado de apoio em `caption`; e "Ver detalhes" com estilo de `link`, altura mínima `{spacing.touch-target}`.
 - À direita: o valor no papel `numeric` em bold, com rótulo ou nota em `caption` ("Reservado para pagar", "empenhado"); sem valor, "Não divulgado" em `caption`.
-- Fecha com `CardRodape` só com a ação (sem linha de fonte), por âncora para a tabela completa.
+- Fecha com `CardRodape`: a linha de Fonte e, na mesma linha, a ação por âncora para a tabela completa.
 
 ### `filtered-list`
 

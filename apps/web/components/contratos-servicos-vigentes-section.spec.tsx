@@ -707,7 +707,46 @@ describe("ContratosServicosVigentesSection", () => {
         fornecedorNome: `FORNECEDOR ${i + 1}`,
       }));
 
-    it("mostra só os 5 primeiros em execução, na ordem da query, sem tabela nem filtro", () => {
+    it("ordena a lista pelo maior valor ainda a pagar, não pela ordem da query", () => {
+      const contratos = emExecucao(7).map((contrato, i) => ({
+        ...contrato,
+        saldoPendente: [100, 700, 300, 50, 900, 10, 500][i],
+      }));
+      render(
+        <ContratosServicosVigentesSection contratos={contratos} view="lista" />,
+      );
+      const linhas = screen.getAllByTestId("contrato-linha");
+      expect(linhas.map((linha) => linha.textContent)).toEqual([
+        expect.stringContaining("OBJETO DO CONTRATO 5"),
+        expect.stringContaining("OBJETO DO CONTRATO 2"),
+        expect.stringContaining("OBJETO DO CONTRATO 7"),
+        expect.stringContaining("OBJETO DO CONTRATO 3"),
+        expect.stringContaining("OBJETO DO CONTRATO 1"),
+      ]);
+    });
+
+    it("sem nenhum contrato, não mostra o link para a tabela", () => {
+      render(
+        <ContratosServicosVigentesSection
+          contratos={[]}
+          view="lista"
+          fullTableHref="#todos-contratos"
+        />,
+      );
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("tabela sem contrato em execução não mostra o código da situação", () => {
+      render(
+        <ContratosServicosVigentesSection contratos={[mockContratos[1]]} />,
+      );
+      expect(
+        screen.getByText("Nenhum contrato em execução."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/em_execucao/)).not.toBeInTheDocument();
+    });
+
+    it("mostra só os 5 primeiros em execução, sem tabela nem filtro", () => {
       const { container } = render(
         <ContratosServicosVigentesSection
           contratos={[...emExecucao(7), mockContratos[1]]}

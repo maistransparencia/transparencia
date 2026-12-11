@@ -101,6 +101,31 @@ context:
 
 ## Review Triage Log
 
+### Review Findings
+
+- [ ] [Review][Decision] Valor da linha do contrato — a lista agora ordena pelo saldo a pagar, mas a linha mostra "Reservado para pagar" (`totalEmpenhado`, que inclui o já pago). Um contrato com R$ 1 mi empenhado e R$ 100 mil a pagar pode aparecer abaixo de outro com R$ 300 mil empenhados e nada pago, e o número na tela parece contradizer a ordem.
+- [x] [Review][Patch] Lista de contratos na ordem da query (pago asc), não pelo maior valor a pagar [apps/web/components/contratos-servicos-vigentes-section.tsx:566] — ordena por `saldoPendente` desc; teste com saldos fora de ordem.
+- [x] [Review][Patch] "Ver todos os 0 contratos" apontava para âncora que não é renderizada [apps/web/components/contratos-servicos-vigentes-section.tsx:620] — link só com ao menos um contrato.
+- [x] [Review][Patch] Tabela vazia mostrava o código cru `"em_execucao"` (alcançável pelo link quando nenhum contrato está em execução, comum em anos passados) [apps/web/components/contratos-servicos-vigentes-section.tsx:690] — rótulo em português.
+- [x] [Review][Patch] DESIGN.md dizia "sem linha de fonte" no fecho da `row-list`, contra a decisão (5) do Change Log [DESIGN.md:450]
+- [x] [Review][Patch] EXPERIENCE.md dizia "mesma linha no celular e no desktop", contra a decisão (2) do Change Log [EXPERIENCE.md:106]
+- [x] [Review][Patch] Teste das 5 maiores licitações só usava entrada já ordenada [apps/web/components/licitacoes-em-andamento-section.spec.tsx] — teste com valores embaralhados e `valorEstimado` nulo.
+- [x] [Review][Patch] Teste da página não conferia a escala do `share` do ShareMeter [apps/web/app/[portalSlug]/licitacoes/page.spec.tsx] — `aria-valuenow="10.4"`.
+- [x] [Review][Defer] Tabela aberta pelo deep link não destaca nem revela a linha pedida (o estado de destaque fica na instância do corpo) [apps/web/app/[portalSlug]/licitacoes/page.tsx:370] — deferred: consequência do desenho de duas instâncias; o modal abre certo.
+- [x] [Review][Defer] Voltar/Avançar com modal aberto pela instância da tabela (`observarUrl={false}`) pode deixar dois modais [apps/web/app/[portalSlug]/licitacoes/page.tsx] — deferred: padrão já existente em "compras só nos empenhos".
+- [x] [Review][Defer] Licitações e contratos serializados duas vezes no payload (lista + tabela) [apps/web/app/[portalSlug]/licitacoes/page.tsx] — deferred: custo do desenho de duas instâncias; medir antes de otimizar.
+- [x] [Review][Defer] ShareMeter mostra 0,0% quando o ano não tem total por modalidade nem alerta [apps/web/app/[portalSlug]/licitacoes/view-model.ts:65] — deferred: fallback 0 pré-existente na view model.
+- [x] [Review][Defer] Sem teste de /saude inalterado nem de "Voltar ao Contrato" com as duas instâncias montadas — deferred: código não muda /saude; leitura confirma o fluxo do "Voltar".
+
+Rejeitados:
+- Fonte `portal_municipal` fixa e texto "portal da Prefeitura" para cidades sem portal: a seção só existe em cidades com portal municipal (Change Log 5); as demais ficam para a 29.13.
+- Art. 174 removido da descrição: decisão registrada (Decisão 6 / Change Log).
+- Jargão "pagamentos reservados" na nota da carona: decisão (4) do Change Log.
+- `R$ 0` lido como "Não divulgado": mesma regra da tabela; licitação com valor zero não é divulgação real.
+- Cabeçalho "37 de 40 contratos" na lista: lê-se como em execução de total; cosmético.
+- `?numero=` legado de contrato abre a tabela de licitações: link antigo, o modal certo ainda abre.
+- Busca das tabelas sem teste: a busca saiu das tabelas (decisão do Julio durante o review).
+
 ## Verification
 
 **Commands:**

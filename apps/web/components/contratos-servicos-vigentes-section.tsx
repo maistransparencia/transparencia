@@ -43,6 +43,13 @@ export const CONTRATOS_NA_LISTA = 5;
 
 type FilterStatus = "em_execucao" | "concluido" | "inexecutado" | "todos";
 
+const STATUS_FILTER_LABELS: Record<FilterStatus, string> = {
+  em_execucao: "em execução",
+  concluido: "concluído",
+  inexecutado: "não executado",
+  todos: "encontrado",
+};
+
 function statusBadgeVariant(status?: string | null) {
   if (status === "concluido") return "success";
   if (status === "inexecutado") return "danger";
@@ -556,9 +563,10 @@ export function ContratosServicosVigentesSection({
     );
   };
 
-  const emExecucao = (contratos ?? []).filter(
-    (c) => (c.statusExecucao || "em_execucao") === "em_execucao",
-  );
+  // A query ordena primeiro pelo que já foi pago; a lista quer o maior valor ainda a pagar.
+  const emExecucao = (contratos ?? [])
+    .filter((c) => (c.statusExecucao || "em_execucao") === "em_execucao")
+    .toSorted((a, b) => b.saldoPendente - a.saldoPendente);
   const totalContratos = contratos?.length ?? 0;
 
   const renderLista = () => (
@@ -611,7 +619,7 @@ export function ContratosServicosVigentesSection({
           ))}
         </ul>
       )}
-      {fullTableHref && (
+      {fullTableHref && totalContratos > 0 && (
         <CardRodape
           {...sourceLine}
           href={fullTableHref}
@@ -682,7 +690,7 @@ export function ContratosServicosVigentesSection({
 
           {filteredContratos.length === 0 && (
             <div className="border-line text-mute2 rounded-md border border-dashed p-6 text-center text-sm">
-              Nenhum contrato encontrado para a visão "{statusFilter}".
+              Nenhum contrato {STATUS_FILTER_LABELS[statusFilter]}.
             </div>
           )}
 
