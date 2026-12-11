@@ -1,4 +1,8 @@
-import { CardRodape, VereditoBadge } from "@transparencia/ui";
+import {
+  CardRodape,
+  type CardRodapeProps,
+  VereditoBadge,
+} from "@transparencia/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { FonteOficial } from "@/lib/constants/fontes-oficiais";
@@ -20,6 +24,11 @@ export interface TemaCardProps {
   children: ReactNode;
   /** `null` omite a linha "Fonte" (cards sem fonte, como Arrecadação e Despesa). */
   fontes?: FonteOficial[] | null;
+  /** Linha de fonte do portal (`sourceLineProps`); vale quando o card não cita fonte oficial externa. */
+  fonteLinha?: Pick<
+    CardRodapeProps,
+    "source" | "dataUntil" | "verifiedOn"
+  > | null;
   href: string;
   rotuloDetalhe?: string;
 }
@@ -32,6 +41,7 @@ export function TemaCard({
   selo = null,
   children,
   fontes = null,
+  fonteLinha = null,
   href,
   rotuloDetalhe = "Ver detalhes",
 }: TemaCardProps) {
@@ -50,8 +60,13 @@ export function TemaCard({
       </div>
       {children}
       <CardRodape
+        {...fonteLinha}
         source={
-          fontes && fontes.length > 0 ? <FontesLinks fontes={fontes} /> : null
+          fontes && fontes.length > 0 ? (
+            <FontesLinks fontes={fontes} />
+          ) : (
+            (fonteLinha?.source ?? null)
+          )
         }
         href={href}
         actionLabel={rotuloDetalhe}

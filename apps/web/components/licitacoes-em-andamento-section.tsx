@@ -7,6 +7,7 @@ import type {
   LicitacaoSituacaoCodigo,
 } from "@transparencia/db";
 import { itensDaLicitacao } from "@transparencia/db/src/queries/licitacao-itens-entidade";
+import { ordenarLicitacoesPorValor } from "@transparencia/db/src/queries/licitacoes-destaques";
 import {
   Badge,
   CardRodape,
@@ -36,6 +37,7 @@ import { EmpenhosDoProcessoTable } from "@/components/empenhos-do-processo-table
 import { LicitacaoDetalheModal } from "@/components/licitacao-detalhe-modal";
 import { somarTotaisDosEmpenhos } from "@/components/totais-dos-empenhos-panel";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import { SITUACAO_BADGE_VARIANT } from "@/lib/licitacao-situacao-badge";
 
 export { fmtLicitacaoSituacao };
 
@@ -77,20 +79,6 @@ export interface LicitacaoTableRow extends LicitacaoEmAndamentoDTO {
   valorFinal: number | null;
   buscaNormalizada: string;
 }
-
-const SITUACAO_BADGE_VARIANT: Record<
-  LicitacaoSituacaoCodigo,
-  "default" | "warning" | "success"
-> = {
-  homologada: "success",
-  em_andamento: "warning",
-  classificada: "default",
-  encerrada: "default",
-  nao_informada: "default",
-  deserta: "default",
-  fracassada: "default",
-  cancelada: "default",
-};
 
 const AVISO_LICITACAO_DERIVADA =
   "Este processo não está na lista de licitações publicada pela Prefeitura. Montamos a ficha a partir dos empenhos (valores reservados para pagar a compra) que citam o processo. O valor é a soma desses empenhos, já descontados os cancelamentos. Não é o valor da licitação nem o homologado.";
@@ -295,14 +283,7 @@ export function LicitacoesEmAndamentoSection({
 
   // Ordena primeiro por valor decrescente (destaque para compras mais caras)
   const sortedByRelevance = useMemo(() => {
-    return [...licitacoes].sort((a, b) => {
-      const valA = a.valorEstimado ?? a.valor ?? 0;
-      const valB = b.valorEstimado ?? b.valor ?? 0;
-      if (valB !== valA) return valB - valA;
-      const dataA = a.dataAbertura ?? "";
-      const dataB = b.dataAbertura ?? "";
-      return dataB.localeCompare(dataA);
-    });
+    return ordenarLicitacoesPorValor(licitacoes);
   }, [licitacoes]);
 
   // Mapeamento enriquecido para a tabela

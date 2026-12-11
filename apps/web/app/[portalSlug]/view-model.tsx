@@ -9,9 +9,12 @@ import {
   fmtPercent,
   getPartialYearPeriod,
 } from "@transparencia/ui";
+import { sourceLineProps } from "@/components/aviso-fonte";
 import { env } from "@/env";
 import { caixaDaHome } from "@/lib/caixa-da-home";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { FONTE_LICITACOES, montarLicitacoesHome } from "@/lib/licitacoes-home";
 import { buildAlertaUrl } from "@/lib/radar-url";
 import {
   buildResumoCidade,
@@ -304,15 +307,8 @@ function buildEmendasResumoDaHome(
 }
 
 export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
-  const {
-    portalSlug,
-    context,
-    portalConfig,
-    posicao,
-    execSummary,
-    gaps,
-    fonte,
-  } = raw;
+  const { portalSlug, context, portalConfig, posicao, execSummary, fonte } =
+    raw;
 
   const selectedYear = context.selectedYear;
   const isCurrentYear = context.isCurrentYear;
@@ -389,8 +385,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     },
   ];
 
-  const acimaLimiteCount = gaps.filter((g) => g.acimaLimite).length;
-
   const maxPendente = Math.max(
     ...posicao.restosPendentes.map((r) => r.pendente),
     1,
@@ -442,50 +436,28 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
         : "Sem pendências de anos anteriores",
   };
 
-  const contratosServicos = raw.contratosServicos || {
-    totalContratosVigentes: 0,
-    totalContratosComPendencia: 0,
-    totalEmpenhado: 0,
-  };
-
-  const countComprasAndamento = raw.licitacoesEmAndamentoCount ?? 0;
-
-  const licitacoesCardData = {
-    title: "Licitações e Contratos",
-    linkText: "Detalhes →",
-    linkHref: routeUrl("/licitacoes"),
-    items: [
-      {
-        count: countComprasAndamento,
-        label:
-          countComprasAndamento === 1
-            ? "Compra em andamento"
-            : "Compras em andamento",
-      },
-      {
-        count: acimaLimiteCount,
-        label: "Acima do limite s/ licitação",
-        isAlert: acimaLimiteCount > 0,
-      },
-      {
-        count: gaps.length,
-        label: "Contratos sem licitação registrados",
-      },
-      {
-        count: contratosServicos.totalContratosVigentes,
-        label: "Contratos de serviços vigentes",
-      },
-      {
-        count: contratosServicos.totalContratosComPendencia,
-        label: "Contratos ainda sem pagamento do valor reservado",
-        isAlert: contratosServicos.totalContratosComPendencia > 0,
-      },
-    ],
-    footerText:
-      contratosServicos.totalEmpenhado > 0
-        ? `${fmtCompact(contratosServicos.totalEmpenhado)} reservados em ${selectedYear} para contratos de serviço vigentes`
-        : undefined,
-  };
+  const alertaDispensa =
+    raw.alertasRadarLicitacoes?.find(
+      (alerta) => alerta.tipoAnomalia === "concentracao_dispensa",
+    ) ?? null;
+  // Sem provedor municipal não há licitação do portal: nem card nem linha no resumo.
+  const licitacoesHome = raw.semProvedorMunicipal
+    ? null
+    : montarLicitacoesHome({
+        licitacoes: raw.licitacoesEmAndamento ?? [],
+        modalidades: raw.modalidades ?? [],
+        alertaDispensa,
+        ano: selectedYear,
+        isCurrentYear,
+      });
+  const licitacoesFonteLinha = (() => {
+    const selo = buildSourceSeal(
+      raw.frescorFontes ?? [],
+      FONTE_LICITACOES,
+      portalSlug,
+    );
+    return selo ? sourceLineProps(selo) : { source: "portal da Prefeitura" };
+  })();
 
   const isEntidadeFiltrada = (context.entidadesIds?.length ?? 0) > 0;
   const lrfLimit = raw.lrfLimiteMaximo ?? 54;
@@ -566,16 +538,20 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
               isCurrentYear,
             ),
           },
-          {
-            label: "Licitações e Contratos",
-            title: "Compras e contratações",
-            url: routeUrl("/licitacoes"),
-            summary: buildResumoContratacoes(
-              raw.totalContratacoes,
-              selectedYear,
-              isCurrentYear,
-            ),
-          },
+          ...(licitacoesHome
+            ? []
+            : [
+                {
+                  label: "Licitações e Contratos",
+                  title: "Compras e contratações",
+                  url: routeUrl("/licitacoes"),
+                  summary: buildResumoContratacoes(
+                    raw.totalContratacoes,
+                    selectedYear,
+                    isCurrentYear,
+                  ),
+                },
+              ]),
           {
             label: "Pessoal",
             title: "Servidores e folha de pagamento",
@@ -650,7 +626,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     execucaoPaga,
     pipelineStages,
     despesasCardData,
-    licitacoesCardData,
     pessoalCardData,
     posicaoFinanceira: raw.posicaoFinanceira,
     radarCivicoFeedData,
@@ -693,6 +668,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
           : null,
       despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
       caixa: buildCaixaDoResumo(raw.posicaoFinanceira, hasEntityFilter),
+      licitacoes: licitacoesHome?.resumo ?? null,
     }),
     lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
     lrfDivida: lrfDividaEntrada(raw.lrfDivida),
@@ -700,6 +676,9 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     lrfDetailUrl: routeUrl("/pessoal"),
     emendasResumo: buildEmendasResumoDaHome(raw.emendasFederais, selectedYear),
     emendasDetailUrl: routeUrl("/emendas"),
+    licitacoesHome,
+    licitacoesDetailUrl: routeUrl("/licitacoes"),
+    licitacoesFonteLinha,
     somenteFederalEstadual,
     decimoTerceiroHome: raw.decimoTerceiro
       ? {

@@ -3,7 +3,7 @@ import {
   estadoDoMinimoLegal,
   pessoalAcimaDoPrudencial,
 } from "@transparencia/db";
-import type { TomVereditoUi } from "@transparencia/ui";
+import type { CardRodapeProps, TomVereditoUi } from "@transparencia/ui";
 import { fmtCompact, fmtDate, fmtNumber, fmtPercent } from "@transparencia/ui";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import {
@@ -20,6 +20,7 @@ import {
   TEXTOS_DIVIDA,
 } from "@/lib/divida-lrf";
 import { temEducacaoDestaque } from "@/lib/educacao-destaque";
+import type { LicitacoesHomeModel } from "@/lib/licitacoes-home";
 import type { ResumoCidadeLinha } from "@/lib/resumo-cidade";
 
 export type AreaSituacao =
@@ -28,7 +29,8 @@ export type AreaSituacao =
   | "educacao"
   | "lrf"
   | "divida"
-  | "emendas";
+  | "emendas"
+  | "licitacoes";
 export type StatusFarmaciaCard =
   | "conforme"
   | "apagao"
@@ -165,6 +167,13 @@ export interface SituacaoCidadeCardModel {
   rotuloDetalhe?: string;
   /** Âncora do card na página (`#id`); `null` quando não há. */
   ancora: string | null;
+  /** Conteúdo do card de licitações (lista e régua); só na área `licitacoes`. */
+  licitacoes?: LicitacoesHomeModel;
+  /** Linha de fonte do portal da Prefeitura, no lugar das fontes oficiais; só na área `licitacoes`. */
+  fonteLinha?: Pick<
+    CardRodapeProps,
+    "source" | "dataUntil" | "verifiedOn"
+  > | null;
 }
 
 /** Gasto com pessoal: valor medido e as duas marcas legais (prudencial em warn, máximo em ink). */
@@ -200,6 +209,13 @@ export interface BuildSituacaoCidadeParams {
   /** Sem emendas federais para a cidade (ou consulta que falhou), o card não existe. */
   emendasResumo?: EmendasResumoEntrada | null;
   emendasDetailUrl?: string;
+  /** Sem licitação e sem compras no ano (ou sem provedor municipal), o card não existe. */
+  licitacoesHome?: LicitacoesHomeModel | null;
+  licitacoesDetailUrl?: string;
+  licitacoesFonteLinha?: Pick<
+    CardRodapeProps,
+    "source" | "dataUntil" | "verifiedOn"
+  > | null;
 }
 
 const montarApoioIncompleto = (
@@ -673,7 +689,37 @@ const montarCardEmendas = (
   };
 };
 
-/** Cards na ordem fixa Saúde, Obras, Educação, LRF, Emendas; área sem dado não gera card. */
+/** Card de licitações e contratos: neutro (sem selo), a lista e a régua vêm do mesmo cálculo de /licitacoes. */
+const montarCardLicitacoes = (
+  params: BuildSituacaoCidadeParams,
+): SituacaoCidadeCardModel | null => {
+  const { licitacoesHome, licitacoesDetailUrl } = params;
+  if (!licitacoesHome || !licitacoesDetailUrl) return null;
+  return {
+    area: "licitacoes",
+    eyebrow: "Licitações e contratos",
+    pergunta: licitacoesHome.pergunta,
+    manchete: licitacoesHome.manchete,
+    complemento: null,
+    sentidoComplemento: null,
+    fontes: [],
+    notaOrigem: null,
+    linhaComplementar: null,
+    notaPeriodo: null,
+    apoio: null,
+    medidorLimite: null,
+    selo: null,
+    seloApoio: null,
+    medidorPessoal: null,
+    detailUrl: licitacoesDetailUrl,
+    rotuloDetalhe: "Ver licitações e contratos",
+    ancora: "licitacoes",
+    licitacoes: licitacoesHome,
+    fonteLinha: params.licitacoesFonteLinha ?? null,
+  };
+};
+
+/** Cards na ordem fixa Saúde, Obras, Educação, LRF, Emendas, Licitações; área sem dado não gera card. */
 export function buildSituacaoCidadeCards(
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel[] {
@@ -684,5 +730,6 @@ export function buildSituacaoCidadeCards(
     montarCardLrf(params),
     montarCardDividaHome(params),
     montarCardEmendas(params),
+    montarCardLicitacoes(params),
   ].filter((card): card is SituacaoCidadeCardModel => card !== null);
 }

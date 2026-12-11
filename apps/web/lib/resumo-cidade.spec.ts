@@ -49,11 +49,16 @@ const comPortal: ResumoCidadeEntrada = {
     variacaoAnualPercentual: 10.1,
     anoAnterior: 2025,
   },
+  licitacoes: {
+    veredito: "12 licitações em aberto",
+    valor: "20,0% do valor, sem licitação própria",
+  },
 };
 
 const semPortal: ResumoCidadeEntrada = {
   ...comPortal,
   somenteFederalEstadual: true,
+  licitacoes: null,
 };
 
 const temas = (entrada: ResumoCidadeEntrada) =>
@@ -142,6 +147,22 @@ describe("buildResumoCidade", () => {
     expect(linha).toMatchObject({ tom: "warn", veredito: "Caiu, era 5,4" });
   });
 
+  it("licitações: linha neutra em Para acompanhar, com o texto e o valor do card, e sem linha sem card", () => {
+    const linha = buildResumoCidade(comPortal)
+      .flatMap((grupo) => grupo.linhas)
+      .find((item) => item.tema === "licitacoes");
+    expect(linha).toMatchObject({
+      tom: "neutro",
+      href: "#licitacoes",
+      veredito: "12 licitações em aberto",
+      valor: "20,0% do valor, sem licitação própria",
+    });
+    const semCard = buildResumoCidade({ ...comPortal, licitacoes: null });
+    expect(
+      semCard.flatMap((item) => item.linhas.map((l) => l.tema)),
+    ).not.toContain("licitacoes");
+  });
+
   it("sem portal da Prefeitura: sem arrecadação nem despesa", () => {
     const todos = temas(semPortal).flatMap((item) => item.temas);
     expect(todos).not.toContain("arrecadacao");
@@ -200,6 +221,7 @@ describe("buildResumoCidade", () => {
         arrecadacao: null,
         despesa: null,
         caixa: null,
+        licitacoes: null,
       }),
     ).toEqual([]);
   });

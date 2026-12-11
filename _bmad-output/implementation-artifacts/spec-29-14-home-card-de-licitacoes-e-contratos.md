@@ -2,7 +2,7 @@
 title: 'Home: Card de Licitações e Contratos'
 type: 'feature'
 created: '2026-12-11'
-status: 'draft'
+status: 'in-review'
 baseline_commit: '661172e6649bb49deb2e18d0c30ec767a90f36d1'
 route: 'dispatch'
 context:
@@ -67,12 +67,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `packages/db/src/queries/licitacoes-metrics.ts` -- funções puras `calcularTaxaContratacaoDireta` e `maioresLicitacoesPorValor(lista, n)`; testes.
-- [ ] `apps/web/app/[portalSlug]/licitacoes/view-model.ts` e `licitacoes-em-andamento-section.tsx` -- passam a usar as funções; sem mudança de saída.
-- [ ] `apps/web/app/[portalSlug]/loader.ts` e `view-model.tsx` -- dados, alerta sem `limite` (decisão 5), `licitacoesHome` (null sem dado) e remoção de `licitacoesCardData`; atalho só sem card.
-- [ ] `tema-card.tsx`, novo bloco do card, `lib/resumo-cidade.ts`, `veredito-cidade.ts` -- card no fim da situação e linha "Para acompanhar" (`licitacoes` por último em `TEMAS_VEREDITO`).
-- [ ] `page.spec.tsx`/`view-model.spec.ts` da home e teste de paridade home x /licitacoes (mesmo ano e portal), cobrindo a matriz.
-- [ ] `docs`/`EXPERIENCE.md` -- registrar o card e a posição; rodar `pnpm --filter web llms:generate` se o template mudar.
+- [x] `packages/db/src/queries/licitacoes-metrics.ts` -- funções puras `calcularTaxaContratacaoDireta` e `maioresLicitacoesPorValor(lista, n)`; testes.
+- [x] `apps/web/app/[portalSlug]/licitacoes/view-model.ts` e `licitacoes-em-andamento-section.tsx` -- passam a usar as funções; sem mudança de saída.
+- [x] `apps/web/app/[portalSlug]/loader.ts` e `view-model.tsx` -- dados, alerta sem `limite` (decisão 5), `licitacoesHome` (null sem dado) e remoção de `licitacoesCardData`; atalho só sem card.
+- [x] `tema-card.tsx`, novo bloco do card, `lib/resumo-cidade.ts`, `veredito-cidade.ts` -- card no fim da situação e linha "Para acompanhar" (`licitacoes` por último em `TEMAS_VEREDITO`).
+- [x] `page.spec.tsx`/`view-model.spec.ts` da home e teste de paridade home x /licitacoes (mesmo ano e portal), cobrindo a matriz.
+- [x] `docs`/`EXPERIENCE.md` -- registrar o card e a posição; rodar `pnpm --filter web llms:generate` se o template mudar.
 
 **Acceptance Criteria:**
 - Given um portal com licitações em aberto, when a home carrega, then o card mostra a contagem, as 3 maiores e a taxa iguais às de /licitacoes no mesmo ano.
@@ -81,5 +81,8 @@ context:
 - Given `pnpm test` e `pnpm typecheck`, then verdes.
 
 ## Spec Change Log
+
+- As funções puras ficaram em `packages/db/src/queries/licitacoes-destaques.ts` (e não junto de `contarLicitacoesAtivas`): `licitacoes-metrics.ts` importa o cliente do banco e a lista de /licitacoes é um componente de cliente que também ordena por valor.
+- Linha do resumo: "{x}% do valor, sem licitação própria" (revisão do editor-cidadao: o percentual precisava dizer de quê).
 
 ## Review Triage Log

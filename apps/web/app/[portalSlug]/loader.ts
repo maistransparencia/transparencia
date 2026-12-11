@@ -33,6 +33,7 @@ import {
 } from "@transparencia/db";
 import { notFound } from "next/navigation";
 import { createCachedDataLoader } from "@/lib/cache";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 import { requirePortalConfigOr404 } from "@/lib/require-portal-config";
 import { loadEmendasFederaisData } from "./emendas/loader";
 
@@ -225,6 +226,8 @@ async function fetchRawVisaoGeralData(
     decimoTerceiro,
     modalidades,
     regimePessoal,
+    alertasRadarLicitacoes,
+    frescorFontes,
   ] = await Promise.all([
     onlyWithEntities(
       () => getPosicaoFiscalMetrics(tenantSlug, selectedYear, empresaIds),
@@ -328,6 +331,15 @@ async function fetchRawVisaoGeralData(
       () => getPessoalRegimeMetrics(tenantSlug, selectedYear).catch(() => []),
       [],
     ),
+    // Mesma chamada de /licitacoes (sem `limite`): a taxa de "sem licitação própria" nunca diverge.
+    onlyWithEntities(
+      () =>
+        getRadarCivicoAlertas(tenantSlug, { ano: selectedYear }).catch(
+          () => [],
+        ),
+      [],
+    ),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const minimoSaude = minimoSaudeDto?.minimo ?? null;
@@ -388,6 +400,10 @@ async function fetchRawVisaoGeralData(
     },
     radarAlertas: radarAlertas ?? [],
     licitacoesEmAndamentoCount: licitacoesEmAndamento.length,
+    licitacoesEmAndamento,
+    modalidades,
+    alertasRadarLicitacoes: alertasRadarLicitacoes ?? [],
+    frescorFontes,
     resumoObras,
     obrasPreview,
     resumoEducacao,

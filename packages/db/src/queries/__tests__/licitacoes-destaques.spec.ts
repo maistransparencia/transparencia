@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { somarEmpenhadoContratosVigentes } from "../contratos-servicos-vigentes";
+import {
+  calcularTaxaContratacaoDireta,
+  maioresLicitacoesPorValor,
+} from "../licitacoes-destaques";
 import { contarLicitacoesAtivas } from "../licitacoes-metrics";
 
 describe("contarLicitacoesAtivas", () => {
@@ -31,5 +35,59 @@ describe("somarEmpenhadoContratosVigentes", () => {
 
   it("devolve zero sem contratos", () => {
     expect(somarEmpenhadoContratosVigentes([])).toBe(0);
+  });
+});
+
+describe("calcularTaxaContratacaoDireta", () => {
+  it("divide o valor sem licitação própria pelo total das modalidades", () => {
+    expect(
+      calcularTaxaContratacaoDireta(
+        [
+          { modalidade: "pregao_eletronico", valorTotal: 75 },
+          { modalidade: "dispensa", valorTotal: 15 },
+          { modalidade: "adesao_ata_externa", valorTotal: 10 },
+        ],
+        null,
+      ),
+    ).toBe(25);
+  });
+
+  it("cai no valor observado do alerta quando não há modalidades", () => {
+    expect(calcularTaxaContratacaoDireta([], { valorObservado: 62.5 })).toBe(
+      62.5,
+    );
+  });
+
+  it("devolve zero sem modalidades e sem alerta", () => {
+    expect(calcularTaxaContratacaoDireta([], null)).toBe(0);
+  });
+});
+
+describe("maioresLicitacoesPorValor", () => {
+  const base = { valor: null, dataAbertura: null };
+  it("ordena por valor estimado, depois valor, e corta no limite", () => {
+    const lista = [
+      { id: "a", ...base, valorEstimado: 10 },
+      { id: "b", ...base, valorEstimado: null, valor: 50 },
+      { id: "c", ...base, valorEstimado: 30 },
+      { id: "d", ...base, valorEstimado: 20 },
+    ];
+    expect(maioresLicitacoesPorValor(lista, 3).map((i) => i.id)).toEqual([
+      "b",
+      "c",
+      "d",
+    ]);
+  });
+
+  it("desempata pela abertura mais recente e não altera a lista original", () => {
+    const lista = [
+      { id: "a", valorEstimado: 5, valor: null, dataAbertura: "2026-01-01" },
+      { id: "b", valorEstimado: 5, valor: null, dataAbertura: "2026-03-01" },
+    ];
+    expect(maioresLicitacoesPorValor(lista, 2).map((i) => i.id)).toEqual([
+      "b",
+      "a",
+    ]);
+    expect(lista[0]?.id).toBe("a");
   });
 });

@@ -172,53 +172,168 @@ describe("buildVisaoGeralViewModel - pessoalCardData", () => {
   });
 });
 
-describe("buildVisaoGeralViewModel - licitacoesCardData", () => {
-  it("rotula os contratos sem pagamento pelo valor reservado, sem dizer que não há registro", () => {
-    const vm = buildVisaoGeralViewModel(makeRawVisaoGeral());
-    const item = vm.licitacoesCardData.items.find((i) =>
-      i.label.includes("sem pagamento"),
+const licitacaoDoAno = (
+  licitacaoId: string,
+  valorEstimado: number | null,
+  situacaoCodigo: "em_andamento" | "homologada" = "em_andamento",
+) => ({
+  licitacaoId,
+  objeto: `Objeto ${licitacaoId}`,
+  situacao: situacaoCodigo === "em_andamento" ? "Em andamento" : "Homologada",
+  situacaoCodigo,
+  modalidade: "pregao_eletronico",
+  valorEstimado,
+  valor: null,
+  dataAbertura: "2026-02-01",
+});
+
+const comprasDoAno = [
+  { modalidade: "pregao_eletronico", valorTotal: 80, quantidade: 8 },
+  { modalidade: "dispensa", valorTotal: 20, quantidade: 2 },
+];
+
+describe("buildVisaoGeralViewModel - licitacoesHome", () => {
+  const anoCorrente = {
+    context: {
+      selectedYear: 2026,
+      isCurrentYear: true,
+      currentYear: 2026,
+      entidadesIds: undefined,
+    },
+  };
+
+  it("normal: conta as em aberto, lista as 3 maiores e traz a taxa sem licitação própria", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [
+          licitacaoDoAno("a", 10),
+          licitacaoDoAno("b", 40),
+          licitacaoDoAno("c", 30),
+          licitacaoDoAno("d", 20),
+          licitacaoDoAno("e", 50, "homologada"),
+        ],
+        modalidades: comprasDoAno,
+      }),
     );
-    expect(item?.label).toBe(
-      "Contratos ainda sem pagamento do valor reservado",
+    expect(vm.licitacoesHome?.manchete).toBe("4 licitações em aberto");
+    expect(vm.licitacoesHome?.linhas.map((linha) => linha.licitacaoId)).toEqual(
+      ["e", "b", "c"],
+    );
+    expect(vm.licitacoesHome?.taxaSemLicitacaoPropria).toBe(20);
+  });
+
+  it("ano fechado: a manchete conta as licitações do ano e a pergunta vai ao passado", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        licitacoesEmAndamento: [licitacaoDoAno("a", 10)],
+        modalidades: comprasDoAno,
+      }),
+    );
+    expect(vm.licitacoesHome?.manchete).toBe("1 licitação no ano");
+    expect(vm.licitacoesHome?.pergunta).toMatch(
+      /^O que a Prefeitura comprou em /,
     );
   });
 
-  it("rodapé do card de contratos diz que o valor é o reservado do ano", () => {
-    const vm = buildVisaoGeralViewModel(makeRawVisaoGeral());
-    expect(vm.licitacoesCardData.footerText).toMatch(
-      /reservados em \d{4} para contratos de serviço vigentes$/,
+  it("poucas: 2 licitações viram 2 linhas, sem preencher", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [
+          licitacaoDoAno("a", 10),
+          licitacaoDoAno("b", 5),
+        ],
+        modalidades: comprasDoAno,
+      }),
+    );
+    expect(vm.licitacoesHome?.linhas).toHaveLength(2);
+  });
+
+  it("sem licitação, com compras: só a régua, sem lista", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [],
+        modalidades: comprasDoAno,
+      }),
+    );
+    expect(vm.licitacoesHome?.manchete).toBeNull();
+    expect(vm.licitacoesHome?.linhas).toEqual([]);
+    expect(vm.licitacoesHome?.taxaSemLicitacaoPropria).toBe(20);
+  });
+
+  it("vazio: sem card, sem linha no resumo e o atalho de Mais detalhes continua", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [],
+        modalidades: [],
+      }),
+    );
+    expect(vm.licitacoesHome).toBeNull();
+    expect(
+      vm.resumoCidade.flatMap((grupo) => grupo.linhas).map((l) => l.tema),
+    ).not.toContain("licitacoes");
+    expect(vm.detailShortcuts.map((atalho) => atalho.label)).toContain(
+      "Licitações e Contratos",
     );
   });
 
-  it("exibe contagem de compras em andamento no plural quando maior que 1 ou zero", () => {
-    const rawZero = makeRawVisaoGeral({ licitacoesEmAndamentoCount: 0 });
-    const vmZero = buildVisaoGeralViewModel(rawZero);
-    const itemZero = vmZero.licitacoesCardData.items.find((i) =>
-      i.label.includes("ompras em andamento"),
+  it("com card: a linha entra em Para acompanhar, neutra, e o atalho sai", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [licitacaoDoAno("a", 10)],
+        modalidades: comprasDoAno,
+      }),
     );
-    expect(itemZero).toBeDefined();
-    expect(itemZero?.count).toBe(0);
-    expect(itemZero?.label).toBe("Compras em andamento");
-
-    const rawPlural = makeRawVisaoGeral({ licitacoesEmAndamentoCount: 5 });
-    const vmPlural = buildVisaoGeralViewModel(rawPlural);
-    const itemPlural = vmPlural.licitacoesCardData.items.find((i) =>
-      i.label.includes("ompras em andamento"),
+    const linha = vm.resumoCidade
+      .find((grupo) => grupo.titulo === "Para acompanhar")
+      ?.linhas.find((item) => item.tema === "licitacoes");
+    expect(linha?.tom).toBe("neutro");
+    expect(linha?.veredito).toBe(vm.licitacoesHome?.resumo.veredito);
+    expect(linha?.valor).toBe(vm.licitacoesHome?.resumo.valor);
+    expect(vm.detailShortcuts.map((atalho) => atalho.label)).not.toContain(
+      "Licitações e Contratos",
     );
-    expect(itemPlural).toBeDefined();
-    expect(itemPlural?.count).toBe(5);
-    expect(itemPlural?.label).toBe("Compras em andamento");
   });
 
-  it("exibe contagem de compras em andamento no singular quando igual a 1", () => {
-    const rawSingular = makeRawVisaoGeral({ licitacoesEmAndamentoCount: 1 });
-    const vmSingular = buildVisaoGeralViewModel(rawSingular);
-    const itemSingular = vmSingular.licitacoesCardData.items.find((i) =>
-      i.label.includes("ompra em andamento"),
+  it("sem provedor municipal: sem card", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        semProvedorMunicipal: true,
+        licitacoesEmAndamento: [licitacaoDoAno("a", 10)],
+        modalidades: comprasDoAno,
+      }),
     );
-    expect(itemSingular).toBeDefined();
-    expect(itemSingular?.count).toBe(1);
-    expect(itemSingular?.label).toBe("Compra em andamento");
+    expect(vm.licitacoesHome).toBeNull();
+  });
+
+  it("a taxa usa o alerta sem limite quando não há modalidades (paridade com /licitacoes)", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [licitacaoDoAno("a", 10)],
+        modalidades: [],
+        alertasRadarLicitacoes: [
+          { tipoAnomalia: "concentracao_dispensa", valorObservado: 62.5 },
+        ],
+      }),
+    );
+    expect(vm.licitacoesHome?.taxaSemLicitacaoPropria).toBe(62.5);
+  });
+
+  it("a fonte do rodapé cai em 'portal da Prefeitura' sem frescor e nunca cita PNCP", () => {
+    const vm = buildVisaoGeralViewModel(
+      makeRawVisaoGeral({
+        ...anoCorrente,
+        licitacoesEmAndamento: [licitacaoDoAno("a", 10)],
+        modalidades: comprasDoAno,
+      }),
+    );
+    expect(vm.licitacoesFonteLinha).toEqual({ source: "portal da Prefeitura" });
   });
 });
 

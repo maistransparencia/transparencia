@@ -64,6 +64,8 @@ export interface ResumoCidadeEntrada {
     variacaoAnualPercentual: number | null;
     anoAnterior: number;
   } | null;
+  /** Linha de licitações: o mesmo texto e valor do card; `null` sem licitação e sem compras. */
+  licitacoes: { veredito: string; valor: string } | null;
 }
 
 const arredondarNota = (nota: number): number => Math.round(nota * 10) / 10;
@@ -187,6 +189,7 @@ export function calcularVereditosDaHome(
       !entrada.somenteFederalEstadual && entrada.arrecadacao !== null,
     despesa: !entrada.somenteFederalEstadual && entrada.despesa !== null,
     caixa: caixa !== null,
+    licitacoes: entrada.licitacoes !== null,
   });
 }
 
@@ -305,6 +308,16 @@ const montarLinha = (
             entrada.caixa.anoAnterior,
           ),
           valor: fmtCompact(entrada.caixa.totalOficial),
+        }
+      );
+    case "licitacoes":
+      return (
+        entrada.licitacoes && {
+          ...base,
+          titulo: "Licitações e contratos",
+          href: "#licitacoes",
+          veredito: entrada.licitacoes.veredito,
+          valor: entrada.licitacoes.valor,
         }
       );
   }

@@ -29,6 +29,7 @@ import { SectionWithHeader } from "@/components/section-with-header";
 import { TotaisDosEmpenhosPanel } from "@/components/totais-dos-empenhos-panel";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 import { pickTense } from "@/lib/escopo-bloco";
+import { TEXTOS_SEM_LICITACAO_PROPRIA } from "@/lib/licitacoes-home";
 import { createPortalMetadata } from "@/lib/metadata";
 import { ContratosTcePage } from "./contratos-tce-page";
 import { loadLicitacoesData } from "./loader";
@@ -221,10 +222,10 @@ export default async function LicitacoesPage({
           data-testid="licitacoes-sem-disputa-colunas"
         >
           <ShareMeter
-            label="Comprado sem licitação própria"
+            label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
             value={fmtPercent(taxaContratacaoDireta, 1)}
             share={taxaContratacaoDireta}
-            note="do valor das compras do ano: dispensa, inexigibilidade, ata de outro órgão ou sem processo informado"
+            note={TEXTOS_SEM_LICITACAO_PROPRIA.nota}
           />
           <CountList
             items={[
