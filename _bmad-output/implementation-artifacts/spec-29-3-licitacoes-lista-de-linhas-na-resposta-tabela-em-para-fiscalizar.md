@@ -2,7 +2,7 @@
 title: 'Licitações: lista de linhas na Resposta, tabela em "Para fiscalizar"'
 type: 'feature'
 created: '2026-12-10'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'e9312590a28f2f7daf6a8c1069660573694a8b75'
 route: 'dispatch'
 review_loop_iteration: 0
