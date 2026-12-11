@@ -164,7 +164,7 @@ Estado nunca é comunicado só por cor: sempre há texto ou ícone junto.
 - Foco visível global. Alvos de 44px. `expandable-row` anuncia aberto/fechado.
 - Respeitar `prefers-reduced-motion` e o modo de alto contraste do sistema (`forced-colors`): bordas de `panel` e divisórias de `table` não podem sumir; usar `border` real, não só fundo.
 - Valor ausente ("—") traz sempre uma nota com a causa (sem dados no período, ainda não divulgado).
-- Texto corrido com largura máxima de ~65 caracteres.
+- Texto corrido com largura máxima de 85 caracteres (`measure`).
 
 ## Responsive & Platform
 
