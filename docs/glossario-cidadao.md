@@ -7,6 +7,7 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Empenho | Valor reservado para uma despesa | "Gasto" |
 | Liquidação | Serviço ou produto entregue e conferido | |
 | Pagamento | Valor efetivamente pago | |
+| Saldo a pagar do contrato | "Falta pagar": o que já foi reservado para o contrato e ainda não foi pago (reservado menos pago). Não conta parcelas do contrato que ainda não foram reservadas | "Dívida", "Saldo devedor", "Valor do contrato" |
 | Dotação orçamentária | Verba prevista para uma finalidade neste ano | "Dinheiro disponível" |
 | Dotação atualizada | Verba prevista, já com os ajustes feitos no ano | |
 | Restos a pagar | Contas de anos anteriores que ainda estão sendo pagas | "Dívida" sem contexto |
@@ -31,7 +32,8 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Receita Corrente Líquida (RCL) | Receita do município nos últimos 12 meses, usada como base para limites da lei | |
 | Limite prudencial | Nível de alerta em que a lei já impede novos aumentos de despesa com pessoal | |
 | Dispensa de licitação | Compra feita sem concorrência, nos casos que a lei permite | "Compra irregular" |
-| Sem licitação própria | Compra em que a Prefeitura não fez a própria licitação: dispensa, inexigibilidade ou uso da ata de outro órgão (carona). Na carona houve disputa, feita pelo outro órgão | "Sem concorrência", "contratação direta" para a soma (na lei, contratação direta é só dispensa e inexigibilidade) |
+| Sem licitação própria | Compra em que a Prefeitura não fez a própria licitação: dispensa, inexigibilidade, uso da ata de outro órgão (carona, em que houve disputa, feita pelo outro órgão) ou contrato sem processo informado | "Sem concorrência", "contratação direta" para a soma (na lei, contratação direta é só dispensa e inexigibilidade) |
+| Sem processo informado | Contrato registrado sem o número do processo de licitação. Entra em "sem licitação própria" porque não dá para ligá-lo a uma licitação; pode ser falha de registro e não prova que a compra foi feita sem licitação | "Sem licitação", "compra irregular" |
 | Adesão a ata (carona) | A Prefeitura usa o preço já disputado na licitação de outro órgão (ata de registro de preços) | "Sem licitação" sem qualificar, "sem concorrência" |
 | Fracionamento | Dividir uma compra em partes para ficar abaixo do limite que exige licitação | "Fraude" |
 | Potencial alerta de fracionamento | Compras parecidas e frequentes que merecem conferência no processo | "Irregularidade" |

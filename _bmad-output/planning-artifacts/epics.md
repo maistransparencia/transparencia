@@ -5289,3 +5289,15 @@ As a citizen, I want these two pages to open like the others. **AC:** comuns da 
 ### Story 29.12: Saúde e Home: Ajustes Finais
 
 As a citizen, I want the last loose ends of the pilot closed. **AC:** os títulos dentro do "Para fiscalizar" da Saúde viram perguntas ("Como o Fundo contrata em {ano}" e "Emendas parlamentares destinadas à Saúde em {ano}", que vêm de componentes compartilhados); a home confere com o formato de Fonte da 29.2.
+
+### Story 29.13: Licitações nas Cidades sem Portal Próprio: as 5 Maiores no Corpo
+
+As a citizen of a city without its own transparency portal,  
+I want the purchases page to open with the biggest purchases of the year,  
+So that it reads like the page of cities that have a portal.
+
+**Origem:** decisão do Julio em 2026-12-10, no planning da 29.3: a `filtered-list` (`ContratosTcePage`, compras do repositório do ComprasGov) ficou fora da 29.3.
+
+**AC:** comuns da epic; mesmo padrão da 29.3 (as 5 maiores compras do ano selecionado no corpo, link "Ver todas" para a `DenseTable` recolhida em "Para fiscalizar"); `?compra=` continua abrindo "Detalhes da Licitação"; o corte em 500 compras e o aviso de cobertura continuam; o texto diz que só aparecem compras feitas pelo ComprasGov (a API do PNCP está desligada desde 2026-12-02); `llms` atualizado pelos modelos, com `llms:generate`.
+
+**Dependências:** 29.3.

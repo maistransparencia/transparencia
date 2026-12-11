@@ -696,4 +696,193 @@ describe("ContratosServicosVigentesSection", () => {
       within(tbody).getByRole("button", { name: "Recolher detalhes da linha" }),
     ).toBeInTheDocument();
   });
+
+  describe("view lista (corpo da página)", () => {
+    const emExecucao = (quantidade: number): ContratoServicoVigente[] =>
+      Array.from({ length: quantidade }, (_, i) => ({
+        ...mockContratos[0],
+        contratoServicoId: `ctr-l-${i}`,
+        contratoNumero: `${String(i + 1).padStart(4, "0")}/24`,
+        objetoDescricao: `OBJETO DO CONTRATO ${i + 1}`,
+        fornecedorNome: `FORNECEDOR ${i + 1}`,
+      }));
+
+    it("ordena a lista pelo maior valor ainda a pagar, não pela ordem da query", () => {
+      const contratos = emExecucao(7).map((contrato, i) => ({
+        ...contrato,
+        saldoPendente: [100, 700, 300, 50, 900, 10, 500][i],
+      }));
+      render(
+        <ContratosServicosVigentesSection contratos={contratos} view="lista" />,
+      );
+      const linhas = screen.getAllByTestId("contrato-linha");
+      expect(linhas.map((linha) => linha.textContent)).toEqual([
+        expect.stringContaining("OBJETO DO CONTRATO 5"),
+        expect.stringContaining("OBJETO DO CONTRATO 2"),
+        expect.stringContaining("OBJETO DO CONTRATO 7"),
+        expect.stringContaining("OBJETO DO CONTRATO 3"),
+        expect.stringContaining("OBJETO DO CONTRATO 1"),
+      ]);
+    });
+
+    it("sem nenhum contrato, não mostra o link para a tabela", () => {
+      render(
+        <ContratosServicosVigentesSection
+          contratos={[]}
+          view="lista"
+          fullTableHref="#todos-contratos"
+        />,
+      );
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("tabela sem contrato em execução não mostra o código da situação", () => {
+      render(
+        <ContratosServicosVigentesSection contratos={[mockContratos[1]]} />,
+      );
+      expect(
+        screen.getByText("Nenhum contrato em execução."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/em_execucao/)).not.toBeInTheDocument();
+    });
+
+    it("mostra só os 5 primeiros em execução, sem tabela nem filtro", () => {
+      const { container } = render(
+        <ContratosServicosVigentesSection
+          contratos={[...emExecucao(7), mockContratos[1]]}
+          ano={2024}
+          view="lista"
+          fullTableHref="#todos-contratos"
+        />,
+      );
+      expect(container.querySelector("table")).toBeNull();
+      expect(screen.queryByText(/Em Execução \(/)).not.toBeInTheDocument();
+      const linhas = screen.getAllByTestId("contrato-linha");
+      expect(linhas).toHaveLength(5);
+      expect(linhas[0]).toHaveTextContent("OBJETO DO CONTRATO 1");
+      expect(linhas[0]).toHaveTextContent("FORNECEDOR 1");
+      expect(linhas[0]).toHaveTextContent("Falta pagar");
+      expect(linhas[0]).toHaveTextContent("R$ 6.000,00");
+      expect(linhas[0]).not.toHaveTextContent("R$ 24.000,00");
+      expect(
+        screen.getByRole("link", { name: "Ver todos os 8 contratos" }),
+      ).toHaveAttribute("href", "#todos-contratos");
+    });
+
+    it("preserva o objeto em CAIXA ALTA com clamp e title", () => {
+      render(
+        <ContratosServicosVigentesSection
+          contratos={emExecucao(1)}
+          view="lista"
+          fullTableHref="#todos-contratos"
+        />,
+      );
+      const texto = screen.getByText("OBJETO DO CONTRATO 1");
+      expect(texto).toHaveClass("line-clamp-2");
+      expect(texto).toHaveAttribute("title", "OBJETO DO CONTRATO 1");
+      expect(
+        screen.getByRole("link", { name: "Ver na tabela completa" }),
+      ).toBeInTheDocument();
+    });
+
+    it("sem contrato em execução diz isso e ainda leva aos 3 contratos", () => {
+      render(
+        <ContratosServicosVigentesSection
+          contratos={[
+            mockContratos[1],
+            { ...mockContratos[1], contratoServicoId: "c-x" },
+            mockContratos[2],
+          ]}
+          view="lista"
+          fullTableHref="#todos-contratos"
+        />,
+      );
+      expect(
+        screen.getByText(/Nenhum contrato de serviço está em execução/),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Ver todos os 3 contratos" }),
+      ).toBeInTheDocument();
+    });
+
+    it("'Ver detalhes' da linha abre um modal só, mesmo com a tabela na página", async () => {
+      render(
+        <>
+          <ContratosServicosVigentesSection
+            contratos={mockContratos}
+            ano={2024}
+            view="lista"
+          />
+          <ContratosServicosVigentesSection
+            contratos={mockContratos}
+            ano={2024}
+            sectionId="todos-contratos-tabela"
+            observarUrl={false}
+            hideHeader
+          />
+        </>,
+      );
+      fireEvent.click(
+        within(screen.getByTestId("contrato-linha")).getByRole("button", {
+          name: /ver detalhes/i,
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+      expect(window.location.search).toContain("contratoNumero=0043");
+    });
+
+    it("evento 'contrato:selected' e deep link abrem o modal uma única vez", async () => {
+      window.history.replaceState(
+        null,
+        "",
+        "/porciuncula-rj/licitacoes?contratoNumero=0010%2F24",
+      );
+      render(
+        <>
+          <ContratosServicosVigentesSection
+            contratos={mockContratos}
+            ano={2024}
+            view="lista"
+          />
+          <ContratosServicosVigentesSection
+            contratos={mockContratos}
+            ano={2024}
+            sectionId="todos-contratos-tabela"
+            observarUrl={false}
+            hideHeader
+          />
+        </>,
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+      window.dispatchEvent(
+        new CustomEvent("contrato:selected", {
+          detail: { contratoNumero: "0043/24", fromSearch: true },
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+    });
+
+    it("a tabela tem filtro de situação e cabeçalho oculto", () => {
+      render(
+        <ContratosServicosVigentesSection
+          contratos={mockContratos}
+          sectionId="todos-contratos-tabela"
+          observarUrl={false}
+          hideHeader
+        />,
+      );
+      expect(screen.getByText(/Em Execução \(1\)/)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", {
+          name: "Quais contratos de serviço estão valendo?",
+        }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

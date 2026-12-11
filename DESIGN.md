@@ -302,7 +302,7 @@ Três famílias, cada uma com um papel:
 **Papéis de texto** (todos listados na tabela de papéis em Components):
 - `eyebrow` (`{typography.eyebrow}`, caixa alta, `{colors.mute}`): substitui `h5`/`h6`, rotula `dt` e `th`.
 - `caption` (`{typography.caption}`, `{colors.mute}`): nota ao lado de um valor (variação, fonte, "vs. ano anterior").
-- `lead`: parágrafo de abertura, `{colors.mute}`, largura máxima de 65 caracteres.
+- `lead`: parágrafo de abertura, `{colors.mute}`, na largura de leitura (`measure`).
 - `display` (`{typography.display}` / `{typography.display-md}`): título de página maior que o `h1` (landing, termos, privacidade). Continua sendo `<h1>` na semântica; o tamanho vem do papel.
 
 **Valores (indicadores).** O valor **não é título**: o `h1` nunca cresce para acomodá-lo.
@@ -318,6 +318,8 @@ Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading
 **Números em tabela.** Papel `numeric` (`{typography.numeric}`): `text-right`, `tabular-nums`, sem quebra de linha. Aplicado no `th` e no `td` numéricos.
 
 ## Layout & Spacing
+
+**Largura de leitura (`measure`):** 85 caracteres (`--container-measure: 85ch` em `globals.css`, classe `max-w-measure`). Vale para todo texto corrido: frase-guia do topo, descrição de seção e `lead`. Só gráficos, barras e tabelas usam a largura inteira. Aprovada pelo dono em 2026-12-10, no lugar dos 65 caracteres do piloto, que quebravam frases curtas em duas linhas.
 
 **Elementos base têm margem zero.** O espaço é sempre do contêiner (`space-y-*`, `gap-*`). Isso evita `mt-0` e `-mt-2` espalhados.
 
@@ -420,7 +422,7 @@ Etiqueta de situação ou de atenção, em `packages/ui` (`Badge`). Toda etiquet
 ### `section-header`
 
 Cabeçalho de seção, em `packages/ui` (`SectionHeader`): filete de 2px `{colors.ink}` no topo, `eyebrow` opcional, título no nível `h2` (aceita `h1` e `h3`), ação à direita e descrição.
-- **Descrição:** `{typography.body}` de 14px em `{colors.mute}`, **a 6px do título e na largura de leitura (`max-w-prose`, ~65 caracteres por linha)**, dentro do próprio cabeçalho. Só gráficos, barras e tabelas ocupam a largura inteira; texto corrido nunca. É o único lugar do subtítulo de seção: nunca um parágrafo solto (`p` ou `lead`) abaixo do cabeçalho, que o afasta do título.
+- **Descrição:** `{typography.body}` de 14px em `{colors.mute}`, **a 6px do título e na largura de leitura (`max-w-measure`, 85 caracteres por linha)**, dentro do próprio cabeçalho. Só gráficos, barras e tabelas ocupam a largura inteira; texto corrido nunca. É o único lugar do subtítulo de seção: nunca um parágrafo solto (`p` ou `lead`) abaixo do cabeçalho, que o afasta do título.
 - **Eyebrow:** escopo ou contagem da seção ("18 emendas · exercício 2026"), nunca um selo.
 - **Ação:** link curto à direita do título, sem botão. Com `eyebrow`, a ação é compacta e fica na linha do título.
 - O espaço do cabeçalho até o primeiro bloco é do contêiner (`section`).
@@ -432,6 +434,20 @@ Cabeçalho de seção, em `packages/ui` (`SectionHeader`): filete de 2px `{color
 ### `collapsible-section`
 
 `CollapsibleSection` em `packages/ui`: mesma abertura do `section-header` (filete de 2px `{colors.ink}` no topo e título `h2` serifado), com chevron de 16px à esquerda e o resumo numérico logo abaixo do título em `{typography.body}` de 14px, `{colors.mute}`. A área do `summary` tem 44px de altura mínima e usa o `{colors.focus-ring}` no foco. O corpo aberto mantém o ritmo da `section`.
+
+### `share-meter` e `count-list`
+
+Padrão **resposta com régua à esquerda, contagens à direita**: quando a pergunta do bloco se responde com uma proporção e o detalhe são contagens, o bloco tem duas colunas no desktop (`grid md:grid-cols-2`) e empilha no celular. Descrição, alerta e "Ver detalhes" ficam abaixo das colunas; a Fonte (`CardRodape`) fecha o bloco. Primeiro uso: "A Prefeitura compra sem licitação própria?" em `/licitacoes`.
+- **`ShareMeter`** (`packages/ui`, coluna esquerda): `dl` com o rótulo em `eyebrow`, o valor em `stat-value`, a barra da proporção sobre 100% (`ThresholdMeter` sem marcador: trilho `bg-track`, `h-3`, quadrada) e a nota em `caption`. Sem proporção, sem barra.
+- **`CountList`** (`packages/ui`, coluna direita): `dl` com uma linha por contagem e filete `{colors.line}` entre elas; rótulo (`dt`) à esquerda em **caixa normal**, texto comum em `{colors.ink}` (não o `eyebrow` que o `dt` tem por padrão), número (`dd`) à direita em `stat-value-sm` (serifa tabular) e nota opcional em `caption` abaixo. Tom semântico só no número (`warn` etc.), com o rótulo dizendo o motivo. Substitui o antigo `StatRow`.
+
+### `row-list`
+
+Lista curta de linhas no corpo da página (licitações em andamento e contratos vigentes em `/licitacoes`), montada só com elementos e papéis, sem token novo.
+- `ul` com divisórias `{colors.line2}` entre as linhas e acima da lista (embaixo, a borda do `CardRodape` fecha; sem linha dupla); cada `li` em duas colunas no desktop, `py-3`. No celular, o nome ocupa a largura toda e o valor desce para a linha da situação.
+- À esquerda: o nome em `p` (`{colors.ink}`, `line-clamp-2`, texto inteiro no `title`); abaixo, `Badge` da situação e o dado de apoio em `caption`; e "Ver detalhes" com estilo de `link`, altura mínima `{spacing.touch-target}`.
+- À direita: o valor no papel `numeric` em bold, com rótulo ou nota em `caption` ("Falta pagar", "empenhado"); sem valor, "Não divulgado" em `caption`.
+- Fecha com `CardRodape`: a linha de Fonte e, na mesma linha, a ação por âncora para a tabela completa.
 
 ### `filtered-list`
 
@@ -467,7 +483,7 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 | `button` | ação do cidadão | copiar, compartilhar, ativar |
 | `list-text` | lista com marcador em texto corrido | termos, privacidade |
 
-**Topo de página (`page-header`):** toda página de tema abre com o componente `PageHeader` (`apps/web/components/page-header.tsx`): eyebrow opcional, `h1` e uma frase-guia (`lede`) em `{colors.mute2}` na largura de leitura (`max-w-prose`), em `space-y-2`. Avisos do topo (ex.: "Ano em andamento") entram como filhos do `PageHeader`.
+**Topo de página (`page-header`):** toda página de tema abre com o componente `PageHeader` (`apps/web/components/page-header.tsx`): eyebrow opcional, `h1` e uma frase-guia (`lede`) em `{colors.mute2}` na largura de leitura (`max-w-measure`), em `space-y-2`. Avisos do topo (ex.: "Ano em andamento") entram como filhos do `PageHeader`.
 - **`h1` curto:** o nome do tema ("Despesas", "Saúde", "Licitações e contratos"), sem "&", sem dois-pontos e sem tese. A pergunta fica nas seções; a frase-guia diz em uma linha o que a página responde.
 - **Eyebrow de página:** `PageEyebrow` (`apps/web/components/page-eyebrow.tsx`), papel `eyebrow` em `{colors.brand-text}`, texto em caixa normal (o papel põe em caixa alta). Nas páginas administrativas (Despesas, Receitas, Execução Orçamentária, Licitações, Pessoal) o texto vem de `formatExercisePeriod`: "Exercício {ano}", com "(parcial, {período})" no ano em andamento; nunca "Ano" e sem o grupo do menu ("Administrativo ·"), que é navegação, não escopo. Páginas temáticas (Saúde, Educação, Previdência, Obras, Farmácia) não têm eyebrow de página: misturam exercício e retrato de "hoje", e cada grupo leva o próprio eyebrow ("Exercício {ano} (parcial, {período})" e "Hoje, não muda com o ano escolhido"). Proibido montar o eyebrow com classes soltas (`text-xs uppercase tracking-wider`).
 

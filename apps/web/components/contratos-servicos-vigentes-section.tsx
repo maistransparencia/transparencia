@@ -4,6 +4,8 @@ import { BProgress } from "@bprogress/core";
 import type { ContratoServicoVigente } from "@transparencia/db";
 import {
   Badge,
+  CardRodape,
+  type CardRodapeProps,
   type Column,
   cn,
   DenseTable,
@@ -20,9 +22,33 @@ interface ContratosServicosVigentesSectionProps {
   contratos: ContratoServicoVigente[];
   portalSlug?: string;
   ano?: number;
+  /** `lista`: os contratos em execução com mais a pagar, em linhas; `tabela`: a `DenseTable` com filtro. */
+  view?: "lista" | "tabela";
+  /** Abre o modal a partir de `?contratoNumero=` e dos eventos de busca; só uma seção da página deve fazer isso. */
+  observarUrl?: boolean;
+  /** Oculta o cabeçalho próprio quando a página já apresenta a seção. */
+  hideHeader?: boolean;
+  /** Oculta o campo de busca da tabela quando a página já tem uma busca própria. */
+  hideSearch?: boolean;
+  /** Id do elemento raiz; o "Voltar ao Contrato" da licitação usa o padrão. */
+  sectionId?: string;
+  /** Âncora da tabela completa, usada pelo link no fim da lista. */
+  fullTableHref?: string;
+  /** Linha de Fonte no fim da lista, ao lado do link para a tabela. */
+  sourceLine?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
 }
 
+/** Quantos contratos a lista do corpo mostra; o resto fica na tabela completa. */
+export const CONTRATOS_NA_LISTA = 5;
+
 type FilterStatus = "em_execucao" | "concluido" | "inexecutado" | "todos";
+
+const STATUS_FILTER_LABELS: Record<FilterStatus, string> = {
+  em_execucao: "em execução",
+  concluido: "concluído",
+  inexecutado: "não executado",
+  todos: "encontrado",
+};
 
 function statusBadgeVariant(status?: string | null) {
   if (status === "concluido") return "success";
@@ -34,6 +60,13 @@ export function ContratosServicosVigentesSection({
   contratos,
   portalSlug,
   ano,
+  view = "tabela",
+  observarUrl = true,
+  hideHeader = false,
+  hideSearch = false,
+  sectionId = "contratos-servicos-vigentes",
+  fullTableHref,
+  sourceLine,
 }: ContratosServicosVigentesSectionProps) {
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("em_execucao");
   const [selectedContrato, setSelectedContrato] =
@@ -269,6 +302,7 @@ export function ContratosServicosVigentesSection({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    if (!observarUrl) return;
 
     if (!hasCheckedDeepLinkRef.current) {
       hasCheckedDeepLinkRef.current = true;
@@ -311,7 +345,7 @@ export function ContratosServicosVigentesSection({
       window.removeEventListener("contrato:selected", handleCustomSelect);
       window.removeEventListener("popstate", handlePopState);
     };
-  }, [checkAndOpenContrato]);
+  }, [checkAndOpenContrato, observarUrl]);
 
   const counts = useMemo(() => {
     if (!Array.isArray(contratos)) {
@@ -529,136 +563,214 @@ export function ContratosServicosVigentesSection({
     );
   };
 
+  // A query ordena primeiro pelo que já foi pago; a lista quer o maior valor ainda a pagar.
+  const emExecucao = (contratos ?? [])
+    .filter((c) => (c.statusExecucao || "em_execucao") === "em_execucao")
+    .toSorted((a, b) => b.saldoPendente - a.saldoPendente);
+  const totalContratos = contratos?.length ?? 0;
+
+  const renderLista = () => (
+    <div className="space-y-2">
+      {emExecucao.length === 0 ? (
+        <p className="text-mute2">
+          Nenhum contrato de serviço está em execução neste exercício.
+        </p>
+      ) : (
+        <ul
+          className="divide-line2 border-line2 divide-y border-t"
+          data-testid="contratos-lista"
+        >
+          {emExecucao.slice(0, CONTRATOS_NA_LISTA).map((contrato) => (
+            // No celular o valor desce para o lado da situação, e a descrição usa a largura toda.
+            <li
+              key={contrato.contratoServicoId}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
+              data-testid="contrato-linha"
+            >
+              <p
+                className="text-ink col-span-2 line-clamp-2 sm:col-span-1"
+                title={contrato.objetoDescricao}
+              >
+                {contrato.objetoDescricao || "—"}
+              </p>
+              <div className="min-w-0 space-y-1">
+                <p className="caption">{contrato.fornecedorNome}</p>
+                <Badge variant={statusBadgeVariant(contrato.statusExecucao)}>
+                  Em Execução
+                </Badge>
+              </div>
+              <p className="text-right sm:col-start-2 sm:row-span-3 sm:row-start-1">
+                <span className="caption block">Falta pagar</span>
+                <span className="numeric text-ink block font-bold">
+                  {fmtCurrency(contrato.saldoPendente)}
+                </span>
+              </p>
+              <div className="col-span-2 sm:col-span-1">
+                <button
+                  type="button"
+                  onClick={() => handleOpenContratoDetails(contrato)}
+                  className="text-brand-text inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2"
+                  aria-label={`Ver detalhes do contrato ${contrato.contratoNumero || "S/N"}`}
+                >
+                  Ver detalhes
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {fullTableHref && totalContratos > 0 && (
+        <CardRodape
+          {...sourceLine}
+          href={fullTableHref}
+          actionLabel={
+            totalContratos === 1
+              ? "Ver na tabela completa"
+              : `Ver todos os ${totalContratos} contratos`
+          }
+        />
+      )}
+    </div>
+  );
+
   return (
-    <section id="contratos-servicos-vigentes" className="scroll-mt-6 space-y-6">
-      {/* Header */}
-      <SectionHeader
-        title="Quais contratos de serviço estão valendo?"
-        description="Empresas contratadas para prestar serviço à Prefeitura, com contrato ainda em vigor. No topo ficam os que têm mais dinheiro ainda a pagar."
-        action={
-          <span className="text-mute2 text-xs font-medium">
-            {filteredContratos.length} de {contratos.length}{" "}
-            {contratos.length === 1 ? "contrato" : "contratos"}
-          </span>
-        }
-      />
-
-      {/* Segmented Filter Pills */}
-      <div className="border-line flex flex-wrap items-center gap-2 border-b pb-3">
-        <span className="text-ink text-xs font-semibold">
-          Status de Execução:
-        </span>
-        <SegmentedButton
-          onClick={() => setStatusFilter("em_execucao")}
-          active={statusFilter === "em_execucao"}
-          size="sm"
-        >
-          Em Execução ({counts.em_execucao})
-        </SegmentedButton>
-        <SegmentedButton
-          onClick={() => setStatusFilter("concluido")}
-          active={statusFilter === "concluido"}
-          size="sm"
-        >
-          Concluídos ({counts.concluido})
-        </SegmentedButton>
-        <SegmentedButton
-          onClick={() => setStatusFilter("inexecutado")}
-          active={statusFilter === "inexecutado"}
-          size="sm"
-        >
-          Não Executados ({counts.inexecutado})
-        </SegmentedButton>
-        <SegmentedButton
-          onClick={() => setStatusFilter("todos")}
-          active={statusFilter === "todos"}
-          size="sm"
-        >
-          Todos ({counts.todos})
-        </SegmentedButton>
-      </div>
-
-      {filteredContratos.length === 0 && (
-        <div className="border-line text-mute2 rounded-md border border-dashed p-6 text-center text-sm">
-          Nenhum contrato encontrado para a visão "{statusFilter}".
-        </div>
+    <section id={sectionId} className="scroll-mt-6 space-y-6">
+      {hideHeader ? null : (
+        <SectionHeader
+          title="Quais contratos de serviço estão valendo?"
+          description="Empresas contratadas para prestar serviço à Prefeitura, com contrato ainda em vigor. No topo ficam os que têm mais dinheiro ainda a pagar."
+          action={
+            <span className="text-mute2 text-xs font-medium">
+              {view === "lista" ? emExecucao.length : filteredContratos.length}{" "}
+              de {totalContratos}{" "}
+              {totalContratos === 1 ? "contrato" : "contratos"}
+            </span>
+          }
+        />
       )}
 
-      {/* Tabela Completa via DenseTable (busca, ordenacao, paginacao, csv, highlight) */}
-      <DenseTable
-        data={tableData}
-        columns={columns}
-        renderExpandedRow={renderContratoExpandedRow}
-        renderMobileRow={(row) => {
-          const isMatch =
-            Boolean(highlightedId) &&
-            (row.contratoServicoId === highlightedId ||
-              row.contratoNumero === highlightedId);
-          return {
-            resumo: (
-              <div
-                className={cn(
-                  "space-y-1",
-                  isMatch && "ring-brand ring-2 ring-offset-2",
-                )}
-              >
-                <div className="flex items-baseline justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenContratoDetails(row)}
-                    className="text-ink hover:text-brand min-w-0 cursor-pointer truncate text-left text-sm font-bold hover:underline"
-                    title="Ver detalhes do contrato"
+      {view === "lista" ? (
+        renderLista()
+      ) : (
+        <>
+          {/* Segmented Filter Pills */}
+          <div className="border-line flex flex-wrap items-center gap-2 border-b pb-3">
+            <span className="text-ink text-xs font-semibold">
+              Status de Execução:
+            </span>
+            <SegmentedButton
+              onClick={() => setStatusFilter("em_execucao")}
+              active={statusFilter === "em_execucao"}
+              size="sm"
+            >
+              Em Execução ({counts.em_execucao})
+            </SegmentedButton>
+            <SegmentedButton
+              onClick={() => setStatusFilter("concluido")}
+              active={statusFilter === "concluido"}
+              size="sm"
+            >
+              Concluídos ({counts.concluido})
+            </SegmentedButton>
+            <SegmentedButton
+              onClick={() => setStatusFilter("inexecutado")}
+              active={statusFilter === "inexecutado"}
+              size="sm"
+            >
+              Não Executados ({counts.inexecutado})
+            </SegmentedButton>
+            <SegmentedButton
+              onClick={() => setStatusFilter("todos")}
+              active={statusFilter === "todos"}
+              size="sm"
+            >
+              Todos ({counts.todos})
+            </SegmentedButton>
+          </div>
+
+          {filteredContratos.length === 0 && (
+            <div className="border-line text-mute2 rounded-md border border-dashed p-6 text-center text-sm">
+              Nenhum contrato {STATUS_FILTER_LABELS[statusFilter]}.
+            </div>
+          )}
+
+          {/* Tabela Completa via DenseTable (busca, ordenacao, paginacao, csv, highlight) */}
+          <DenseTable
+            data={tableData}
+            columns={columns}
+            renderExpandedRow={renderContratoExpandedRow}
+            renderMobileRow={(row) => {
+              const isMatch =
+                Boolean(highlightedId) &&
+                (row.contratoServicoId === highlightedId ||
+                  row.contratoNumero === highlightedId);
+              return {
+                resumo: (
+                  <div
+                    className={cn(
+                      "space-y-1",
+                      isMatch && "ring-brand ring-2 ring-offset-2",
+                    )}
                   >
-                    {row.fornecedorNome}
-                  </button>
-                  <span className="shrink-0 text-right">
-                    <span className="eyebrow block">Empenhado</span>
-                    <span className="numeric text-ink text-left text-sm font-bold tabular-nums">
-                      {fmtCurrency(row.totalEmpenhado)}
-                    </span>
-                  </span>
-                </div>
-                <p className="text-ink line-clamp-2 text-xs leading-snug">
-                  {row.objetoDescricao || "—"}
-                </p>
-                <div className="text-mute2 flex items-center justify-between gap-3 text-[11px] tabular-nums">
-                  <Badge variant={statusBadgeVariant(row.statusExecucao)}>
-                    {row.statusLabel}
-                  </Badge>
-                  <span className="numeric text-left">
-                    {row.vigenciaFormatada}
-                  </span>
-                </div>
-              </div>
-            ),
-            detalhes: null,
-          };
-        }}
-        hideCsvOnMobile
-        revealRowId={revealRowId}
-        hideSearch
-        rowClassName={(row) => {
-          const isMatch =
-            Boolean(highlightedId) &&
-            (row.contratoServicoId === highlightedId ||
-              row.contratoNumero === highlightedId);
-          return isMatch
-            ? "bg-line2 border-l-4 border-l-warn font-medium"
-            : undefined;
-        }}
-        searchPlaceholder="Buscar por fornecedor, CNPJ ou objeto..."
-        searchableKeys={[
-          "contratoNumero",
-          "fornecedorNome",
-          "fornecedorCnpj",
-          "objetoDescricao",
-        ]}
-        pageSize={10}
-        sortable={true}
-        enableExportCsv={true}
-        exportFilename="contratos_servicos_vigentes.csv"
-        rowKey="contratoServicoId"
-      />
+                    <div className="flex items-baseline justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenContratoDetails(row)}
+                        className="text-ink hover:text-brand min-w-0 cursor-pointer truncate text-left text-sm font-bold hover:underline"
+                        title="Ver detalhes do contrato"
+                      >
+                        {row.fornecedorNome}
+                      </button>
+                      <span className="shrink-0 text-right">
+                        <span className="eyebrow block">Empenhado</span>
+                        <span className="numeric text-ink text-left text-sm font-bold tabular-nums">
+                          {fmtCurrency(row.totalEmpenhado)}
+                        </span>
+                      </span>
+                    </div>
+                    <p className="text-ink line-clamp-2 text-xs leading-snug">
+                      {row.objetoDescricao || "—"}
+                    </p>
+                    <div className="text-mute2 flex items-center justify-between gap-3 text-[11px] tabular-nums">
+                      <Badge variant={statusBadgeVariant(row.statusExecucao)}>
+                        {row.statusLabel}
+                      </Badge>
+                      <span className="numeric text-left">
+                        {row.vigenciaFormatada}
+                      </span>
+                    </div>
+                  </div>
+                ),
+                detalhes: null,
+              };
+            }}
+            hideCsvOnMobile
+            revealRowId={revealRowId}
+            rowClassName={(row) => {
+              const isMatch =
+                Boolean(highlightedId) &&
+                (row.contratoServicoId === highlightedId ||
+                  row.contratoNumero === highlightedId);
+              return isMatch
+                ? "bg-line2 border-l-4 border-l-warn font-medium"
+                : undefined;
+            }}
+            hideSearch={hideSearch}
+            searchPlaceholder="Buscar por fornecedor, CNPJ ou objeto..."
+            searchableKeys={[
+              "contratoNumero",
+              "fornecedorNome",
+              "fornecedorCnpj",
+              "objetoDescricao",
+            ]}
+            pageSize={10}
+            sortable={true}
+            enableExportCsv={true}
+            exportFilename="contratos_servicos_vigentes.csv"
+            rowKey="contratoServicoId"
+          />
+        </>
+      )}
 
       {/* Modal de Detalhes 360° do Contrato */}
       <ContratoDetalhesModal
