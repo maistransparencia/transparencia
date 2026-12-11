@@ -36,6 +36,8 @@ export interface ContratoServicoVigente {
   totalLiquidadoBaseEmpenhado: number;
   /** Pago na mesma base do reservado. */
   totalPagoBaseEmpenhado: number;
+  /** De onde vem o reservado: empenho do ano ou, sem ele, restos a pagar de anos anteriores. */
+  origemReservado: OrigemReservadoContrato;
   /** Reservado menos pago, na mesma base. */
   saldoPendente: number;
   /** Entregue e ainda não pago (liquidado menos pago, na mesma base): conta já reconhecida. */
@@ -44,6 +46,11 @@ export interface ContratoServicoVigente {
   percentualPago: number;
   statusExecucao: StatusExecucaoContrato;
 }
+
+export type OrigemReservadoContrato =
+  | "exercicio"
+  | "restos_a_pagar"
+  | "sem_empenho";
 
 function toIsoDateString(val: unknown): string | null {
   if (!val) return null;
@@ -79,6 +86,7 @@ type ContratoRow = {
   total_pago?: string | number | null;
   total_liquidado_base_empenhado?: string | number | null;
   total_pago_base_empenhado?: string | number | null;
+  origem_reservado?: string | null;
   status_execucao?: string | null;
 };
 
@@ -104,6 +112,12 @@ function mapRowToContratoServicoVigente(
   );
   const percentualPago =
     totalEmpenhado > 0 ? (totalPagoBaseEmpenhado / totalEmpenhado) * 100 : 0;
+  // Sem a coluna (fallback em fct_contratos), o reservado é tratado como do ano.
+  const origemReservado: OrigemReservadoContrato = (() => {
+    if (row.origem_reservado === "restos_a_pagar") return "restos_a_pagar";
+    if (row.origem_reservado === "sem_empenho") return "sem_empenho";
+    return "exercicio";
+  })();
 
   const vencimentoAtualStr = toIsoDateString(row.vencimento_atual);
   const rowAno = Number(row.ano ?? 0);
@@ -157,6 +171,7 @@ function mapRowToContratoServicoVigente(
     totalPago,
     totalLiquidadoBaseEmpenhado,
     totalPagoBaseEmpenhado,
+    origemReservado,
     saldoPendente,
     entregueNaoPago,
     percentualPago,
@@ -261,6 +276,7 @@ export async function getContratosServicosVigentes(
         "csv.total_pago",
         "csv.total_liquidado_base_empenhado",
         "csv.total_pago_base_empenhado",
+        "csv.origem_reservado",
         "csv.status_execucao",
       ])
       .where("csv.portal_slug", "=", portalSlug)
@@ -392,6 +408,7 @@ export async function getContratoByNumero(
         "csv.total_pago",
         "csv.total_liquidado_base_empenhado",
         "csv.total_pago_base_empenhado",
+        "csv.origem_reservado",
         "csv.status_execucao",
       ])
       .where("csv.portal_slug", "=", cleanSlug)

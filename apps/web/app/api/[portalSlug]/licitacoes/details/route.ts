@@ -58,6 +58,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   const itens = await getLicitacaoItens(portalSlug, {
     licitacaoNumero: numero,
     ano: licitacao.ano,
+    empresaId: licitacao.empresaId || undefined,
   });
 
   return NextResponse.json({

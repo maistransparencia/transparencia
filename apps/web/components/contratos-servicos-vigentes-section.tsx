@@ -44,6 +44,15 @@ interface ContratosServicosVigentesSectionProps {
 /** Quantos contratos a lista do corpo mostra; o resto fica na tabela completa. */
 export const CONTRATOS_NA_LISTA = 5;
 
+/** Sem empenho no ano, o reservado (e o entregue e o pago da linha) vem de restos de anos anteriores. */
+export function rotuloReservado(
+  origem: ContratoServicoVigente["origemReservado"],
+  ano?: number,
+): string {
+  if (origem === "restos_a_pagar") return "Reservado em anos anteriores";
+  return ano ? `Reservado em ${ano}` : "Reservado";
+}
+
 /** Os valores são do exercício e, com vários contratos do mesmo fornecedor, rateados entre eles. */
 export function notaValoresDoAno(ano?: number): string {
   const periodo = ano ? `de ${ano}` : "do ano";
@@ -271,6 +280,7 @@ export function ContratosServicosVigentesSection({
           totalPagoBaseEmpenhado: 0,
           saldoPendente: searchDetail.valor || 0,
           entregueNaoPago: 0,
+          origemReservado: "exercicio",
           percentualPago: 0,
           statusExecucao,
         };
@@ -615,7 +625,7 @@ export function ContratosServicosVigentesSection({
               </div>
               <p className="text-right sm:col-start-2 sm:row-start-1">
                 <span className="caption block">
-                  {ano ? `Reservado em ${ano}` : "Reservado"}
+                  {rotuloReservado(contrato.origemReservado, ano)}
                 </span>
                 <span className="numeric text-ink block font-bold">
                   {fmtCurrency(contrato.totalEmpenhado)}

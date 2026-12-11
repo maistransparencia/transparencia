@@ -31,6 +31,7 @@ export type ContratoDetalhesData = Omit<
   | "totalLiquidadoBaseEmpenhado"
   | "totalPagoBaseEmpenhado"
   | "entregueNaoPago"
+  | "origemReservado"
 > &
   Partial<
     Pick<
@@ -41,6 +42,7 @@ export type ContratoDetalhesData = Omit<
       | "totalLiquidadoBaseEmpenhado"
       | "totalPagoBaseEmpenhado"
       | "entregueNaoPago"
+      | "origemReservado"
     >
   > & {
     /** Pago muito acima do valor do contrato: selo "Valor em conferência". */

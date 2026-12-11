@@ -35,6 +35,7 @@ export * from "./queries/historia-previdencia-metrics";
 export * from "./queries/historia-saude-metrics";
 export * from "./queries/lacunas-conhecidas";
 export * from "./queries/licitacao-empenhos";
+export * from "./queries/licitacao-itens-entidade";
 export * from "./queries/licitacoes-contratos-search";
 export * from "./queries/licitacoes-metrics";
 export * from "./queries/metadata";

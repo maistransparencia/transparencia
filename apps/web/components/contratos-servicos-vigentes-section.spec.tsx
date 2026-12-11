@@ -36,6 +36,7 @@ describe("ContratosServicosVigentesSection", () => {
       totalPagoBaseEmpenhado: 18000,
       saldoPendente: 6000,
       entregueNaoPago: 2000,
+      origemReservado: "exercicio",
       percentualPago: 75,
       statusExecucao: "em_execucao",
     },
@@ -56,6 +57,7 @@ describe("ContratosServicosVigentesSection", () => {
       totalPagoBaseEmpenhado: 120000,
       saldoPendente: 0,
       entregueNaoPago: 0,
+      origemReservado: "exercicio",
       percentualPago: 100,
       statusExecucao: "concluido",
     },
@@ -76,6 +78,7 @@ describe("ContratosServicosVigentesSection", () => {
       totalPagoBaseEmpenhado: 0,
       saldoPendente: 50000,
       entregueNaoPago: 0,
+      origemReservado: "exercicio",
       percentualPago: 0,
       statusExecucao: "inexecutado",
     },
@@ -739,6 +742,29 @@ describe("ContratosServicosVigentesSection", () => {
         expect.stringContaining("OBJETO DO CONTRATO 3"),
         expect.stringContaining("OBJETO DO CONTRATO 1"),
       ]);
+    });
+
+    it("reservado vindo de restos a pagar diz que é de anos anteriores, não do ano", () => {
+      const [doAno, deRestos] = emExecucao(2);
+      render(
+        <ContratosServicosVigentesSection
+          contratos={[
+            { ...doAno, totalEmpenhado: 900 },
+            {
+              ...deRestos,
+              totalEmpenhado: 500,
+              origemReservado: "restos_a_pagar",
+            },
+          ]}
+          ano={2026}
+          view="lista"
+        />,
+      );
+      const [linhaDoAno, linhaDeRestos] =
+        screen.getAllByTestId("contrato-linha");
+      expect(linhaDoAno).toHaveTextContent("Reservado em 2026");
+      expect(linhaDeRestos).toHaveTextContent("Reservado em anos anteriores");
+      expect(linhaDeRestos).not.toHaveTextContent("Reservado em 2026");
     });
 
     it("sem nenhum contrato, não mostra o link para a tabela", () => {

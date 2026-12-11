@@ -213,6 +213,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -680,6 +681,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -936,6 +938,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -1402,5 +1405,55 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     expect(
       within(dialog).queryByText("OBRA DE ESGOTAMENTO SANITARIO"),
     ).not.toBeInTheDocument();
+  });
+
+  it("no modal, mostra só os itens da entidade da licitação quando o número se repete", () => {
+    const itemBase = {
+      licitacaoNumero: "000231",
+      ano: 2023,
+      portalSlug: "porciuncula-rj",
+      numeroItem: 1,
+      quantidade: 1,
+      unidadeMedida: "UN",
+      valorUnitarioEstimado: 1,
+      valorTotalEstimado: 1,
+      valorUnitarioHomologado: null,
+      valorTotalHomologado: null,
+      percentualDesconto: null,
+      situacaoItem: "em_andamento",
+      fornecedorNome: null,
+      fornecedorCpfCnpj: null,
+    };
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={[
+          {
+            ...sampleItems[0],
+            licitacaoId: "lic-fundo",
+            empresaId: "9",
+            licitacaoNumero: "000231",
+          },
+        ]}
+        itensByLicitacao={{
+          "000231": [
+            {
+              ...itemBase,
+              itemId: "i-fundo",
+              empresaId: "9",
+              descricao: "COLETA DE RESIDUOS",
+            },
+            {
+              ...itemBase,
+              itemId: "i-pref",
+              empresaId: "7",
+              descricao: "TUBOS DE ESGOTO",
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "000231" })[0]);
+    expect(screen.getByText("COLETA DE RESIDUOS")).toBeInTheDocument();
+    expect(screen.queryByText("TUBOS DE ESGOTO")).not.toBeInTheDocument();
   });
 });

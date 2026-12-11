@@ -6,6 +6,7 @@ import type {
   LicitacaoItemDTO,
   LicitacaoSituacaoCodigo,
 } from "@transparencia/db";
+import { itensDaLicitacao } from "@transparencia/db/src/queries/licitacao-itens-entidade";
 import {
   Badge,
   CardRodape,
@@ -1153,12 +1154,13 @@ export function LicitacoesEmAndamentoSection({
 
       {selectedLicitacaoForItens &&
         (() => {
-          const itens =
+          // Os mapas são chaveados pelo número, que se repete entre entidades.
+          const itens = itensDaLicitacao(
             dynamicItensByLicitacao[
               selectedLicitacaoForItens.licitacaoNumero
-            ] ??
-            itensByLicitacao?.[selectedLicitacaoForItens.licitacaoNumero] ??
-            [];
+            ] ?? itensByLicitacao?.[selectedLicitacaoForItens.licitacaoNumero],
+            selectedLicitacaoForItens.empresaId,
+          );
 
           const temEmpenhos =
             empenhosDaSelecionada?.licitacaoId ===

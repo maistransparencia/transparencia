@@ -9,6 +9,7 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Pagamento | Valor efetivamente pago | |
 | Saldo pendente | O que foi reservado para o contrato no ano e ainda não foi pago (reservado menos pago, na mesma base). Inclui a parte que ainda não foi entregue, que a Prefeitura não pode pagar antes da entrega | "Dívida", "Saldo devedor", "Falta pagar", "Atrasado", "Valor do contrato" |
 | Pago no ano (inclui contas de anos anteriores) | Todo o dinheiro pago ao contrato no ano, inclusive contas reservadas em anos anteriores (restos a pagar). Por isso pode passar do que foi reservado no ano. Usado na newsletter, no bot e na imagem de compartilhamento | "Total pago do contrato", "Pago do reservado" |
+| Reservado em anos anteriores | Dinheiro reservado (empenhado) para o contrato em anos anteriores que ainda podia ser pago neste ano (restos a pagar). Aparece quando o contrato não teve reserva nova no ano | "Dívida antiga", "Atrasado" |
 | Entregue e não pago | Serviço já entregue e conferido (liquidado) que ainda não foi pago. É uma conta normal, que costuma ser paga depois da conferência | "Atraso", "Calote", "Dívida em atraso" |
 | Dotação orçamentária | Verba prevista para uma finalidade neste ano | "Dinheiro disponível" |
 | Dotação atualizada | Verba prevista, já com os ajustes feitos no ano | |
