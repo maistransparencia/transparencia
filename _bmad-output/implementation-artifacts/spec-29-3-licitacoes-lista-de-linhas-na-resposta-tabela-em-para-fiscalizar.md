@@ -1,0 +1,98 @@
+---
+title: 'Licitações: lista de linhas na Resposta, tabela em "Para fiscalizar"'
+type: 'feature'
+created: '2026-12-10'
+status: 'ready-for-dev'
+route: 'dispatch'
+review_loop_iteration: 0
+context:
+  - '{project-root}/DESIGN.md'
+  - '{project-root}/EXPERIENCE.md'
+  - '{project-root}/docs/glossario-cidadao.md'
+---
+
+<frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
+
+## Intent
+
+**Problem:** Em `/licitacoes`, "O que a Prefeitura está comprando por licitação?" e "Quais contratos de serviço estão valendo?" respondem com uma `DenseTable` (colunas, ordenação, CSV): o cidadão recebe uma planilha, não uma resposta.
+
+**Approach:** Cada uma das duas seções mostra uma lista curta de linhas (nome da compra, situação, valor à direita, "Ver detalhes" no modal) e termina com "Ver todas…", que leva à `DenseTable` completa, agora recolhida em "Para fiscalizar". Nenhuma informação sai da página.
+
+**Decisões (Julio, 2026-12-10):**
+1. Lista de linhas no corpo; `DenseTable` com ordenação, busca e CSV em "Para fiscalizar", recolhida, título em pergunta e resumo com número.
+2. A lista mostra as **5 maiores** do exercício selecionado (`?ano=`), sem paginação: licitações por valor estimado (`valorEstimado ?? valor`); contratos pelo critério atual (maior valor ainda a pagar). Com 5 ou menos, mostra todas.
+3. Abaixo de cada lista, **sempre** um link para a tabela completa ("Ver todas as {n} licitações"), por âncora: o `CollapsibleSection` abre e rola sozinho com `#id`. O link fica mesmo com 5 ou menos, por causa da busca e do CSV.
+4. A lista de compras das cidades sem provedor municipal (`ContratosTcePage` / `filtered-list`) fica fora; vira story própria da Epic 29 (criada pelo orquestrador).
+5. Spec mantida com ~2,6 mil tokens, sem enxugar.
+6. A descrição de "O que a Prefeitura está comprando por licitação?" deixa de dizer que itens e descrição vêm do PNCP: a API do PNCP está desligada desde 2026-12-02 e as compras vêm só do repositório de arquivos do ComprasGov, que não traz compras feitas em Licitanet, BLL ou Portal de Compras Públicas (caso de Porciúncula: 0 compras com origem PNCP e 0 com itens no banco local).
+
+## Boundaries & Constraints
+
+**Always:**
+- Linha da licitação: `objeto` como veio da fonte (CAIXA ALTA inclusive, sem reescrita) com `line-clamp-2` e `title` com o texto inteiro; `Badge` da situação + modalidade em `caption`; valor à direita (`valorEstimado ?? valor`, "Não divulgado" sem valor, "empenhado" em `caption` para `empenhos_do_portal`); botão "Ver detalhes" (estilo `link`, `min-h-11`) que abre o mesmo modal. Mesma linha no celular e no desktop.
+- Linha do contrato: `objetoDescricao` (mesmo clamp), fornecedor em `caption`, `Badge` da situação, valor à direita com rótulo "Reservado para pagar" (`totalEmpenhado`), "Ver detalhes" abre `ContratoDetalhesModal`. A lista usa só contratos `em_execucao`, na ordem da query (maior saldo a pagar primeiro).
+- Fim de cada lista: `CardRodape` só com ação ("Ver todas as {n} licitações" / "Ver todos os {n} contratos"), `href="#todas-licitacoes"` / `#todos-contratos`; aparece sempre que a lista tem ao menos um item (com 1 item: "Ver na tabela completa").
+- O modal e a URL ficam com a instância do corpo (`observarUrl`): `?numero=`, `?contratoNumero=`, eventos `licitacao:selected`/`contrato:selected` da busca e o "Voltar ao Contrato" continuam funcionando para qualquer item, mesmo fora das linhas mostradas. A instância da tabela não observa a URL, mas seu "Ver detalhes" abre o modal e grava o parâmetro como hoje.
+- Deep link abre também o item recolhido da tabela correspondente (`defaultOpen={Boolean(numero)}` / `Boolean(contratoNumero)`, como `/saude` e `/educacao`).
+- Itens em "Para fiscalizar" (textos revisados pelo `editor-cidadao`): "Quais são todas as licitações em andamento?" — resumo "{n} licitações, com busca, ordem por coluna e planilha para baixar"; "Quais são todos os contratos de serviço que estão valendo?" — resumo "{n} contratos, com filtro pela situação e planilha para baixar". Filtro de situação (pílulas) fica só na tabela.
+- Descrição de `ParaFiscalizarSection`: "Para conferir caso a caso: as listas completas de licitações e contratos (com planilha para baixar), as compras grandes sem licitação e os processos que só aparecem nos pagamentos." A zona passa a renderizar sempre que houver licitações ou contratos.
+- Nova descrição de "O que a Prefeitura está comprando por licitação?" (revisada pelo `editor-cidadao`; sai o link do Art. 174, porque o texto não cita mais a obrigação de publicar): "Compras que ainda não viraram contrato: dá para ver o que vai ser comprado antes da assinatura. Mostramos o que a Prefeitura publica no portal dela, completado pelo contrato ou pelo Portal Nacional de Contratações Públicas (PNCP) quando eles trazem mais detalhes. A lista de itens só aparece quando encontramos a compra nos dados abertos do PNCP." Os selos "PNCP" e "Contrato Local" continuam.
+- Glossário: nova entrada "Sem processo informado" (contrato registrado sem o número do processo de licitação; entra em "sem licitação própria" porque não dá para ligá-lo a uma licitação; pode ser falha de registro, não prova compra sem licitação; não usar "sem licitação", "compra irregular"); "Sem licitação própria" passa a terminar com "…ou contrato sem processo informado".
+
+**Never:** mudar `SaudeContratacaoSection` nem a instância "Que compras foram pagas sem aparecer na lista de licitações?" (default da nova prop = comportamento atual); paginação ou "mostrar mais" dentro da lista; mudar queries de `@transparencia/db`; ids duplicados na página; literal de município, UF ou ano; editar `apps/web/public/llms*.txt` à mão; mexer no texto das cidades sem provedor municipal no llms (story própria).
+
+## I/O & Edge-Case Matrix
+
+| Cenário | Estado | Esperado |
+|---|---|---|
+| Lista longa | 37 licitações | 5 linhas + "Ver todas as 37 licitações"; tabela recolhida com 37 |
+| Lista curta | 3 licitações | 3 linhas + "Ver todas as 3 licitações"; tabela continua em "Para fiscalizar" |
+| Vazia | 0 licitações | mensagem atual de lista vazia no corpo; sem item na zona |
+| Deep link fora das linhas | `?numero=` do 30º item | modal abre; item da tabela vem aberto |
+| Contratos só concluídos | 0 `em_execucao`, 3 no total | corpo diz que nenhum contrato está em execução + "Ver todos os 3 contratos" |
+
+</frozen-after-approval>
+
+## Code Map
+
+- `apps/web/app/[portalSlug]/licitacoes/page.tsx:320-400` -- monta as duas seções e o `ParaFiscalizarSection` (hoje condicional a `acimaLimiteGaps`/derivadas). Precedente de `defaultOpen`: `saude/page.tsx:273`.
+- `apps/web/components/licitacoes-em-andamento-section.tsx` -- props `sectionId`, `observarUrl`, `hideHeader` (l. 40-56); `handleOpenRowDetails` (l. 251, `pushState ?numero=`, hash `licitacoes-em-andamento`); deep link/eventos (l. 339-568, só com `observarUrl`); `renderLicitacaoMobileRow` (l. 878) é a base da linha; `<section aria-labelledby>` fixo (l. 949) — com `hideHeader`, não apontar para heading de outra instância; `DenseTable` l. 1014; modal l. 1074.
+- `apps/web/components/contratos-servicos-vigentes-section.tsx` -- sem `observarUrl`/`hideHeader`/`sectionId` (criar); `id="contratos-servicos-vigentes"` fixo (l. 533; o "Voltar ao Contrato" da licitação usa esse hash); pílulas de situação l. 550-583; linha mobile l. 592-640 é a base; retorna `null` sem contratos.
+- `apps/web/components/saude-contratacao-section.tsx:92` -- usa `LicitacoesEmAndamentoSection hideHeader`; não muda.
+- `packages/ui/src/components/card-rodape.tsx` -- só `href` + `actionLabel` renderiza a ação sem linha de fonte.
+- `packages/ui/src/components/collapsible-section.tsx` -- abre com `#id`/`hashchange`/`defaultOpen`; via `apps/web/components/section-with-header.tsx` (`summary`).
+- `elt/transform/models/intermediate/int_licitacoes.sql:94-120` -- origem real do objeto (`fonte_objeto`): PNCP/ComprasGov (`stg_pncp__compras`) > contrato local > portal municipal (`municipal`); itens só de `stg_pncp__itens`. Não há prioridade TCE-RJ.
+- `apps/web/llms/llms.template.txt:37` e `apps/web/llms/llms-full.template.txt:239-248` -- descrevem a seção como tabela com ordenação e a hierarquia "PNCP > Contrato Local > TCE-RJ > Sistema Municipal"; gerar com `pnpm --filter web llms:generate`.
+- `elt/transform/models/marts/metrics/fct_licitacoes_metricas.sql:131-156` -- "sem processo informado" = `fct_contratos` sem `licitacao_numero` (`gap_licitacao`/`sem_licitacao`), contado em `taxaContratacaoDireta` (`licitacoes/view-model.ts:34`).
+
+## Tasks & Acceptance
+
+**Execution:**
+- [ ] `apps/web/components/licitacoes-em-andamento-section.tsx` -- prop `view: "lista" | "tabela"` (default `"tabela"`); `"lista"` renderiza as 5 primeiras de `tableData` (já ordenado por valor) como linhas + `CardRodape`; `"tabela"` mantém a `DenseTable` -- reusa ordenação, modal e deep link sem duplicar.
+- [ ] `apps/web/components/contratos-servicos-vigentes-section.tsx` -- mesmas props (`view`, `observarUrl` default `true`, `hideHeader`, `sectionId`); pílulas só em `"tabela"`; listeners de URL/eventos só com `observarUrl`.
+- [ ] `apps/web/app/[portalSlug]/licitacoes/page.tsx` -- corpo com `view="lista"`; em "Para fiscalizar", `SectionWithHeader` `id="todas-licitacoes"`/`"todos-contratos"` com `summary`, `defaultOpen` pelo deep link, instâncias `view="tabela" hideHeader observarUrl={false}` e `sectionId` próprio; nova descrição; zona renderiza com qualquer lista.
+- [ ] `apps/web/llms/llms.template.txt`, `apps/web/llms/llms-full.template.txt` -- descrever as 5 maiores no corpo e as tabelas completas em "Para fiscalizar"; corrigir a hierarquia (PNCP lido dos arquivos do ComprasGov, só compras feitas nessa plataforma; depois contrato; depois portal municipal; sem TCE-RJ); rodar `pnpm --filter web llms:generate` -- regra 12.
+- [ ] `docs/glossario-cidadao.md` -- entrada "Sem processo informado" e ajuste de "Sem licitação própria".
+- [ ] `EXPERIENCE.md` -- registrar a lista de linhas em Component Patterns; fechar o `[NOTE FOR UX]` da `expandable-row` (a lista não tem resumo inline: "Ver detalhes" vai direto ao modal; o accordion fica na tabela). `DESIGN.md`: papel da linha (sem token novo).
+- [ ] Specs (`licitacoes-em-andamento-section.spec.tsx`, `contratos-servicos-vigentes-section.spec.tsx`, `licitacoes/page.spec.tsx`) -- cobrir a matriz, CAIXA ALTA preservada com clamp, um modal só por clique, e `/saude` inalterado.
+
+**Acceptance Criteria:**
+- Given `/licitacoes` de cidade com provedor municipal, when a página carrega, then o corpo não tem `DenseTable` nem botão de CSV, e "Para fiscalizar" tem as duas tabelas recolhidas com ordenação, busca e CSV.
+- Given a busca do topo seleciona uma licitação ou um contrato, when o evento chega, then o modal abre uma única vez.
+- Given o modal de licitação aberto a partir de um contrato, when "Voltar ao Contrato", then o modal do contrato reabre.
+- Given `/saude` com `?numero=`, when a página carrega, then o comportamento é o de hoje.
+
+## Implementation Notes
+
+## Spec Change Log
+
+## Review Triage Log
+
+## Verification
+
+**Commands:**
+- `pnpm test` e `pnpm typecheck` -- expected: verdes.
+
+**Manual checks:**
+- Prints antes/depois de `/licitacoes` em Porciúncula (390px e desktop), com e sem `?numero=` e `?contratoNumero=`.
