@@ -87,3 +87,45 @@ describe("ContratoDetalhesModal com contrato de fonte oficial", () => {
     expect(screen.getByText("R$ 12.345.678,90")).toBeInTheDocument();
   });
 });
+
+describe("ContratoDetalhesModal: link para a licitação", () => {
+  it("leva a entidade do contrato no evento e na URL", () => {
+    window.history.replaceState({}, "", "/cidade/licitacoes");
+    const eventos: CustomEvent[] = [];
+    const ouvir = (e: Event) => eventos.push(e as CustomEvent);
+    window.addEventListener("licitacao:selected", ouvir);
+    render(
+      <ContratoDetalhesModal
+        contrato={{
+          ...base,
+          empresaId: "9",
+          licitacaoNumero: "000231",
+          licitacaoAno: 2023,
+        }}
+        portalSlug="cidade"
+        isOpen
+        onClose={vi.fn()}
+      />,
+    );
+    screen.getByRole("button", { name: /000231/ }).click();
+    window.removeEventListener("licitacao:selected", ouvir);
+    expect(eventos[0]?.detail).toMatchObject({
+      numero: "000231",
+      ano: 2023,
+      empresaId: "9",
+    });
+    expect(new URL(window.location.href).searchParams.get("entidade")).toBe(
+      "9",
+    );
+  });
+
+  it("com o entregue e não pago, mostra esse valor e a nota no lugar do saldo pendente", () => {
+    abrir({ ...base, entregueNaoPago: 300 });
+    expect(screen.getByText("Entregue e não pago")).toBeInTheDocument();
+    expect(screen.getByText("R$ 300,00")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Serviço já conferido, à espera do pagamento/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Saldo Pendente")).not.toBeInTheDocument();
+  });
+});

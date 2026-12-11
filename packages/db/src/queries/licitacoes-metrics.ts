@@ -818,8 +818,13 @@ export async function getLicitacoesEmAndamentoMetrics(
 export async function getLicitacaoByNumero(
   portalSlug: string,
   licitacaoNumeroOuId: string,
-  ano?: number,
+  options: {
+    ano?: number;
+    /** Entidade dona do processo: o mesmo número pode existir em entidades diferentes no mesmo ano. */
+    empresaId?: string;
+  } = {},
 ): Promise<LicitacaoEmAndamentoDTO | null> {
+  const { ano, empresaId } = options;
   if (
     !portalSlug ||
     typeof portalSlug !== "string" ||
@@ -907,7 +912,10 @@ export async function getLicitacaoByNumero(
       ]),
     );
 
-  const baseQuery = query;
+  const cleanEmpresaId = empresaId?.trim();
+  const baseQuery = cleanEmpresaId
+    ? query.where("l.empresa_id", "=", cleanEmpresaId)
+    : query;
 
   let r =
     ano !== undefined && !Number.isNaN(ano)

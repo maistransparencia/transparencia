@@ -32,7 +32,10 @@ describe("ContratosServicosVigentesSection", () => {
       totalEmpenhado: 24000,
       totalLiquidado: 20000,
       totalPago: 18000,
+      totalLiquidadoBaseEmpenhado: 20000,
+      totalPagoBaseEmpenhado: 18000,
       saldoPendente: 6000,
+      entregueNaoPago: 2000,
       percentualPago: 75,
       statusExecucao: "em_execucao",
     },
@@ -49,7 +52,10 @@ describe("ContratosServicosVigentesSection", () => {
       totalEmpenhado: 120000,
       totalLiquidado: 120000,
       totalPago: 120000,
+      totalLiquidadoBaseEmpenhado: 120000,
+      totalPagoBaseEmpenhado: 120000,
       saldoPendente: 0,
+      entregueNaoPago: 0,
       percentualPago: 100,
       statusExecucao: "concluido",
     },
@@ -66,7 +72,10 @@ describe("ContratosServicosVigentesSection", () => {
       totalEmpenhado: 50000,
       totalLiquidado: 0,
       totalPago: 0,
+      totalLiquidadoBaseEmpenhado: 0,
+      totalPagoBaseEmpenhado: 0,
       saldoPendente: 50000,
+      entregueNaoPago: 0,
       percentualPago: 0,
       statusExecucao: "inexecutado",
     },
@@ -138,7 +147,14 @@ describe("ContratosServicosVigentesSection", () => {
     expect(within(dialog).getByText("R$ 24.000,00")).toBeInTheDocument(); // Empenhado
     expect(within(dialog).getByText("R$ 20.000,00")).toBeInTheDocument(); // Liquidado
     expect(within(dialog).getByText("R$ 18.000,00")).toBeInTheDocument(); // Pago
-    expect(within(dialog).getByText("R$ 6.000,00")).toBeInTheDocument(); // Saldo Pendente
+    expect(within(dialog).getByText("Entregue e não pago")).toBeInTheDocument();
+    expect(within(dialog).getByText("R$ 2.000,00")).toBeInTheDocument(); // Entregue e não pago
+    expect(
+      within(dialog).getByText(/Serviço já conferido, à espera do pagamento/),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("Saldo Pendente"),
+    ).not.toBeInTheDocument();
     expect(within(dialog).getByText(/75[.,]00%/)).toBeInTheDocument(); // % Pago
 
     // Validar rastreabilidade de órgão e recursos
@@ -635,7 +651,7 @@ describe("ContratosServicosVigentesSection", () => {
     );
     expect(within(tbody).getByText("Com aditamento")).toBeInTheDocument();
     expect(within(tbody).getAllByText("Em Execução").length).toBeGreaterThan(0);
-    expect(within(tbody).getByText("Saldo")).toBeInTheDocument();
+    expect(within(tbody).getByText("Entregue e não pago")).toBeInTheDocument();
     expect(within(tbody).getByRole("progressbar")).toBeInTheDocument();
   });
 
@@ -707,10 +723,10 @@ describe("ContratosServicosVigentesSection", () => {
         fornecedorNome: `FORNECEDOR ${i + 1}`,
       }));
 
-    it("ordena a lista pelo maior valor ainda a pagar, não pela ordem da query", () => {
+    it("ordena a lista pelo maior reservado, não pela ordem da query", () => {
       const contratos = emExecucao(7).map((contrato, i) => ({
         ...contrato,
-        saldoPendente: [100, 700, 300, 50, 900, 10, 500][i],
+        totalEmpenhado: [100, 700, 300, 50, 900, 10, 500][i],
       }));
       render(
         <ContratosServicosVigentesSection contratos={contratos} view="lista" />,
@@ -761,9 +777,15 @@ describe("ContratosServicosVigentesSection", () => {
       expect(linhas).toHaveLength(5);
       expect(linhas[0]).toHaveTextContent("OBJETO DO CONTRATO 1");
       expect(linhas[0]).toHaveTextContent("FORNECEDOR 1");
-      expect(linhas[0]).toHaveTextContent("Falta pagar");
-      expect(linhas[0]).toHaveTextContent("R$ 6.000,00");
-      expect(linhas[0]).not.toHaveTextContent("R$ 24.000,00");
+      expect(linhas[0]).toHaveTextContent("Reservado em 2024");
+      expect(linhas[0]).toHaveTextContent("R$ 24.000,00");
+      expect(linhas[0]).toHaveTextContent(
+        "entregue R$ 20.000,00 · pago R$ 18.000,00",
+      );
+      expect(linhas[0]).not.toHaveTextContent("Falta pagar");
+      expect(screen.getByTestId("contratos-nota-valores")).toHaveTextContent(
+        "Os valores são de 2024, não do contrato inteiro. Quando o mesmo fornecedor tem mais de um contrato, o valor de cada um é uma estimativa.",
+      );
       expect(
         screen.getByRole("link", { name: "Ver todos os 8 contratos" }),
       ).toHaveAttribute("href", "#todos-contratos");

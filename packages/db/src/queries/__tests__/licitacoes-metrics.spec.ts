@@ -701,7 +701,9 @@ describe("licitacoes-metrics", () => {
         valorHomologado: 3200,
       });
 
-      const lic = await getLicitacaoByNumero(FIXTURE_PORTAL, "000397", 2026);
+      const lic = await getLicitacaoByNumero(FIXTURE_PORTAL, "000397", {
+        ano: 2026,
+      });
       expect(lic).not.toBeNull();
       expect(lic?.licitacaoNumero).toBe("000397");
       expect(lic?.situacao).toBe("homologada");
@@ -731,7 +733,9 @@ describe("licitacoes-metrics", () => {
       });
 
       // Solicita com ano 2026, mas o processo só existe em 2025
-      const lic = await getLicitacaoByNumero(FIXTURE_PORTAL, "001103", 2026);
+      const lic = await getLicitacaoByNumero(FIXTURE_PORTAL, "001103", {
+        ano: 2026,
+      });
       expect(lic).not.toBeNull();
       expect(lic?.licitacaoNumero).toBe("001103");
       expect(lic?.ano).toBe(2025);
@@ -772,11 +776,9 @@ describe("licitacoes-metrics", () => {
           valorPago: 10,
         });
 
-        const detalhe = await getLicitacaoByNumero(
-          FIXTURE_PORTAL,
-          "000121",
-          2026,
-        );
+        const detalhe = await getLicitacaoByNumero(FIXTURE_PORTAL, "000121", {
+          ano: 2026,
+        });
         expect(detalhe?.fonteObjeto).toBe("empenhos_do_portal");
         expect(detalhe?.valorEmpenhadoLiquido).toBe(143721.96);
         expect(detalhe?.valorLiquidado).toBe(96200);
@@ -852,11 +854,9 @@ describe("licitacoes-metrics", () => {
       expect(semFontes).toHaveLength(1);
       expect(semFontes[0]?.fontesRecursos).toBeNull();
 
-      const porNumero = await getLicitacaoByNumero(
-        FIXTURE_PORTAL,
-        "15/2024",
-        2024,
-      );
+      const porNumero = await getLicitacaoByNumero(FIXTURE_PORTAL, "15/2024", {
+        ano: 2024,
+      });
       expect(porNumero?.fontesRecursos).toBe("FUNDEB 70%; MDE 25%");
     });
 

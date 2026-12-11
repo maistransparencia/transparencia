@@ -1324,4 +1324,36 @@ describe("LicitacoesEmAndamentoSection Component", () => {
       ).toBeNull();
     });
   });
+
+  it("com a entidade no evento, abre a licitação dela quando o número se repete entre entidades", async () => {
+    const mesmoNumero: LicitacaoEmAndamentoDTO[] = [
+      {
+        ...sampleItems[0],
+        licitacaoId: "lic-prefeitura",
+        empresaId: "7",
+        licitacaoNumero: "000231",
+        objeto: "OBRA DE ESGOTAMENTO SANITARIO",
+      },
+      {
+        ...sampleItems[0],
+        licitacaoId: "lic-fundo",
+        empresaId: "9",
+        licitacaoNumero: "000231",
+        objeto: "TRANSPORTE DE RESIDUOS SOLIDOS",
+      },
+    ];
+    render(<LicitacoesEmAndamentoSection licitacoes={mesmoNumero} />);
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", {
+        detail: { numero: "000231", empresaId: "9" },
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("TRANSPORTE DE RESIDUOS SOLIDOS"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("OBRA DE ESGOTAMENTO SANITARIO"),
+    ).not.toBeInTheDocument();
+  });
 });

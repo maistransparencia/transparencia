@@ -31,6 +31,7 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   const { searchParams } = new URL(req.url);
   const numero = searchParams.get("numero")?.trim();
   const anoParam = searchParams.get("ano");
+  const entidade = searchParams.get("entidade")?.trim() || undefined;
 
   if (!numero) {
     return NextResponse.json(
@@ -42,7 +43,10 @@ export async function GET(req: NextRequest, { params }: RouteParams) {
   const ano = anoParam ? Number.parseInt(anoParam, 10) : undefined;
   const parsedAno = !Number.isNaN(ano) ? ano : undefined;
 
-  const licitacao = await getLicitacaoByNumero(portalSlug, numero, parsedAno);
+  const licitacao = await getLicitacaoByNumero(portalSlug, numero, {
+    ano: parsedAno,
+    empresaId: entidade,
+  });
 
   if (!licitacao) {
     return NextResponse.json(

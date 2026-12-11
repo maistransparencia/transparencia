@@ -717,3 +717,6 @@ status: open
 - `/licitacoes` serializa licitações e contratos duas vezes (lista + tabela); medir o payload antes de otimizar.
 - ShareMeter "Comprado sem licitação própria" mostra 0,0% quando o ano não tem total por modalidade nem alerta (fallback 0 em `view-model.ts`).
 - Faltam testes de /saude inalterado e de "Voltar ao Contrato" com as duas instâncias de /licitacoes montadas.
+- Marcar só os contratos rateados em `fct_contratos_servicos_vigentes` (flag no mart, rateio em `fct_contratos_servicos_vigentes.sql`, CTE `calculado`) para trocar a nota fixa de estimativa da seção por um aviso por linha.
+- Rateio de `fct_contratos_servicos_vigentes` pode dar ao fornecedor mais pago nos contratos do que o pago a ele em `fct_despesas` (Porciúncula: 3 a 8 fornecedores por ano em 2021-2026; ex. 2022: R$ 1,93 mi nos contratos contra R$ 1,62 mi em despesas). Já existia antes da inclusão dos restos sem licitação no caixa; acontece quando o contrato tem licitação mas não casa por ela e cai no total do fornecedor.
+- `getLicitacaoItens` busca itens só por número e ano (`fct_licitacoes_itens` não tem `empresa_id`): com o mesmo número em duas entidades no mesmo ano, os itens podem vir da outra.

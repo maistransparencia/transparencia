@@ -15,18 +15,32 @@ import Link from "next/link";
 import type React from "react";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
+/** Leitura de "entregue e não pago": conta normal, sem tom de atraso. */
+export const NOTA_ENTREGUE_NAO_PAGO =
+  "Serviço já conferido, à espera do pagamento, que costuma vir depois.";
+
 /**
  * Contrato do portal municipal ou de fonte oficial: os campos de execução (saldo, percentual e
  * status) só existem no municipal e aparecem como "—" quando ausentes.
  */
 export type ContratoDetalhesData = Omit<
   ContratoServicoVigente,
-  "saldoPendente" | "percentualPago" | "statusExecucao"
+  | "saldoPendente"
+  | "percentualPago"
+  | "statusExecucao"
+  | "totalLiquidadoBaseEmpenhado"
+  | "totalPagoBaseEmpenhado"
+  | "entregueNaoPago"
 > &
   Partial<
     Pick<
       ContratoServicoVigente,
-      "saldoPendente" | "percentualPago" | "statusExecucao"
+      | "saldoPendente"
+      | "percentualPago"
+      | "statusExecucao"
+      | "totalLiquidadoBaseEmpenhado"
+      | "totalPagoBaseEmpenhado"
+      | "entregueNaoPago"
     >
   > & {
     /** Pago muito acima do valor do contrato: selo "Valor em conferência". */
@@ -66,12 +80,14 @@ export function ContratoDetalhesModal({
     const contratoNum = contrato.contratoNumero;
     const contratoAno = contrato.ano;
     const targetLicAno = contrato.licitacaoAno || contratoAno;
+    // O número do processo se repete entre entidades no mesmo ano; a do contrato desfaz a dúvida.
+    const entidade = contrato.empresaId;
 
     if (typeof window !== "undefined") {
       const isLicitacoesPage = window.location.pathname.endsWith("/licitacoes");
 
       if (!isLicitacoesPage) {
-        const targetUrl = `/${portalSlug || "portal"}/licitacoes?numero=${encodeURIComponent(licNum)}${targetLicAno ? `&ano=${targetLicAno}` : ""}#licitacoes-em-andamento`;
+        const targetUrl = `/${portalSlug || "portal"}/licitacoes?numero=${encodeURIComponent(licNum)}${targetLicAno ? `&ano=${targetLicAno}` : ""}${entidade ? `&entidade=${encodeURIComponent(entidade)}` : ""}#licitacoes-em-andamento`;
         BProgress.start();
         onClose();
         window.location.href = targetUrl;
@@ -84,6 +100,11 @@ export function ContratoDetalhesModal({
       url.searchParams.set("numero", licNum);
       if (targetLicAno) {
         url.searchParams.set("ano", String(targetLicAno));
+      }
+      if (entidade) {
+        url.searchParams.set("entidade", entidade);
+      } else {
+        url.searchParams.delete("entidade");
       }
       url.hash = "licitacoes-em-andamento";
       window.history.pushState({}, "", url.pathname + url.search + url.hash);
@@ -98,6 +119,7 @@ export function ContratoDetalhesModal({
             numero: licNum,
             portalSlug,
             ano: targetLicAno,
+            empresaId: entidade,
             fromContrato: {
               contratoNumero: contratoNum,
               ano: contratoAno,
@@ -366,27 +388,44 @@ export function ContratoDetalhesModal({
             <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
               <span className="text-mute2 text-xs font-medium">Liquidado</span>
               <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
-                {fmtCurrency(contrato.totalLiquidado)}
+                {fmtCurrency(
+                  contrato.totalLiquidadoBaseEmpenhado ??
+                    contrato.totalLiquidado,
+                )}
               </p>
             </div>
 
             <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
               <span className="text-mute2 text-xs font-medium">Pago</span>
               <p className="numeric text-ok-text mt-1 text-left text-base font-semibold tabular-nums">
-                {fmtCurrency(contrato.totalPago)}
+                {fmtCurrency(
+                  contrato.totalPagoBaseEmpenhado ?? contrato.totalPago,
+                )}
               </p>
             </div>
 
-            <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
-              <span className="text-mute2 text-xs font-medium">
-                Saldo Pendente
-              </span>
-              <p className="numeric text-warn-text mt-1 text-left text-base font-semibold tabular-nums">
-                {contrato.saldoPendente === undefined
-                  ? "—"
-                  : fmtCurrency(contrato.saldoPendente)}
-              </p>
-            </div>
+            {contrato.entregueNaoPago !== undefined ? (
+              <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                <span className="text-mute2 text-xs font-medium">
+                  Entregue e não pago
+                </span>
+                <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
+                  {fmtCurrency(contrato.entregueNaoPago)}
+                </p>
+                <p className="caption mt-1">{NOTA_ENTREGUE_NAO_PAGO}</p>
+              </div>
+            ) : (
+              <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                <span className="text-mute2 text-xs font-medium">
+                  Saldo Pendente
+                </span>
+                <p className="numeric text-warn-text mt-1 text-left text-base font-semibold tabular-nums">
+                  {contrato.saldoPendente === undefined
+                    ? "—"
+                    : fmtCurrency(contrato.saldoPendente)}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Barra de Progresso e Percentual Pago */}

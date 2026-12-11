@@ -379,7 +379,7 @@ async function fetchRawVisaoGeralData(
     contratosServicos: {
       totalContratosVigentes: contratosServicosVigentes.length,
       totalContratosComPendencia: contratosServicosVigentes.filter(
-        (c) => c.totalPago === 0 && c.totalEmpenhado > 0,
+        (c) => c.totalPagoBaseEmpenhado === 0 && c.totalEmpenhado > 0,
       ).length,
       totalEmpenhado: contratosServicosVigentes.reduce(
         (acc, c) => acc + c.totalEmpenhado,

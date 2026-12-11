@@ -28,9 +28,19 @@ export interface ContratoServicoVigente {
   valorContrato?: number;
   valorAditado?: number;
   totalEmpenhado: number;
+  /** Caixa do ano: liquidado do exercício mais o de restos a pagar. */
   totalLiquidado: number;
+  /** Caixa do ano: pago do exercício mais o de restos a pagar. */
   totalPago: number;
+  /** Entregue na mesma base do reservado (exercício; sem empenho do ano, restos a pagar). */
+  totalLiquidadoBaseEmpenhado: number;
+  /** Pago na mesma base do reservado. */
+  totalPagoBaseEmpenhado: number;
+  /** Reservado menos pago, na mesma base. */
   saldoPendente: number;
+  /** Entregue e ainda não pago (liquidado menos pago, na mesma base): conta já reconhecida. */
+  entregueNaoPago: number;
+  /** Pago sobre reservado, na mesma base. */
   percentualPago: number;
   statusExecucao: StatusExecucaoContrato;
 }
@@ -67,6 +77,8 @@ type ContratoRow = {
   total_empenhado?: string | number | null;
   total_liquidado?: string | number | null;
   total_pago?: string | number | null;
+  total_liquidado_base_empenhado?: string | number | null;
+  total_pago_base_empenhado?: string | number | null;
   status_execucao?: string | null;
 };
 
@@ -77,10 +89,21 @@ function mapRowToContratoServicoVigente(
   const totalEmpenhado = Number(row.total_empenhado ?? 0);
   const totalLiquidado = Number(row.total_liquidado ?? 0);
   const totalPago = Number(row.total_pago ?? 0);
+  // Sem as colunas da mesma base (fallback direto em fct_contratos), vale o caixa do ano.
+  const totalLiquidadoBaseEmpenhado = Number(
+    row.total_liquidado_base_empenhado ?? totalLiquidado,
+  );
+  const totalPagoBaseEmpenhado = Number(
+    row.total_pago_base_empenhado ?? totalPago,
+  );
   const valorAditado = Number(row.valor_aditado ?? 0);
-  const saldoPendente = Math.max(0, totalEmpenhado - totalPago);
+  const saldoPendente = Math.max(0, totalEmpenhado - totalPagoBaseEmpenhado);
+  const entregueNaoPago = Math.max(
+    0,
+    totalLiquidadoBaseEmpenhado - totalPagoBaseEmpenhado,
+  );
   const percentualPago =
-    totalEmpenhado > 0 ? (totalPago / totalEmpenhado) * 100 : 0;
+    totalEmpenhado > 0 ? (totalPagoBaseEmpenhado / totalEmpenhado) * 100 : 0;
 
   const vencimentoAtualStr = toIsoDateString(row.vencimento_atual);
   const rowAno = Number(row.ano ?? 0);
@@ -132,7 +155,10 @@ function mapRowToContratoServicoVigente(
     totalEmpenhado,
     totalLiquidado,
     totalPago,
+    totalLiquidadoBaseEmpenhado,
+    totalPagoBaseEmpenhado,
     saldoPendente,
+    entregueNaoPago,
     percentualPago,
     statusExecucao,
   };
@@ -233,6 +259,8 @@ export async function getContratosServicosVigentes(
         "csv.total_empenhado",
         "csv.total_liquidado",
         "csv.total_pago",
+        "csv.total_liquidado_base_empenhado",
+        "csv.total_pago_base_empenhado",
         "csv.status_execucao",
       ])
       .where("csv.portal_slug", "=", portalSlug)
@@ -362,6 +390,8 @@ export async function getContratoByNumero(
         "csv.total_empenhado",
         "csv.total_liquidado",
         "csv.total_pago",
+        "csv.total_liquidado_base_empenhado",
+        "csv.total_pago_base_empenhado",
         "csv.status_execucao",
       ])
       .where("csv.portal_slug", "=", cleanSlug)
