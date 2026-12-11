@@ -70,18 +70,30 @@ export interface LicitacoesHomeModel {
   resumo: { veredito: string; valor: string };
 }
 
-const plural = (quantidade: number, singular: string, pluralTexto: string) =>
-  `${fmtNumber(quantidade)} ${quantidade === 1 ? singular : pluralTexto}`;
+interface MancheteLicitacoes {
+  quantidade: number;
+  /** O que a quantidade conta, já no singular ou plural ("licitações em aberto"). */
+  rotulo: string;
+}
 
-const montarManchete = (entrada: LicitacoesHomeEntrada): string | null => {
+const montarManchete = (
+  entrada: LicitacoesHomeEntrada,
+): MancheteLicitacoes | null => {
   const total = entrada.licitacoes.length;
   if (total === 0) return null;
-  if (!entrada.isCurrentYear) {
-    return plural(total, "licitação no ano", "licitações no ano");
-  }
-  const ativas = contarLicitacoesAtivas(entrada.licitacoes);
-  if (ativas === 0) return "Nenhuma licitação em aberto";
-  return plural(ativas, "licitação em aberto", "licitações em aberto");
+  const quantidade = entrada.isCurrentYear
+    ? contarLicitacoesAtivas(entrada.licitacoes)
+    : total;
+  const [singular, pluralTexto] = entrada.isCurrentYear
+    ? ["licitação em aberto", "licitações em aberto"]
+    : ["licitação no ano", "licitações no ano"];
+  return { quantidade, rotulo: quantidade === 1 ? singular : pluralTexto };
+};
+
+const textoManchete = (manchete: MancheteLicitacoes | null): string | null => {
+  if (!manchete) return null;
+  if (manchete.quantidade === 0) return "Nenhuma licitação em aberto";
+  return `${fmtNumber(manchete.quantidade)} ${manchete.rotulo}`;
 };
 
 /** Modelo do card de licitações da home; sem licitação e sem compras no ano, `null` (nada a mostrar). */
@@ -94,7 +106,8 @@ export function montarLicitacoesHome(
     entrada.modalidades,
     entrada.alertaDispensa,
   );
-  const manchete = montarManchete(entrada);
+  const mancheteDados = montarManchete(entrada);
+  const manchete = textoManchete(mancheteDados);
   return {
     pergunta: pickTense(
       entrada.isCurrentYear,
@@ -117,9 +130,15 @@ export function montarLicitacoesHome(
     })),
     taxaSemLicitacaoPropria: taxa,
     taxaTexto: fmtPercent(taxa, 1),
-    resumo: {
-      veredito: manchete ?? "Compras do ano",
-      valor: `${fmtPercent(taxa, 1)} do valor, sem licitação própria`,
-    },
+    // O valor da linha é curto, como nas outras: o número que a manchete destaca, ou a taxa quando só há compras.
+    resumo: mancheteDados
+      ? {
+          veredito: mancheteDados.rotulo,
+          valor: fmtNumber(mancheteDados.quantidade),
+        }
+      : {
+          veredito: "do valor, sem licitação própria",
+          valor: fmtPercent(taxa, 1),
+        },
   };
 }

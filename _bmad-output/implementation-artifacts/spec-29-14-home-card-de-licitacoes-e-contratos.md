@@ -83,6 +83,6 @@ context:
 ## Spec Change Log
 
 - As funções puras ficaram em `packages/db/src/queries/licitacoes-destaques.ts` (e não junto de `contarLicitacoesAtivas`): `licitacoes-metrics.ts` importa o cliente do banco e a lista de /licitacoes é um componente de cliente que também ordena por valor.
-- Linha do resumo: "{x}% do valor, sem licitação própria" (revisão do editor-cidadao: o percentual precisava dizer de quê).
+- Linha do resumo: valor curto como as demais (a quantidade, ex.: "12" com "licitações em aberto"; só compras: "10,4%" com "do valor, sem licitação própria"), porque o texto longo estourava a coluna no celular.
 
 ## Review Triage Log

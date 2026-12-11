@@ -50,8 +50,8 @@ const comPortal: ResumoCidadeEntrada = {
     anoAnterior: 2025,
   },
   licitacoes: {
-    veredito: "12 licitações em aberto",
-    valor: "20,0% do valor, sem licitação própria",
+    veredito: "licitações em aberto",
+    valor: "12",
   },
 };
 
@@ -154,8 +154,8 @@ describe("buildResumoCidade", () => {
     expect(linha).toMatchObject({
       tom: "neutro",
       href: "#licitacoes",
-      veredito: "12 licitações em aberto",
-      valor: "20,0% do valor, sem licitação própria",
+      veredito: "licitações em aberto",
+      valor: "12",
     });
     const semCard = buildResumoCidade({ ...comPortal, licitacoes: null });
     expect(
