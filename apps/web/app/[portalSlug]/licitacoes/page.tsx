@@ -131,6 +131,7 @@ export default async function LicitacoesPage({
     itensByLicitacao,
     alertaDispensa,
     taxaContratacaoDireta,
+    taxaEhEstimativa,
     hasAnomaliaDispensa,
     isFilteredByEntidade,
     quantidadeLicitacoesAtivas,
@@ -225,7 +226,11 @@ export default async function LicitacoesPage({
             label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
             value={fmtPercent(taxaContratacaoDireta, 1)}
             share={taxaContratacaoDireta}
-            note={TEXTOS_SEM_LICITACAO_PROPRIA.nota}
+            note={
+              taxaEhEstimativa
+                ? TEXTOS_SEM_LICITACAO_PROPRIA.notaEstimativa
+                : TEXTOS_SEM_LICITACAO_PROPRIA.nota
+            }
           />
           <CountList
             items={[

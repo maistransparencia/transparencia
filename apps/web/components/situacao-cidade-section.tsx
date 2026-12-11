@@ -266,7 +266,7 @@ function BlocoLicitacoes({ licitacoes }: { licitacoes: LicitacoesHomeModel }) {
         >
           {licitacoes.linhas.map((linha) => (
             <li
-              key={linha.licitacaoId}
+              key={linha.chave}
               className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
               data-testid="licitacoes-home-linha"
             >
@@ -282,7 +282,7 @@ function BlocoLicitacoes({ licitacoes }: { licitacoes: LicitacoesHomeModel }) {
                 </Badge>
               </p>
               <p className="text-right sm:col-start-2 sm:row-span-2 sm:row-start-1">
-                {linha.valor ? (
+                {linha.valor !== null ? (
                   <span className="numeric text-ink block font-bold">
                     {fmtCurrency(linha.valor)}
                   </span>
@@ -300,7 +300,11 @@ function BlocoLicitacoes({ licitacoes }: { licitacoes: LicitacoesHomeModel }) {
           label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
           value={licitacoes.taxaTexto}
           share={licitacoes.taxaSemLicitacaoPropria}
-          note={TEXTOS_SEM_LICITACAO_PROPRIA.nota}
+          note={
+            licitacoes.taxaEhEstimativa
+              ? TEXTOS_SEM_LICITACAO_PROPRIA.notaEstimativa
+              : TEXTOS_SEM_LICITACAO_PROPRIA.nota
+          }
         />
       ) : null}
     </div>

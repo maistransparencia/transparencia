@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { somarEmpenhadoContratosVigentes } from "../contratos-servicos-vigentes";
 import {
   calcularTaxaContratacaoDireta,
+  ehLicitacaoAtiva,
   maioresLicitacoesPorValor,
+  origemTaxaContratacaoDireta,
   temBaseTaxaContratacaoDireta,
 } from "../licitacoes-destaques";
 import { contarLicitacoesAtivas } from "../licitacoes-metrics";
@@ -104,5 +106,43 @@ describe("maioresLicitacoesPorValor", () => {
       "a",
     ]);
     expect(lista[0]?.id).toBe("a");
+  });
+});
+
+describe("taxa limitada e origem", () => {
+  it("limita a taxa entre 0 e 100", () => {
+    expect(calcularTaxaContratacaoDireta([], { valorObservado: 130 })).toBe(
+      100,
+    );
+    expect(calcularTaxaContratacaoDireta([], { valorObservado: -4 })).toBe(0);
+  });
+
+  it("origem: modalidades, estimativa do alerta de dispensa ou nenhuma", () => {
+    const modalidades = [{ modalidade: "dispensa", valorTotal: 10 }];
+    expect(origemTaxaContratacaoDireta(modalidades, null)).toBe("modalidades");
+    expect(origemTaxaContratacaoDireta([], { valorObservado: 30 })).toBe(
+      "estimativa_dispensa",
+    );
+    expect(origemTaxaContratacaoDireta([], null)).toBeNull();
+  });
+});
+
+describe("ehLicitacaoAtiva", () => {
+  it("em andamento e aberta são ativas; homologada não", () => {
+    expect(
+      ehLicitacaoAtiva({ situacao: "x", situacaoCodigo: "em_andamento" }),
+    ).toBe(true);
+    expect(
+      ehLicitacaoAtiva({
+        situacao: "Em aberto",
+        situacaoCodigo: "classificada",
+      }),
+    ).toBe(true);
+    expect(
+      ehLicitacaoAtiva({
+        situacao: "Homologada",
+        situacaoCodigo: "homologada",
+      }),
+    ).toBe(false);
   });
 });

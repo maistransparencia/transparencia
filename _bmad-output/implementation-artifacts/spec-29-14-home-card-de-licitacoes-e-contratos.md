@@ -86,3 +86,5 @@ context:
 - Linha do resumo: valor curto como as demais (a quantidade, ex.: "12" com "licitações em aberto"; só compras: "10,4%" com "do valor, sem licitação própria"), porque o texto longo estourava a coluna no celular.
 
 ## Review Triage Log
+
+- Revisão (Julio aprovou): taxa vinda só do alerta de dispensa vira "estimativa" com nota (card e /licitacoes); lista do card = 3 maiores entre as em aberto, ou as do ano ("licitações do ano") quando não há em aberto ou o ano está fechado; taxa limitada a 0–100; chave de linha única; valor 0 não vira "Não divulgado"; `fonteLinha` do `TemaCard` não vaza datas sobre fonte oficial; sem busca de frescor em cidade sem provedor; `gaps` e `contratosServicos` removidos do loader da home (órfãos).

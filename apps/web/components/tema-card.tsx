@@ -45,6 +45,16 @@ export function TemaCard({
   href,
   rotuloDetalhe = "Ver detalhes",
 }: TemaCardProps) {
+  // Fontes oficiais mandam: a linha do portal só vale quando o card não cita fonte externa,
+  // para a data de uma não aparecer sob o nome da outra.
+  const rodapeDaFonte =
+    fontes && fontes.length > 0
+      ? { source: <FontesLinks fontes={fontes} /> }
+      : {
+          source: fonteLinha?.source ?? null,
+          dataUntil: fonteLinha?.dataUntil ?? null,
+          verifiedOn: fonteLinha?.verifiedOn ?? null,
+        };
   return (
     <article
       id={id}
@@ -60,14 +70,7 @@ export function TemaCard({
       </div>
       {children}
       <CardRodape
-        {...fonteLinha}
-        source={
-          fontes && fontes.length > 0 ? (
-            <FontesLinks fontes={fontes} />
-          ) : (
-            (fonteLinha?.source ?? null)
-          )
-        }
+        {...rodapeDaFonte}
         href={href}
         actionLabel={rotuloDetalhe}
         linkComponent={Link}

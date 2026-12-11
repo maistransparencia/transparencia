@@ -3,7 +3,6 @@ import type {
   ResumoFarmaciaSusDTO,
 } from "@transparencia/db";
 import {
-  getContratosServicosVigentes,
   getDecimoTerceiroHome,
   getDistribucaoModalidadesMetrics,
   getEducacaoSiope,
@@ -13,7 +12,6 @@ import {
   getFarmaciaSentinelas,
   getFolhaVsServicosMetrics,
   getFontesReceitaMetrics,
-  getLicitacaoGapsMetrics,
   getLicitacoesEmAndamentoMetrics,
   getLimiteMaximoLrfPessoal,
   getObrasPorPortal,
@@ -207,12 +205,10 @@ async function fetchRawVisaoGeralData(
     posicaoMetricas,
     execMetricas,
     execucaoAnoAnterior,
-    gaps,
     fontesMetricas,
     posicaoDetalhada,
     folhaData,
     pctChefiasEfetivas,
-    contratosServicosVigentes,
     lrfLimiteMaximo,
     posicaoFinanceira,
     radarAlertas,
@@ -244,10 +240,6 @@ async function fetchRawVisaoGeralData(
       { anoAnterior: selectedYear - 1, percentualPago: null },
     ),
     onlyWithEntities(
-      () => getLicitacaoGapsMetrics(tenantSlug, selectedYear, empresaIds),
-      [],
-    ),
-    onlyWithEntities(
       () => getFontesReceitaMetrics(tenantSlug, selectedYear, empresaIds),
       null,
     ),
@@ -276,10 +268,6 @@ async function fetchRawVisaoGeralData(
     onlyWithEntities(
       () => getPercentualChefiasEfetivasMetrics(tenantSlug, selectedYear),
       null,
-    ),
-    onlyWithEntities(
-      () => getContratosServicosVigentes(tenantSlug, selectedYear, empresaIds),
-      [],
     ),
     getLimiteMaximoLrfPessoal(selectedYear),
     // Sem portal municipal o caixa do Tesouro é uma seção própria da home: falha vira "sem dado", sem derrubar a página.
@@ -339,7 +327,10 @@ async function fetchRawVisaoGeralData(
         ),
       [],
     ),
-    loadSourceFreshnessOrEmpty(tenantSlug),
+    // Sem provedor municipal não há card de licitações: nada a buscar.
+    semProvedorMunicipal
+      ? Promise.resolve([])
+      : loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const minimoSaude = minimoSaudeDto?.minimo ?? null;
@@ -383,21 +374,10 @@ async function fetchRawVisaoGeralData(
     posicaoFinanceira,
     execSummary,
     execucaoAnoAnterior,
-    gaps,
     fonte: fontesMetricas ? mapFontesMetricToLegacy(fontesMetricas) : undefined,
     folha: folhaData[0] || { percentualFolha: 0 },
     pctChefiasEfetivas,
     lrfLimiteMaximo,
-    contratosServicos: {
-      totalContratosVigentes: contratosServicosVigentes.length,
-      totalContratosComPendencia: contratosServicosVigentes.filter(
-        (c) => c.totalPagoBaseEmpenhado === 0 && c.totalEmpenhado > 0,
-      ).length,
-      // O rodapé diz "reservados em {ano}": reservado de restos de anos anteriores fica de fora.
-      totalEmpenhado: contratosServicosVigentes
-        .filter((c) => c.origemReservado === "exercicio")
-        .reduce((acc, c) => acc + c.totalEmpenhado, 0),
-    },
     radarAlertas: radarAlertas ?? [],
     licitacoesEmAndamentoCount: licitacoesEmAndamento.length,
     licitacoesEmAndamento,

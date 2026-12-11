@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildResumoCidade,
+  calcularVereditosDaHome,
   type ResumoCidadeEntrada,
   TITULO_GRUPO_RESUMO,
 } from "./resumo-cidade";
@@ -66,6 +67,15 @@ const temas = (entrada: ResumoCidadeEntrada) =>
     grupo: grupo.grupo,
     temas: grupo.linhas.map((linha) => linha.tema),
   }));
+
+describe("calcularVereditosDaHome", () => {
+  it("licitacoes: false (sem card) não gera veredito; com card, gera um neutro por último", () => {
+    const semCard = calcularVereditosDaHome({ ...comPortal, licitacoes: null });
+    expect(semCard.map((item) => item.tema)).not.toContain("licitacoes");
+    const comCard = calcularVereditosDaHome(comPortal);
+    expect(comCard.at(-1)).toMatchObject({ tema: "licitacoes", tom: "neutro" });
+  });
+});
 
 describe("buildResumoCidade", () => {
   it("cidade com portal: grupos em dia e para acompanhar, sem grupo de atenção (grupo vazio não aparece)", () => {

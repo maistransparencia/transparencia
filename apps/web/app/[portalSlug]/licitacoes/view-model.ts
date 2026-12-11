@@ -1,6 +1,7 @@
 import {
   calcularTaxaContratacaoDireta,
   contarLicitacoesAtivas,
+  origemTaxaContratacaoDireta,
   somarEmpenhadoContratosVigentes,
 } from "@transparencia/db";
 import { getPartialYearPeriod } from "@transparencia/ui";
@@ -81,6 +82,9 @@ export function buildLicitacoesViewModel(raw: LicitacoesRawData) {
     itensByLicitacao: raw.itensByLicitacao || {},
     alertaDispensa,
     taxaContratacaoDireta,
+    taxaEhEstimativa:
+      origemTaxaContratacaoDireta(raw.modalidades || [], alertaDispensa) ===
+      "estimativa_dispensa",
     hasAnomaliaDispensa,
     seloFonte: buildSourceSeal(
       raw.frescorFontes ?? [],

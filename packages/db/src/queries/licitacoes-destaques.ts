@@ -12,6 +12,9 @@ function normalizarTexto(texto: string): string {
     .trim();
 }
 
+const limitarPercentual = (valor: number): number =>
+  Math.min(100, Math.max(0, valor));
+
 const MODALIDADES_SEM_LICITACAO_PROPRIA = [
   "dispensa",
   "inexigibilidade",
@@ -62,12 +65,44 @@ export function calcularTaxaContratacaoDireta(
         );
       })
       .reduce((acc, item) => acc + (item.valorTotal || 0), 0);
-    return (totalDireta / totalGeral) * 100;
+    return limitarPercentual((totalDireta / totalGeral) * 100);
   }
   const observado = alertaDispensa?.valorObservado;
   return typeof observado === "number" && !Number.isNaN(observado)
-    ? observado
+    ? limitarPercentual(observado)
     : 0;
+}
+
+/**
+ * De onde vem a taxa: `modalidades` (valor de todas as modalidades do ano) ou
+ * `estimativa_dispensa` (só o alerta de dispensa, que não mede inexigibilidade,
+ * ata de outro órgão nem contrato sem processo). `null` quando não há base.
+ */
+export type OrigemTaxaContratacaoDireta = "modalidades" | "estimativa_dispensa";
+
+export function origemTaxaContratacaoDireta(
+  modalidades: ReadonlyArray<
+    Pick<ItemDistribucaoModalidadeMetricsDTO, "valorTotal">
+  >,
+  alertaDispensa: { valorObservado?: number | null } | null,
+): OrigemTaxaContratacaoDireta | null {
+  const totalGeral = modalidades.reduce(
+    (acc, item) => acc + (item.valorTotal || 0),
+    0,
+  );
+  if (totalGeral > 0) return "modalidades";
+  return temBaseTaxaContratacaoDireta([], alertaDispensa)
+    ? "estimativa_dispensa"
+    : null;
+}
+
+/** Licitação em aberto: em andamento ou com situação "aberta" / "em aberto". */
+export function ehLicitacaoAtiva(
+  licitacao: Pick<LicitacaoEmAndamentoDTO, "situacao" | "situacaoCodigo">,
+): boolean {
+  if (licitacao.situacaoCodigo === "em_andamento") return true;
+  const situacao = normalizarTexto(licitacao.situacao ?? "");
+  return situacao === "aberta" || situacao === "em aberto";
 }
 
 /** Ordena por valor (`valorEstimado ?? valor`) decrescente e, no empate, pela abertura mais recente. */

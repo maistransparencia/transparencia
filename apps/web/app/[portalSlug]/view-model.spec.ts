@@ -202,7 +202,7 @@ describe("buildVisaoGeralViewModel - licitacoesHome", () => {
     },
   };
 
-  it("normal: conta as em aberto, lista as 3 maiores e traz a taxa sem licitação própria", () => {
+  it("normal: conta as em aberto, lista as 3 maiores entre elas (a homologada fica de fora) e traz a taxa sem licitação própria", () => {
     const vm = buildVisaoGeralViewModel(
       makeRawVisaoGeral({
         ...anoCorrente,
@@ -218,7 +218,7 @@ describe("buildVisaoGeralViewModel - licitacoesHome", () => {
     );
     expect(vm.licitacoesHome?.manchete).toBe("4 licitações em aberto");
     expect(vm.licitacoesHome?.linhas.map((linha) => linha.licitacaoId)).toEqual(
-      ["e", "b", "c"],
+      ["b", "c", "d"],
     );
     expect(vm.licitacoesHome?.taxaSemLicitacaoPropria).toBe(20);
   });
@@ -230,7 +230,7 @@ describe("buildVisaoGeralViewModel - licitacoesHome", () => {
         modalidades: comprasDoAno,
       }),
     );
-    expect(vm.licitacoesHome?.manchete).toBe("1 licitação no ano");
+    expect(vm.licitacoesHome?.manchete).toBe("1 licitação do ano");
     expect(vm.licitacoesHome?.pergunta).toMatch(
       /^O que a Prefeitura comprou em /,
     );
