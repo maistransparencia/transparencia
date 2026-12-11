@@ -221,6 +221,17 @@ calculado as (
             ),
             2
         ) as pago_calc,
+        -- Parte do pago (caixa) que veio de restos a pagar sem numero do processo, rateada pelo fornecedor: so existe
+        -- quando o contrato casa pela licitacao; sem licitacao, tudo ja vem pelo fornecedor.
+        round(
+            case
+                when cb.licitacao_clean is not null and trim(cb.licitacao_clean) != ''
+                 and nullif(dl.total_pago * (cb.empenhado_contrato / nullif(tl.sum_empenhado_contrato, 0)), 0) is not null
+                then coalesce(rsl.total_pago * (cb.empenhado_contrato / nullif(tf.sum_empenhado_contrato, 0)), 0)
+                else 0
+            end,
+            2
+        ) as pago_restos_sem_processo_calc,
         round(
             coalesce(
                 case
@@ -293,6 +304,7 @@ select
     greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0)))::numeric(15, 2) as total_pago_base_empenhado,
     origem_reservado,
     vinculo_reservado,
+    greatest(0, coalesce(pago_restos_sem_processo_calc, 0))::numeric(15, 2) as total_pago_restos_sem_processo,
     case
         when greatest(0, coalesce(liquidado_base_calc, 0)) = 0
          and greatest(0, least(coalesce(pago_base_calc, 0), coalesce(liquidado_base_calc, 0))) = 0

@@ -120,6 +120,16 @@ models:
           - accepted_values:
               arguments:
                 values: ['processo', 'fornecedor', 'sem_empenho']
+      - name: total_pago_restos_sem_processo
+        description: "Parte do total_pago (caixa do ano) que veio de restos a pagar do fornecedor sem número do processo, rateada entre os contratos dele; zero quando o contrato não casa pela licitação. Marca que o pago não bate com a tabela de empenhos do processo."
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
       - name: status_execucao
         data_type: text
         constraints:
@@ -251,7 +261,7 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", empenhado_liquido: 0.00, liquidado: 1600000.00, pago: 592000.00 }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "0100/25", total_empenhado: 1717000.00, total_liquidado: 2393000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, origem_reservado: "exercicio", vinculo_reservado: "fornecedor", status_execucao: "em_execucao" }
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "0100/25", total_empenhado: 1717000.00, total_liquidado: 2393000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, origem_reservado: "exercicio", vinculo_reservado: "fornecedor", total_pago_restos_sem_processo: 0.00, status_execucao: "em_execucao" }
 
   - name: test_caixa_inclui_restos_sem_licitacao
     description: "Contrato com licitação: o caixa do ano soma os restos a pagar do fornecedor sem número de licitação (rateados pelo fornecedor); a mesma base do reservado continua só com o exercício"
@@ -266,4 +276,4 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", licitacao_numero: null, fornecedor_cpf_cnpj: "33.333.333/0001-33", fornecedor_nome: "FORNECEDOR COM RESTOS LTDA", empenhado_liquido: 592000.00, liquidado: 592000.00, pago: 592000.00 }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2893/24", total_empenhado: 1717000.00, total_liquidado: 1385000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, vinculo_reservado: "processo" }
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2893/24", total_empenhado: 1717000.00, total_liquidado: 1385000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, vinculo_reservado: "processo", total_pago_restos_sem_processo: 592000.00 }
