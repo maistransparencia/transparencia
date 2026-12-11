@@ -762,6 +762,23 @@ describe("ContratosServicosVigentesSection", () => {
       expect(screen.queryByText(/em_execucao/)).not.toBeInTheDocument();
     });
 
+    it("a linha usa entregue e pago da mesma base do reservado, não o caixa do ano", () => {
+      render(
+        <ContratosServicosVigentesSection
+          contratos={[
+            { ...mockContratos[0], totalLiquidado: 31000, totalPago: 29000 },
+          ]}
+          ano={2024}
+          view="lista"
+        />,
+      );
+      const linha = screen.getByTestId("contrato-linha");
+      expect(linha).toHaveTextContent(
+        "entregue R$ 20.000,00 · pago R$ 18.000,00",
+      );
+      expect(linha).not.toHaveTextContent("R$ 29.000,00");
+    });
+
     it("mostra só os 5 primeiros em execução, sem tabela nem filtro", () => {
       const { container } = render(
         <ContratosServicosVigentesSection

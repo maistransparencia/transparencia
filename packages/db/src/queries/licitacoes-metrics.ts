@@ -931,6 +931,11 @@ export async function getLicitacaoByNumero(
     r = await baseQuery.orderBy("l.ano", "desc").limit(1).executeTakeFirst();
   }
 
+  // O contrato pode ser de uma entidade (ex: um Fundo) sobre licitação feita por outra (a Prefeitura).
+  if (!r && cleanEmpresaId) {
+    return getLicitacaoByNumero(portalSlug, licitacaoNumeroOuId, { ano });
+  }
+
   if (!r) return null;
 
   const valorNumerico = r.valor != null ? parseFloat(String(r.valor)) : null;

@@ -129,6 +129,28 @@ Rejeitados:
 - `?numero=` legado de contrato abre a tabela de licitações: link antigo, o modal certo ainda abre.
 - Busca das tabelas sem teste: a busca saiu das tabelas (decisão do Julio durante o review).
 
+### Review Findings (correção pós-merge, 2026-12-11)
+
+- [ ] [Review][Decision] Caixa do ano fora de /licitacoes — newsletter, bot e OG somam `total_pago` (caixa, inclui restos) com rótulo "Total Pago"/"Pago", e o alerta da home "Contratos sem pagamento registrado" conta pelo pago da mesma base: um contrato que recebeu restos no ano aparece como "sem pagamento registrado".
+- [ ] [Review][Decision] Itens da licitação sem entidade — `getLicitacaoItens` e `getLicitacaoItensBatch` filtram só número e ano; no caso 000231 (Prefeitura e Fundo) o modal abre o cabeçalho certo com itens das duas entidades. Corrigir pede `empresa_id` em `fct_licitacoes_itens`.
+- [ ] [Review][Decision] "Reservado em {ano}" quando a base cai nos restos — sem empenho do ano, reservado, entregue e pago vêm de restos a pagar de anos anteriores, mas a linha diz "Reservado em {ano}".
+- [x] [Review][Patch] Contrato de uma entidade sobre licitação de outra voltava "não encontrada" com o filtro de entidade [packages/db/src/queries/licitacoes-metrics.ts:933] — sem achado na entidade, busca sem ela.
+- [x] [Review][Patch] Evento da busca sem entidade herdava `entidade` da URL de um item aberto antes [apps/web/components/licitacoes-em-andamento-section.tsx:403]
+- [x] [Review][Patch] llms dizia que as linhas da tabela mostram "saldo" [apps/web/llms/llms.template.txt:37]
+- [x] [Review][Patch] Testes: linha com caixa diferente da base, contagem de pendência da home, entidade antiga na URL e `entidade=` na chamada da API.
+- [x] [Review][Defer] Testes de integração (seed com colunas de base ≠ caixa em `contratos-servicos-vigentes.spec.ts` e `educacao-metrics.spec.ts`; mesmo número em duas entidades e o fallback sem entidade em `licitacoes-metrics.spec.ts`) — deferred: postgres_test (5545) fora do ar.
+- [x] [Review][Defer] Testes unitários dbt: base pelos restos, rateio da base entre contratos, `dl` zero caindo no fornecedor, `inexecutado` só com restos pagos — deferred: precisam do banco de teste.
+- [x] [Review][Defer] Base com `dl` zero cai no total do fornecedor (`nullif` + `coalesce`), mesmo padrão do caixa [elt/transform/models/marts/fct_contratos_servicos_vigentes.sql:203] — deferred: padrão pré-existente.
+- [x] [Review][Defer] CSV sem as colunas de caixa do ano; modal ainda com "Liquidado"; ordem padrão da tabela pelo caixa — deferred: baixo, sem decisão de produto.
+
+Rejeitados (pós-merge):
+- Nota de rateio sem o caso da licitação: o rateio por licitação é entre contratos do mesmo fornecedor, que a nota já cobre.
+- Contrato montado da busca com "Entregue e não pago R$ 0,00": caminho raro (contrato fora da lista e da API); corrigir pede mudar o tipo do estado.
+- `data-testid` repetido com as duas instâncias: a nota só existe na lista.
+- `restos_sem_licitacao_fornecedor` contando duas vezes: contratos sem licitação recebem restos só pelo `df`; com licitação, só pelo `rsl`.
+- `expression_is_true` de reservado ≥ entregue da base é verdade por construção: inofensivo.
+- Corpo da spec (linha do contrato com "Falta pagar") desatualizado: o Change Log de 2026-12-11 vale; a regra do review não edita a spec.
+
 ## Verification
 
 **Commands:**

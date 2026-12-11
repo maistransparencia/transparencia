@@ -1325,6 +1325,53 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     });
   });
 
+  it("evento sem entidade não herda a entidade de um item aberto antes na URL", async () => {
+    window.history.replaceState(null, "", "/porciuncula/licitacoes?entidade=7");
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={[
+          {
+            ...sampleItems[0],
+            licitacaoId: "lic-fundo",
+            empresaId: "9",
+            licitacaoNumero: "000231",
+            objeto: "TRANSPORTE DE RESIDUOS SOLIDOS",
+          },
+        ]}
+      />,
+    );
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", { detail: { numero: "000231" } }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("TRANSPORTE DE RESIDUOS SOLIDOS"),
+    ).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("fora da tabela, pede à API a licitação da entidade do evento", async () => {
+    const buscar = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({}),
+    });
+    vi.stubGlobal("fetch", buscar);
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={sampleItems}
+        portalSlug="porciuncula-rj"
+      />,
+    );
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", {
+        detail: { numero: "999999", empresaId: "9" },
+      }),
+    );
+    await waitFor(() => expect(buscar).toHaveBeenCalled());
+    expect(String(buscar.mock.calls[0][0])).toContain("entidade=9");
+    vi.unstubAllGlobals();
+  });
+
   it("com a entidade no evento, abre a licitação dela quando o número se repete entre entidades", async () => {
     const mesmoNumero: LicitacaoEmAndamentoDTO[] = [
       {

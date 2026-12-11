@@ -420,6 +420,16 @@ describe("loadVisaoGeralData", () => {
     });
   });
 
+  it("conta como pendência o contrato sem pagamento do reservado no ano, mesmo com restos pagos", async () => {
+    const { getContratosServicosVigentes } = await import("@transparencia/db");
+    vi.mocked(getContratosServicosVigentes).mockResolvedValueOnce([
+      { totalEmpenhado: 1000, totalPago: 500, totalPagoBaseEmpenhado: 0 },
+      { totalEmpenhado: 1000, totalPago: 500, totalPagoBaseEmpenhado: 500 },
+    ] as Awaited<ReturnType<typeof getContratosServicosVigentes>>);
+    const result = await loadVisaoGeralData("porciuncula", { ano: "2024" });
+    expect(result.contratosServicos.totalContratosComPendencia).toBe(1);
+  });
+
   it("soma contratações e servidores das mesmas queries das páginas de destino", async () => {
     const result = await loadVisaoGeralData("porciuncula", { ano: "2024" });
     expect(result.totalContratacoes).toBe(7);

@@ -400,8 +400,10 @@ export function LicitacoesEmAndamentoSection({
       setHighlightedNumero(numero);
       const cleanNum = numero.trim();
       // Mesmo número em entidades diferentes: com a entidade informada, só ela serve.
-      const empresaAlvo =
-        searchDetail?.empresaId || urlParams?.get("entidade") || undefined;
+      // Um evento traz a própria entidade; a da URL pode ser de um item aberto antes.
+      const empresaAlvo = searchDetail
+        ? searchDetail.empresaId || undefined
+        : urlParams?.get("entidade") || undefined;
       const match = tableData.find((t) => {
         if (!t) return false;
         if (empresaAlvo && t.empresaId && t.empresaId !== empresaAlvo) {
