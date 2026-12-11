@@ -90,6 +90,9 @@ export default async function VisaoGeralPage({
           lrfDetailUrl={viewModel.lrfDetailUrl}
           emendasResumo={viewModel.emendasResumo}
           emendasDetailUrl={viewModel.emendasDetailUrl}
+          licitacoesHome={viewModel.licitacoesHome}
+          licitacoesDetailUrl={viewModel.licitacoesDetailUrl}
+          licitacoesFonteLinha={viewModel.licitacoesFonteLinha}
           obrasMarkers={viewModel.obrasMiniMapMarkers}
           obrasCenter={viewModel.obrasMapCenter}
         />

@@ -1,5 +1,7 @@
 import {
+  calcularTaxaContratacaoDireta,
   contarLicitacoesAtivas,
+  origemTaxaContratacaoDireta,
   somarEmpenhadoContratosVigentes,
 } from "@transparencia/db";
 import { getPartialYearPeriod } from "@transparencia/ui";
@@ -35,35 +37,10 @@ export function buildLicitacoesViewModel(raw: LicitacoesRawData) {
     0,
   );
 
-  const totalContratacaoDireta = (raw.modalidades || [])
-    .filter((m) => {
-      const mod = (m.modalidade || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "");
-      return (
-        mod.includes("dispensa") ||
-        mod.includes("inexigibilidade") ||
-        mod.includes("adesao") ||
-        mod.includes("sem_licitacao") ||
-        mod.includes("gap_licitacao")
-      );
-    })
-    .reduce((acc, m) => acc + (m.valorTotal || 0), 0);
-
-  const taxaContratacaoDireta = (() => {
-    if (totalGeralModalidades > 0) {
-      return (totalContratacaoDireta / totalGeralModalidades) * 100;
-    }
-    if (
-      alertaDispensa &&
-      typeof alertaDispensa.valorObservado === "number" &&
-      !Number.isNaN(alertaDispensa.valorObservado)
-    ) {
-      return alertaDispensa.valorObservado;
-    }
-    return 0;
-  })();
+  const taxaContratacaoDireta = calcularTaxaContratacaoDireta(
+    raw.modalidades || [],
+    alertaDispensa,
+  );
 
   const isFilteredByEntidade = (raw.context.entidadesIds?.length ?? 0) > 0;
 
@@ -105,6 +82,9 @@ export function buildLicitacoesViewModel(raw: LicitacoesRawData) {
     itensByLicitacao: raw.itensByLicitacao || {},
     alertaDispensa,
     taxaContratacaoDireta,
+    taxaEhEstimativa:
+      origemTaxaContratacaoDireta(raw.modalidades || [], alertaDispensa) ===
+      "estimativa_dispensa",
     hasAnomaliaDispensa,
     seloFonte: buildSourceSeal(
       raw.frescorFontes ?? [],

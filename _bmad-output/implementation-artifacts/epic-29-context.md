@@ -20,6 +20,8 @@ Cada página de tema do portal fala um dialeto próprio (títulos afirmativos ou
 - Story 29.10: Emendas
 - Story 29.11: Farmácia SUS e Radar Cívico
 - Story 29.12: Saúde e Home: ajustes finais
+- Story 29.13: Licitações nas cidades sem portal próprio: as 5 maiores no corpo
+- Story 29.14: Home: Card de Licitações e Contratos
 
 ## Requirements & Constraints
 

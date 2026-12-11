@@ -1,6 +1,7 @@
 import { sql } from "kysely";
 import { db } from "../client";
 import { NEAR_THRESHOLD_PCT } from "../constants";
+import { ehLicitacaoAtiva } from "./licitacoes-destaques";
 
 export type LicitacaoSituacaoCodigo =
   | "homologada"
@@ -1299,10 +1300,6 @@ export async function getLicitacaoItensBatch(
   return initialResult;
 }
 
-function normalizarSituacaoTexto(situacao: string): string {
-  return situacao.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
-}
-
 /**
  * Licitações ativas: situação aberta ou em andamento. Funciona sobre a lista
  * já filtrada por entidade, então reflete o filtro da página.
@@ -1312,9 +1309,5 @@ export function contarLicitacoesAtivas(
     Pick<LicitacaoEmAndamentoDTO, "situacao" | "situacaoCodigo">
   >,
 ): number {
-  return licitacoes.filter((licitacao) => {
-    if (licitacao.situacaoCodigo === "em_andamento") return true;
-    const situacao = normalizarSituacaoTexto(licitacao.situacao ?? "");
-    return situacao === "aberta" || situacao === "em aberto";
-  }).length;
+  return licitacoes.filter(ehLicitacaoAtiva).length;
 }

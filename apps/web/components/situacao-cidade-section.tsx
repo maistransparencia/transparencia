@@ -1,12 +1,20 @@
 import type { ResumoObrasDTO } from "@transparencia/db";
 import {
+  Badge,
   BarraSegmentada,
+  fmtCurrency,
+  ShareMeter,
   ThresholdMeter,
   VereditoBadge,
 } from "@transparencia/ui";
 import { ArrowDown, ArrowUp, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { SITUACAO_BADGE_VARIANT } from "@/lib/licitacao-situacao-badge";
+import {
+  type LicitacoesHomeModel,
+  TEXTOS_SEM_LICITACAO_PROPRIA,
+} from "@/lib/licitacoes-home";
 import {
   type ApoioMinimoModel,
   type BuildSituacaoCidadeParams,
@@ -247,6 +255,62 @@ function BlocoMinimoEducacao({ card }: { card: SituacaoCidadeCardModel }) {
   );
 }
 
+/** Lista das maiores licitações e, abaixo, a régua de compras sem licitação própria. */
+function BlocoLicitacoes({ licitacoes }: { licitacoes: LicitacoesHomeModel }) {
+  return (
+    <div className="space-y-4">
+      {licitacoes.linhas.length > 0 ? (
+        <ul
+          className="divide-line2 border-line2 divide-y border-t"
+          data-testid="licitacoes-home-lista"
+        >
+          {licitacoes.linhas.map((linha) => (
+            <li
+              key={linha.chave}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
+              data-testid="licitacoes-home-linha"
+            >
+              <p
+                className="text-ink col-span-2 line-clamp-2 sm:col-span-1"
+                title={linha.objeto}
+              >
+                {linha.objeto || "—"}
+              </p>
+              <p className="caption">
+                <Badge variant={SITUACAO_BADGE_VARIANT[linha.situacaoCodigo]}>
+                  {linha.situacaoTexto}
+                </Badge>
+              </p>
+              <p className="text-right sm:col-start-2 sm:row-span-2 sm:row-start-1">
+                {linha.valor !== null ? (
+                  <span className="numeric text-ink block font-bold">
+                    {fmtCurrency(linha.valor)}
+                  </span>
+                ) : (
+                  <span className="caption">Não divulgado</span>
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {licitacoes.taxaTexto !== null &&
+      licitacoes.taxaSemLicitacaoPropria !== null ? (
+        <ShareMeter
+          label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
+          value={licitacoes.taxaTexto}
+          share={licitacoes.taxaSemLicitacaoPropria}
+          note={
+            licitacoes.taxaEhEstimativa
+              ? TEXTOS_SEM_LICITACAO_PROPRIA.notaEstimativa
+              : TEXTOS_SEM_LICITACAO_PROPRIA.nota
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function SituacaoCard({
   card,
   props,
@@ -261,6 +325,7 @@ function SituacaoCard({
       pergunta={card.pergunta}
       selo={card.selo}
       fontes={card.fontes}
+      fonteLinha={card.fonteLinha}
       href={card.detailUrl}
       rotuloDetalhe={card.rotuloDetalhe}
     >
@@ -300,6 +365,9 @@ function SituacaoCard({
       {card.notaPeriodo && <p className="caption">{card.notaPeriodo}</p>}
       {card.notaOrigem && <p className="caption">{card.notaOrigem}</p>}
       {card.area === "educacao" ? <BlocoMinimoEducacao card={card} /> : null}
+      {card.licitacoes ? (
+        <BlocoLicitacoes licitacoes={card.licitacoes} />
+      ) : null}
     </TemaCard>
   );
 }

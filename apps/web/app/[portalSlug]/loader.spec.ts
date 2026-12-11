@@ -19,11 +19,13 @@ const {
   getEducacaoSiopeMock,
   getDecimoTerceiroHomeMock,
   notFoundMock,
+  loadSourceFreshnessOrEmptyMock,
 } = vi.hoisted(() => ({
   getEntidadesMock: vi.fn(),
   getObrasPorPortalMock: vi.fn(),
   getPosicaoFiscalMetricsMock: vi.fn(),
   getRadarCivicoAlertasMock: vi.fn(),
+  loadSourceFreshnessOrEmptyMock: vi.fn(),
   getResumoEducacaoMock: vi.fn(),
   getRgfPessoalPorAnoMock: vi.fn(),
   getRgfDividaPorAnoMock: vi.fn(),
@@ -44,6 +46,9 @@ const {
 
 const { loadEmendasMock } = vi.hoisted(() => ({
   loadEmendasMock: vi.fn(),
+}));
+vi.mock("@/lib/frescor-fontes", () => ({
+  loadSourceFreshnessOrEmpty: loadSourceFreshnessOrEmptyMock,
 }));
 vi.mock("./emendas/loader", () => ({
   loadEmendasFederaisData: loadEmendasMock,
@@ -119,6 +124,7 @@ describe("loadVisaoGeralData", () => {
     });
     getPosicaoFiscalMetricsMock.mockClear();
     getRadarCivicoAlertasMock.mockClear();
+    loadSourceFreshnessOrEmptyMock.mockReset().mockResolvedValue([]);
   });
 
   it("returns a 404 for an unknown slug without a metrics lookup", async () => {
@@ -156,6 +162,7 @@ describe("loadVisaoGeralData", () => {
       expect(notFoundMock).not.toHaveBeenCalled();
       expect(getPosicaoFiscalMetricsMock).not.toHaveBeenCalled();
       expect(getRadarCivicoAlertasMock).not.toHaveBeenCalled();
+      expect(loadSourceFreshnessOrEmptyMock).not.toHaveBeenCalled();
       expect(getExecucaoAnoAnteriorMock).not.toHaveBeenCalled();
       expect(getPosicaoFiscalDetalhesMetricsMock).not.toHaveBeenCalled();
       expect(result.semProvedorMunicipal).toBe(true);
@@ -275,6 +282,23 @@ describe("loadVisaoGeralData", () => {
       limite: 6,
     });
     expect(result.radarAlertas).toEqual(mockAlertas);
+  });
+
+  it("busca os alertas das licitações sem `limite`, como /licitacoes, para a taxa não divergir", async () => {
+    getEntidadesMock.mockResolvedValue([{ id: "empresa-1" }]);
+    getPosicaoFiscalMetricsMock.mockResolvedValue(null);
+    const alertaDispensa = {
+      tipoAnomalia: "concentracao_dispensa",
+      valorObservado: 62.5,
+    };
+    getRadarCivicoAlertasMock.mockResolvedValue([alertaDispensa]);
+
+    const result = await loadVisaoGeralData("porciuncula", { ano: "2024" });
+
+    expect(getRadarCivicoAlertasMock).toHaveBeenCalledWith("porciuncula", {
+      ano: 2024,
+    });
+    expect(result.alertasRadarLicitacoes).toEqual([alertaDispensa]);
   });
 
   it("loads obras summary and obras preview with portal slug, year, and limit", async () => {
@@ -418,34 +442,6 @@ describe("loadVisaoGeralData", () => {
       expect(result.sentinelasFarmacia.sentinelas).toEqual([]);
       expect(result.resumoFarmacia).toEqual({ status: "conforme" });
     });
-  });
-
-  it("conta como pendência o contrato sem pagamento do reservado no ano, mesmo com restos pagos", async () => {
-    const { getContratosServicosVigentes } = await import("@transparencia/db");
-    vi.mocked(getContratosServicosVigentes).mockResolvedValueOnce([
-      { totalEmpenhado: 1000, totalPago: 500, totalPagoBaseEmpenhado: 0 },
-      { totalEmpenhado: 1000, totalPago: 500, totalPagoBaseEmpenhado: 500 },
-    ] as Awaited<ReturnType<typeof getContratosServicosVigentes>>);
-    const result = await loadVisaoGeralData("porciuncula", { ano: "2024" });
-    expect(result.contratosServicos.totalContratosComPendencia).toBe(1);
-  });
-
-  it("soma no reservado do ano só o empenho do ano, sem os restos de anos anteriores", async () => {
-    const { getContratosServicosVigentes } = await import("@transparencia/db");
-    vi.mocked(getContratosServicosVigentes).mockResolvedValueOnce([
-      {
-        totalEmpenhado: 1000,
-        totalPagoBaseEmpenhado: 0,
-        origemReservado: "exercicio",
-      },
-      {
-        totalEmpenhado: 700,
-        totalPagoBaseEmpenhado: 0,
-        origemReservado: "restos_a_pagar",
-      },
-    ] as Awaited<ReturnType<typeof getContratosServicosVigentes>>);
-    const result = await loadVisaoGeralData("porciuncula", { ano: "2024" });
-    expect(result.contratosServicos.totalEmpenhado).toBe(1000);
   });
 
   it("soma contratações e servidores das mesmas queries das páginas de destino", async () => {

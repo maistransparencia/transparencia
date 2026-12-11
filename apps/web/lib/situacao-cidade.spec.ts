@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import type { LrfDividaEntrada } from "./divida-lrf";
+import { montarLicitacoesHome } from "./licitacoes-home";
 import type { ResumoCidadeLinha } from "./resumo-cidade";
 import {
   type BuildSituacaoCidadeParams,
@@ -83,7 +84,14 @@ const base = (
 
 const card = (
   parametros: BuildSituacaoCidadeParams,
-  area: "saude" | "obras" | "educacao" | "lrf" | "divida" | "emendas",
+  area:
+    | "saude"
+    | "obras"
+    | "educacao"
+    | "lrf"
+    | "divida"
+    | "emendas"
+    | "licitacoes",
 ) => buildSituacaoCidadeCards(parametros).find((c) => c.area === area);
 
 describe("buildSituacaoCidadeCards", () => {
@@ -429,5 +437,50 @@ describe("dívida da Prefeitura", () => {
         "divida",
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("licitações e contratos", () => {
+  const licitacoesHome = montarLicitacoesHome({
+    licitacoes: [
+      {
+        licitacaoId: "a",
+        objeto: "Compra de merenda",
+        situacao: "Em andamento",
+        situacaoCodigo: "em_andamento",
+        valorEstimado: 100,
+        valor: null,
+        dataAbertura: "2024-03-01",
+      },
+    ],
+    modalidades: [{ modalidade: "dispensa", valorTotal: 10, quantidade: 1 }],
+    alertaDispensa: null,
+    ano: 2024,
+    isCurrentYear: true,
+  });
+  const comLicitacoes = (parcial: Partial<BuildSituacaoCidadeParams> = {}) =>
+    base({
+      licitacoesHome,
+      licitacoesDetailUrl: "/p/licitacoes?ano=2024",
+      licitacoesFonteLinha: { source: "portal da Prefeitura" },
+      ...parcial,
+    });
+
+  it("sem modelo ou sem link de detalhe, o card não existe", () => {
+    expect(card(base(), "licitacoes")).toBeUndefined();
+    expect(card(base({ licitacoesHome }), "licitacoes")).toBeUndefined();
+  });
+
+  it("é o último card, neutro (sem selo), com a fonte do portal e a ação própria", () => {
+    const todos = buildSituacaoCidadeCards(comLicitacoes());
+    expect(todos.at(-1)?.area).toBe("licitacoes");
+    expect(todos.at(-1)).toMatchObject({
+      selo: null,
+      fontes: [],
+      fonteLinha: { source: "portal da Prefeitura" },
+      detailUrl: "/p/licitacoes?ano=2024",
+      rotuloDetalhe: "Ver licitações e contratos",
+      ancora: "licitacoes",
+    });
   });
 });
