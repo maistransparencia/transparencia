@@ -81,6 +81,9 @@ describe("RadarDigestEmail", () => {
     expect(
       getByText(/Principais Contratos & Fornecedores/i),
     ).toBeInTheDocument();
+    expect(
+      getByText("Pago no ano (inclui contas de anos anteriores)"),
+    ).toBeInTheDocument();
     expect(getByText(/Construtora Alfa Ltda/i)).toBeInTheDocument();
     expect(getByText(/Manutenção de vias urbanas/i)).toBeInTheDocument();
     expect(getByText(/Em execução/i)).toBeInTheDocument();

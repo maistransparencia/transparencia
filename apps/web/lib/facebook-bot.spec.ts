@@ -63,6 +63,9 @@ describe("facebook-bot module", () => {
       expect(post.message).toContain(
         "BOLETIM FISCAL MUNICIPAL: PORCIÚNCULA (2025)",
       );
+      expect(post.message).toContain(
+        "Destaques de Contratos e Fornecedores (pago no ano, inclui contas de anos anteriores):",
+      );
       expect(post.message).toContain("Execução Orçamentária");
       expect(post.message).toContain("Total Pago no Exercício:");
       expect(post.message).toContain("Restos a Pagar:");

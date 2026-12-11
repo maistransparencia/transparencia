@@ -477,7 +477,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       },
       {
         count: contratosServicos.totalContratosComPendencia,
-        label: "Contratos sem pagamento registrado",
+        label: "Contratos ainda sem pagamento do valor reservado",
         isAlert: contratosServicos.totalContratosComPendencia > 0,
       },
     ],

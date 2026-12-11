@@ -173,6 +173,16 @@ describe("buildVisaoGeralViewModel - pessoalCardData", () => {
 });
 
 describe("buildVisaoGeralViewModel - licitacoesCardData", () => {
+  it("rotula os contratos sem pagamento pelo valor reservado, sem dizer que não há registro", () => {
+    const vm = buildVisaoGeralViewModel(makeRawVisaoGeral());
+    const item = vm.licitacoesCardData.items.find((i) =>
+      i.label.includes("sem pagamento"),
+    );
+    expect(item?.label).toBe(
+      "Contratos ainda sem pagamento do valor reservado",
+    );
+  });
+
   it("exibe contagem de compras em andamento no plural quando maior que 1 ou zero", () => {
     const rawZero = makeRawVisaoGeral({ licitacoesEmAndamentoCount: 0 });
     const vmZero = buildVisaoGeralViewModel(rawZero);

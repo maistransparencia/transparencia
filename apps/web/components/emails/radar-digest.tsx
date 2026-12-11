@@ -308,7 +308,9 @@ export function RadarDigestEmail({
                   <tr>
                     <th style={thStyle}>Fornecedor / Objeto</th>
                     <th style={thStyle}>Status</th>
-                    <th style={thStyleRight}>Total Pago</th>
+                    <th style={thStyleRight}>
+                      Pago no ano (inclui contas de anos anteriores)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

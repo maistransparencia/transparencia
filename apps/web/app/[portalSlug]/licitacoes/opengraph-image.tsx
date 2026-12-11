@@ -88,7 +88,7 @@ export default async function Image({
       {
         label: "Contratos Vigentes",
         value: fmtNumber(totalContratos),
-        detail: `Pago: ${fmtCompact(valorContratosVigentes)}`,
+        detail: `Pago no ano (inclui anos anteriores): ${fmtCompact(valorContratosVigentes)}`,
         variant: "success",
       },
     ];
