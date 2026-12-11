@@ -36,7 +36,10 @@ export function CountList({ items, className }: CountListProps) {
           data-testid="count-list-row"
           className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-3"
         >
-          <dt className="text-ink">{item.label}</dt>
+          {/* Rótulo em texto comum: desfaz o estilo eyebrow que o `dt` tem por padrão. */}
+          <dt className="text-ink text-base leading-snug font-normal tracking-normal normal-case">
+            {item.label}
+          </dt>
           <dd
             className={cn(
               "stat-value-sm text-right",

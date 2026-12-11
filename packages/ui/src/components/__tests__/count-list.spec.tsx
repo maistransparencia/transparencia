@@ -14,9 +14,9 @@ describe("CountList", () => {
     );
     const linhas = screen.getAllByTestId("count-list-row");
     expect(linhas).toHaveLength(2);
-    expect(
-      within(linhas[0]).getByText("Sem processo de licitação").tagName,
-    ).toBe("DT");
+    const rotulo = within(linhas[0]).getByText("Sem processo de licitação");
+    expect(rotulo.tagName).toBe("DT");
+    expect(rotulo).toHaveClass("normal-case", "tracking-normal", "font-normal");
     const valor = within(linhas[0]).getByText("11");
     expect(valor.tagName).toBe("DD");
     expect(valor).toHaveClass("stat-value-sm");

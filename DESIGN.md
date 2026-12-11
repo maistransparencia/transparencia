@@ -439,7 +439,7 @@ Cabeçalho de seção, em `packages/ui` (`SectionHeader`): filete de 2px `{color
 
 Padrão **resposta com régua à esquerda, contagens à direita**: quando a pergunta do bloco se responde com uma proporção e o detalhe são contagens, o bloco tem duas colunas no desktop (`grid md:grid-cols-2`) e empilha no celular. Descrição, alerta e "Ver detalhes" ficam abaixo das colunas; a Fonte (`CardRodape`) fecha o bloco. Primeiro uso: "A Prefeitura compra sem licitação própria?" em `/licitacoes`.
 - **`ShareMeter`** (`packages/ui`, coluna esquerda): `dl` com o rótulo em `eyebrow`, o valor em `stat-value`, a barra da proporção sobre 100% (`ThresholdMeter` sem marcador: trilho `bg-track`, `h-3`, quadrada) e a nota em `caption`. Sem proporção, sem barra.
-- **`CountList`** (`packages/ui`, coluna direita): `dl` com uma linha por contagem e filete `{colors.line}` entre elas; rótulo (`dt`) à esquerda em `{colors.ink}`, número (`dd`) à direita em `stat-value-sm` (serifa tabular) e nota opcional em `caption` abaixo. Tom semântico só no número (`warn` etc.), com o rótulo dizendo o motivo. Substitui o antigo `StatRow`.
+- **`CountList`** (`packages/ui`, coluna direita): `dl` com uma linha por contagem e filete `{colors.line}` entre elas; rótulo (`dt`) à esquerda em **caixa normal**, texto comum em `{colors.ink}` (não o `eyebrow` que o `dt` tem por padrão), número (`dd`) à direita em `stat-value-sm` (serifa tabular) e nota opcional em `caption` abaixo. Tom semântico só no número (`warn` etc.), com o rótulo dizendo o motivo. Substitui o antigo `StatRow`.
 
 ### `row-list`
 
