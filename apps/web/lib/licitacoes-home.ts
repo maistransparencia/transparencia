@@ -5,6 +5,7 @@ import {
   type LicitacaoEmAndamentoDTO,
   type LicitacaoSituacaoCodigo,
   maioresLicitacoesPorValor,
+  temBaseTaxaContratacaoDireta,
 } from "@transparencia/db";
 import {
   fmtLicitacaoSituacaoCodigo,
@@ -63,9 +64,10 @@ export interface LicitacoesHomeModel {
   /** "12 licitações em aberto"; `null` quando não há licitação no ano (o card traz só a régua). */
   manchete: string | null;
   linhas: LicitacaoHomeLinha[];
-  taxaSemLicitacaoPropria: number;
-  /** A taxa já formatada (uma casa decimal, como em /licitacoes). */
-  taxaTexto: string;
+  /** `null` quando as compras não têm valor nem alerta: a régua some em vez de mostrar 0,0%. */
+  taxaSemLicitacaoPropria: number | null;
+  /** A taxa já formatada (uma casa decimal, como em /licitacoes); `null` junto com a taxa. */
+  taxaTexto: string | null;
   /** Linha do resumo da cidade: o mesmo valor do card. */
   resumo: { veredito: string; valor: string };
 }
@@ -101,11 +103,14 @@ export function montarLicitacoesHome(
   entrada: LicitacoesHomeEntrada,
 ): LicitacoesHomeModel | null {
   const temCompras = entrada.modalidades.some((item) => item.quantidade > 0);
-  if (entrada.licitacoes.length === 0 && !temCompras) return null;
-  const taxa = calcularTaxaContratacaoDireta(
+  const temBase = temBaseTaxaContratacaoDireta(
     entrada.modalidades,
     entrada.alertaDispensa,
   );
+  if (entrada.licitacoes.length === 0 && !(temCompras && temBase)) return null;
+  const taxa = temBase
+    ? calcularTaxaContratacaoDireta(entrada.modalidades, entrada.alertaDispensa)
+    : null;
   const mancheteDados = montarManchete(entrada);
   const manchete = textoManchete(mancheteDados);
   return {
@@ -129,7 +134,7 @@ export function montarLicitacoesHome(
       valor: item.valorEstimado ?? item.valor ?? null,
     })),
     taxaSemLicitacaoPropria: taxa,
-    taxaTexto: fmtPercent(taxa, 1),
+    taxaTexto: taxa === null ? null : fmtPercent(taxa, 1),
     // O valor da linha é curto, como nas outras: o número que a manchete destaca, ou a taxa quando só há compras.
     resumo: mancheteDados
       ? {
@@ -138,7 +143,7 @@ export function montarLicitacoesHome(
         }
       : {
           veredito: "do valor, sem licitação própria",
-          valor: fmtPercent(taxa, 1),
+          valor: fmtPercent(taxa ?? 0, 1),
         },
   };
 }

@@ -3,6 +3,7 @@ import { somarEmpenhadoContratosVigentes } from "../contratos-servicos-vigentes"
 import {
   calcularTaxaContratacaoDireta,
   maioresLicitacoesPorValor,
+  temBaseTaxaContratacaoDireta,
 } from "../licitacoes-destaques";
 import { contarLicitacoesAtivas } from "../licitacoes-metrics";
 
@@ -60,6 +61,20 @@ describe("calcularTaxaContratacaoDireta", () => {
 
   it("devolve zero sem modalidades e sem alerta", () => {
     expect(calcularTaxaContratacaoDireta([], null)).toBe(0);
+  });
+});
+
+describe("temBaseTaxaContratacaoDireta", () => {
+  it("há base com valor nas modalidades ou com o valor observado do alerta", () => {
+    expect(temBaseTaxaContratacaoDireta([{ valorTotal: 10 }], null)).toBe(true);
+    expect(temBaseTaxaContratacaoDireta([], { valorObservado: 0 })).toBe(true);
+  });
+
+  it("não há base sem valor nas modalidades e sem alerta", () => {
+    expect(temBaseTaxaContratacaoDireta([{ valorTotal: 0 }], null)).toBe(false);
+    expect(
+      temBaseTaxaContratacaoDireta([], { valorObservado: Number.NaN }),
+    ).toBe(false);
   });
 });
 

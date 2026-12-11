@@ -294,12 +294,15 @@ function BlocoLicitacoes({ licitacoes }: { licitacoes: LicitacoesHomeModel }) {
           ))}
         </ul>
       ) : null}
-      <ShareMeter
-        label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
-        value={licitacoes.taxaTexto}
-        share={licitacoes.taxaSemLicitacaoPropria}
-        note={TEXTOS_SEM_LICITACAO_PROPRIA.nota}
-      />
+      {licitacoes.taxaTexto !== null &&
+      licitacoes.taxaSemLicitacaoPropria !== null ? (
+        <ShareMeter
+          label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
+          value={licitacoes.taxaTexto}
+          share={licitacoes.taxaSemLicitacaoPropria}
+          note={TEXTOS_SEM_LICITACAO_PROPRIA.nota}
+        />
+      ) : null}
     </div>
   );
 }

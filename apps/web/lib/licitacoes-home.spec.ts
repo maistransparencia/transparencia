@@ -97,4 +97,27 @@ describe("montarLicitacoesHome", () => {
     });
     expect(home?.manchete).toBe("Nenhuma licitação em aberto");
   });
+  it("sem valor nas compras nem alerta, esconde a taxa em vez de mostrar 0,0%", () => {
+    const home = montarLicitacoesHome({
+      licitacoes: [licitacao("a", 5)],
+      modalidades: [{ modalidade: "dispensa", valorTotal: 0, quantidade: 3 }],
+      alertaDispensa: null,
+      ano: 2026,
+      isCurrentYear: true,
+    });
+    expect(home?.taxaSemLicitacaoPropria).toBeNull();
+    expect(home?.taxaTexto).toBeNull();
+  });
+
+  it("sem licitação e com compras sem base, não há card", () => {
+    expect(
+      montarLicitacoesHome({
+        licitacoes: [],
+        modalidades: [{ modalidade: "dispensa", valorTotal: 0, quantidade: 3 }],
+        alertaDispensa: null,
+        ano: 2026,
+        isCurrentYear: true,
+      }),
+    ).toBeNull();
+  });
 });

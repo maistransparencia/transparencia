@@ -20,6 +20,24 @@ const MODALIDADES_SEM_LICITACAO_PROPRIA = [
   "gap_licitacao",
 ];
 
+/** Há base para a taxa: valor total das compras maior que zero, ou o valor observado do alerta de dispensa. */
+export function temBaseTaxaContratacaoDireta(
+  modalidades: ReadonlyArray<
+    Pick<ItemDistribucaoModalidadeMetricsDTO, "valorTotal">
+  >,
+  alertaDispensa: { valorObservado?: number | null } | null,
+): boolean {
+  const totalGeral = modalidades.reduce(
+    (acc, item) => acc + (item.valorTotal || 0),
+    0,
+  );
+  const observado = alertaDispensa?.valorObservado;
+  return (
+    totalGeral > 0 ||
+    (typeof observado === "number" && !Number.isNaN(observado))
+  );
+}
+
 /**
  * Percentual do valor contratado sem licitação própria (dispensa, inexigibilidade,
  * adesão a ata e afins). Sem modalidades com valor, cai no `valorObservado` do
