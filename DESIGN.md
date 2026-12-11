@@ -435,6 +435,20 @@ Cabeçalho de seção, em `packages/ui` (`SectionHeader`): filete de 2px `{color
 
 `CollapsibleSection` em `packages/ui`: mesma abertura do `section-header` (filete de 2px `{colors.ink}` no topo e título `h2` serifado), com chevron de 16px à esquerda e o resumo numérico logo abaixo do título em `{typography.body}` de 14px, `{colors.mute}`. A área do `summary` tem 44px de altura mínima e usa o `{colors.focus-ring}` no foco. O corpo aberto mantém o ritmo da `section`.
 
+### `share-meter` e `count-list`
+
+Padrão **resposta com régua à esquerda, contagens à direita**: quando a pergunta do bloco se responde com uma proporção e o detalhe são contagens, o bloco tem duas colunas no desktop (`grid md:grid-cols-2`) e empilha no celular. Descrição, alerta e "Ver detalhes" ficam abaixo das colunas; a Fonte (`CardRodape`) fecha o bloco. Primeiro uso: "A Prefeitura compra sem licitação própria?" em `/licitacoes`.
+- **`ShareMeter`** (`packages/ui`, coluna esquerda): `dl` com o rótulo em `eyebrow`, o valor em `stat-value`, a barra da proporção sobre 100% (`ThresholdMeter` sem marcador: trilho `bg-track`, `h-3`, quadrada) e a nota em `caption`. Sem proporção, sem barra.
+- **`CountList`** (`packages/ui`, coluna direita): `dl` com uma linha por contagem e filete `{colors.line}` entre elas; rótulo (`dt`) à esquerda em `{colors.ink}`, número (`dd`) à direita em `stat-value-sm` (serifa tabular) e nota opcional em `caption` abaixo. Tom semântico só no número (`warn` etc.), com o rótulo dizendo o motivo. Substitui o antigo `StatRow`.
+
+### `row-list`
+
+Lista curta de linhas no corpo da página (licitações em andamento e contratos vigentes em `/licitacoes`), montada só com elementos e papéis, sem token novo.
+- `ul` com divisórias `{colors.line2}` entre as linhas e acima da lista (embaixo, a borda do `CardRodape` fecha; sem linha dupla); cada `li` em duas colunas no desktop, `py-3`. No celular, o nome ocupa a largura toda e o valor desce para a linha da situação.
+- À esquerda: o nome em `p` (`{colors.ink}`, `line-clamp-2`, texto inteiro no `title`); abaixo, `Badge` da situação e o dado de apoio em `caption`; e "Ver detalhes" com estilo de `link`, altura mínima `{spacing.touch-target}`.
+- À direita: o valor no papel `numeric` em bold, com rótulo ou nota em `caption` ("Reservado para pagar", "empenhado"); sem valor, "Não divulgado" em `caption`.
+- Fecha com `CardRodape` só com a ação (sem linha de fonte), por âncora para a tabela completa.
+
 ### `filtered-list`
 
 Lista de compras do PNCP em `/licitacoes`: usa a `DenseTable` sem variação (cabeçalho, linhas, accordion, busca, paginação e CSV vêm dela). Colunas: processo, objeto, modalidade, data, valor est. O accordion segue o das licitações de cidades com portal próprio: objeto completo, `dl` com modalidade, data, situação (`Badge`) e homologação, órgão em `{typography.caption}` caixa alta e links "Ver detalhes", "Sala de Disputa" e "Ver no PNCP". Sem token novo.

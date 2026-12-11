@@ -101,6 +101,12 @@ Nomes iguais aos de `DESIGN.md > Components`.
 - Vários itens podem ficar abertos ao mesmo tempo (não é accordion exclusivo).
 - O detalhe inline mostra um **resumo** de 3 a 4 campos e termina com a ação **"Ver detalhes"** (um `<button>` com estilo de `link`), que abre o `ModalDialog` com deep link (regra 24). O foco vai para o modal e volta ao botão ao fechar. Abrir o modal não fecha a linha.
 
+**`row-list` (lista de linhas).** Quando a lista é a própria resposta (licitações em andamento, contratos de serviço vigentes), o corpo mostra uma lista curta de linhas, não uma `DenseTable`.
+- Mostra as **5 maiores** do exercício selecionado, sem paginação nem "mostrar mais"; com 5 ou menos, todas. A ordem vem da query ou do componente (licitações pelo valor estimado; contratos em execução pelo maior valor ainda a pagar).
+- Cada linha: o nome do item como veio da fonte (sem reescrever caixa alta), cortado em duas linhas com o texto inteiro no `title`; situação (`Badge`) e um dado de apoio em `caption`; valor à direita com rótulo quando preciso; e a ação **"Ver detalhes"**, que abre direto o `ModalDialog` (a linha não tem resumo inline nem accordion: isso fica na tabela). Mesma linha no celular e no desktop.
+- No fim, sempre que a lista tem item (ou, nos contratos, quando há contratos em outra situação), um `CardRodape` só com a ação "Ver todas as {n} …" (com um item: "Ver na tabela completa"), por âncora para a tabela completa recolhida em "Para fiscalizar". O link fica mesmo com 5 ou menos, por causa da busca e da planilha.
+- Modal e URL ficam com a instância do corpo (deep link, eventos da busca, "Voltar ao Contrato"); a instância da tabela não observa a URL, e o deep link já traz o item da tabela aberto (`defaultOpen`).
+
 **`section`.** Agrupa um bloco da página com seu `h2` (ou `h3`) e dá o ritmo vertical. Não tem moldura nem comportamento. Cada `section` tem título; blocos sem título usam `div`.
 
 **`collapsible-section`.** Seção recolhida por padrão, em `packages/ui` (`CollapsibleSection`), para material de especialista (emendas, contratos, fornecedores) agrupado no fim da página.
@@ -215,6 +221,6 @@ Estilo de `apps/web/styles/tokens-uso.spec.ts`, ativas desde o início:
 
 - `[RESOLVIDO 2026-12-10]` Listas que são a própria resposta (licitações em andamento, contratos vigentes): o corpo mostra uma **lista de linhas** (nome, situação, valor à direita, "Ver detalhes" no modal) e a `DenseTable` com ordenação e CSV vai para "Para fiscalizar". Decisão do Julio; implementação na Story 29.3.
 - `[RESOLVIDO 2026-12-10]` **Um formato de Fonte** para o portal: `CardRodape` ("Fonte: X · lei ↗ · dados até {período}", ação à direita). Substitui `SeloFonte` e `LinhaLeiEFonte`; o aviso de verificação sobe para o topo da página (`AvisoFonte`). Decisão do Julio; formato em `DESIGN.md` (`card-rodape`).
-- `[NOTE FOR UX]` O resumo inline da `expandable-row` é sempre menor que o `ModalDialog`? Fecha na story de licitações, antes de aplicar o padrão em contratos.
+- `[RESOLVIDO 2026-12-10]` Resumo inline da `expandable-row` x `ModalDialog`: a lista de linhas do corpo não tem resumo inline, e "Ver detalhes" vai direto ao modal; o accordion com o resumo fica só na tabela completa de "Para fiscalizar" (Story 29.3).
 - `[RESOLVIDO]` `stat-value-lg` em serifa: validado na Story 20.16 (`tabular-nums` e "R$"), sem ajuste.
 - `[ASSUMPTION]` Estados de carregando, vazio e erro seguem o que o `DenseTable` já faz; revisar na primeira story de `panel`.

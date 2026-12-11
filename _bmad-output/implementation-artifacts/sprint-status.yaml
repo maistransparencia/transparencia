@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-04T22:50:52-03:00
-last_updated: 2026-12-02
+last_updated: 2026-12-10
 project: transparencia
 project_key: NOKEY
 tracking_system: file-system
@@ -339,7 +339,7 @@ development_status:
   epic-29: in-progress
   29-1-contrato-da-anatomia-e-piloto-em-saude-despesas-e-licitacoes: done
   29-2-um-formato-de-fonte-em-todo-o-portal: done
-  29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar: ready-for-dev
+  29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar: review
   29-4-pessoal-folha-de-pagamento: backlog
   29-5-receitas: backlog
   29-6-execucao-orcamentaria: backlog

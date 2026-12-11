@@ -1121,4 +1121,187 @@ describe("LicitacoesEmAndamentoSection Component", () => {
       value: new URL("http://localhost:3000/porciuncula/licitacoes"),
     });
   });
+
+  describe("view lista (corpo da página)", () => {
+    const muitas = (quantidade: number): LicitacaoEmAndamentoDTO[] =>
+      Array.from({ length: quantidade }, (_, i) => ({
+        ...sampleItems[0],
+        licitacaoId: `lic-l-${i}`,
+        licitacaoNumero: `PE ${String(i + 1).padStart(3, "0")}/2025`,
+        objeto: `OBJETO DA COMPRA ${i + 1}`,
+        valorEstimado: (100 - i) * 1000,
+        valor: (100 - i) * 1000,
+      }));
+
+    it("lista longa mostra as 5 maiores em linhas, sem tabela, e o link para as 37", () => {
+      const { container } = render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={muitas(37)}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(container.querySelector("table")).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /baixar csv/i }),
+      ).not.toBeInTheDocument();
+      const linhas = screen.getAllByTestId("licitacao-linha");
+      expect(linhas).toHaveLength(5);
+      expect(linhas[0]).toHaveTextContent("OBJETO DA COMPRA 1");
+      expect(linhas[4]).toHaveTextContent("OBJETO DA COMPRA 5");
+      expect(
+        screen.getByRole("link", { name: "Ver todas as 37 licitações" }),
+      ).toHaveAttribute("href", "#todas-licitacoes");
+    });
+
+    it("lista curta mostra todas e mantém o link para a tabela", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={muitas(3)}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(screen.getAllByTestId("licitacao-linha")).toHaveLength(3);
+      expect(
+        screen.getByRole("link", { name: "Ver todas as 3 licitações" }),
+      ).toBeInTheDocument();
+    });
+
+    it("com uma licitação o link diz 'Ver na tabela completa'", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={muitas(1)}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(
+        screen.getByRole("link", { name: "Ver na tabela completa" }),
+      ).toBeInTheDocument();
+    });
+
+    it("lista vazia mostra a mensagem atual e nenhum link", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[]}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(
+        screen.getByText(/Nenhuma licitação em andamento ou aberta/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("preserva o objeto em CAIXA ALTA, com clamp e o texto inteiro no title", () => {
+      const objeto =
+        "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE MANUTENÇÃO";
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[{ ...sampleItems[0], objeto }]}
+          view="lista"
+        />,
+      );
+      const texto = screen.getByText(objeto);
+      expect(texto).toHaveClass("line-clamp-2");
+      expect(texto).toHaveAttribute("title", objeto);
+    });
+
+    it("linha mostra situação, modalidade, valor e 'Não divulgado' sem valor", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[
+            sampleItems[0],
+            { ...sampleItems[1], valorEstimado: null, valor: null },
+          ]}
+          view="lista"
+        />,
+      );
+      const [primeira, segunda] = screen.getAllByTestId("licitacao-linha");
+      expect(primeira).toHaveTextContent("Pregão Eletrônico");
+      expect(primeira).toHaveTextContent(/250\.000,00/);
+      expect(segunda).toHaveTextContent("Não divulgado");
+    });
+
+    it("compra derivada dos empenhos mostra 'empenhado' sob o valor", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[
+            { ...sampleItems[0], fonteObjeto: "empenhos_do_portal" },
+          ]}
+          view="lista"
+        />,
+      );
+      expect(screen.getByTestId("licitacao-linha")).toHaveTextContent(
+        "empenhado",
+      );
+    });
+
+    it("um clique em 'Ver detalhes' abre um modal só, mesmo com a tabela na página", async () => {
+      render(
+        <>
+          <LicitacoesEmAndamentoSection
+            licitacoes={sampleItems}
+            view="lista"
+            fullTableHref="#todas-licitacoes"
+          />
+          <LicitacoesEmAndamentoSection
+            licitacoes={sampleItems}
+            sectionId="todas-licitacoes-tabela"
+            view="tabela"
+            observarUrl={false}
+            hideHeader
+          />
+        </>,
+      );
+      fireEvent.click(
+        within(screen.getAllByTestId("licitacao-linha")[0]).getByRole(
+          "button",
+          { name: /ver detalhes/i },
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+    });
+
+    it("evento da busca abre o modal uma única vez com duas instâncias", async () => {
+      render(
+        <>
+          <LicitacoesEmAndamentoSection licitacoes={sampleItems} view="lista" />
+          <LicitacoesEmAndamentoSection
+            licitacoes={sampleItems}
+            sectionId="todas-licitacoes-tabela"
+            observarUrl={false}
+            hideHeader
+          />
+        </>,
+      );
+      window.dispatchEvent(
+        new CustomEvent("licitacao:selected", {
+          detail: { numero: "CP 002/2025", fromSearch: true },
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+    });
+
+    it("instância sem cabeçalho não aponta aria-labelledby para o título de outra", () => {
+      const { container } = render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={sampleItems}
+          sectionId="todas-licitacoes-tabela"
+          hideHeader
+        />,
+      );
+      expect(
+        container
+          .querySelector("#todas-licitacoes-tabela")
+          ?.getAttribute("aria-labelledby"),
+      ).toBeNull();
+    });
+  });
 });

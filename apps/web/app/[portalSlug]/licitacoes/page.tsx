@@ -1,16 +1,18 @@
 import { getPortalConfig } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
+  CountList,
   fmtCompact,
   fmtCurrency,
   fmtNumber,
   fmtPercent,
-  Indicator,
-  IndicatorPanel,
   SectionHeader,
+  ShareMeter,
 } from "@transparencia/ui";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { ContratosServicosVigentesSection } from "@/components/contratos-servicos-vigentes-section";
 import { HeroDoisValores } from "@/components/hero-dois-valores";
 import { LicitacoesEmAndamentoSection } from "@/components/licitacoes-em-andamento-section";
@@ -42,6 +44,8 @@ interface LicitacoesPageProps {
     ano?: string;
     entidades?: string;
     q?: string | string[];
+    numero?: string;
+    contratoNumero?: string;
   }>;
 }
 
@@ -101,6 +105,13 @@ export default async function LicitacoesPage({
     : resolvedSearchParams.q;
   const termoInicial = termoBruto?.trim().slice(0, 100) || undefined;
   const viewModel = buildLicitacoesViewModel(rawData);
+  const municipio = portalConfig
+    ? {
+        nome: portalConfig.displayName,
+        uf: portalConfig.uf,
+        codIbge: portalConfig.codIbge,
+      }
+    : undefined;
 
   const {
     selectedYear,
@@ -124,7 +135,9 @@ export default async function LicitacoesPage({
     quantidadeLicitacoesAtivas,
     quantidadeContratosVigentes,
     totalEmpenhadoContratosVigentes,
+    seloFonte,
   } = viewModel;
+  const sourceLine = sourceLineProps(seloFonte);
 
   return (
     <div className="space-y-8 pb-10">
@@ -138,7 +151,9 @@ export default async function LicitacoesPage({
         )}
         title="Licitações e contratos"
         lede="O que a Prefeitura está comprando, de quem, e se houve disputa entre fornecedores."
-      />
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
 
       <LicitacoesSearchBar
         portalSlug={portalSlug}
@@ -177,6 +192,7 @@ export default async function LicitacoesPage({
                 : `sem contratos vigentes em ${selectedYear}`,
           }}
         />
+        <CardRodape {...sourceLine} />
       </section>
 
       <section className="space-y-6" data-testid="licitacoes-sem-disputa">
@@ -188,11 +204,9 @@ export default async function LicitacoesPage({
           )}
           description={
             <>
-              Comprar sem fazer a própria licitação é comum e muitas vezes
-              legal: a lei permite compras pequenas, compras em que só um
-              fornecedor atende e o uso do preço já disputado na licitação de
-              outro órgão (a &ldquo;carona&rdquo; em ata de registro de preços).
-              O ponto de atenção são os contratos{" "}
+              Comprar sem licitação própria pode ser legal: em compras pequenas,
+              quando só um fornecedor atende ou no uso do preço já disputado por
+              outro órgão (a &ldquo;carona&rdquo;). Merecem atenção os contratos{" "}
               <strong className="text-ink font-semibold">
                 acima de {fmtCurrency(limiteDispensaComprasServicos)} sem
                 licitação
@@ -201,28 +215,34 @@ export default async function LicitacoesPage({
             </>
           }
         />
-        <IndicatorPanel>
-          <Indicator
+        {/* Resposta com régua à esquerda, contagens à direita; no celular, empilha. */}
+        <div
+          className="grid gap-6 md:grid-cols-2 md:gap-10"
+          data-testid="licitacoes-sem-disputa-colunas"
+        >
+          <ShareMeter
             label="Comprado sem licitação própria"
             value={fmtPercent(taxaContratacaoDireta, 1)}
+            share={taxaContratacaoDireta}
             note="do valor das compras do ano: dispensa, inexigibilidade, ata de outro órgão ou sem processo informado"
           />
-          <Indicator
-            label="Acima do limite, sem licitação"
-            value={acimaLimiteGaps.length}
-            tone={acimaLimiteGaps.length > 0 ? "warn" : "default"}
-            note={`contratos acima de ${fmtCurrency(limiteDispensaComprasServicos)}`}
+          <CountList
+            items={[
+              {
+                label: "Acima do limite, sem licitação",
+                value: acimaLimiteGaps.length,
+                tone: acimaLimiteGaps.length > 0 ? "warn" : "default",
+                note: `contratos acima de ${fmtCurrency(limiteDispensaComprasServicos)}`,
+              },
+              { label: "Sem processo de licitação", value: gaps.length },
+              {
+                label: "Compras pela ata de outro órgão (carona)",
+                value: adesao.quantidade,
+                note: `em ${fmtNumber(adesaoExterna.quantidade)} ${adesaoExterna.quantidade === 1 ? "pagamento reservado" : "pagamentos reservados"}`,
+              },
+            ]}
           />
-          <Indicator label="Sem processo de licitação" value={gaps.length} />
-          <Indicator
-            label="Compras pela ata de outro órgão (carona)"
-            value={adesao.quantidade}
-          />
-          <Indicator
-            label="Pagamentos reservados por ata de outro órgão"
-            value={adesaoExterna.quantidade}
-          />
-        </IndicatorPanel>
+        </div>
 
         {hasAnomaliaDispensa && (
           <div className="space-y-3">
@@ -315,35 +335,78 @@ export default async function LicitacoesPage({
             prova irregularidade.
           </AlertBox>
         )}
+        <CardRodape {...sourceLine} />
       </section>
 
-      {/* Section: Licitações Abertas e em Andamento */}
+      {/* Resposta: as maiores compras em linhas; a tabela completa fica em "Para fiscalizar". */}
       <LicitacoesEmAndamentoSection
         licitacoes={licitacoesEmAndamento}
         itensByLicitacao={itensByLicitacao}
         portalSlug={portalSlug}
         ano={selectedYear}
-        municipio={
-          portalConfig
-            ? {
-                nome: portalConfig.displayName,
-                uf: portalConfig.uf,
-                codIbge: portalConfig.codIbge,
-              }
-            : undefined
-        }
+        municipio={municipio}
+        view="lista"
+        fullTableHref="#todas-licitacoes"
+        sourceLine={sourceLine}
       />
 
-      {/* Section: Contratos de Serviços Vigentes */}
       <ContratosServicosVigentesSection
         contratos={contratosServicosVigentes}
         portalSlug={portalSlug}
         ano={selectedYear}
+        view="lista"
+        fullTableHref="#todos-contratos"
+        sourceLine={sourceLine}
       />
 
-      {(acimaLimiteGaps.length > 0 ||
+      {(licitacoesEmAndamento.length > 0 ||
+        contratosServicosVigentes.length > 0 ||
+        acimaLimiteGaps.length > 0 ||
         licitacoesDerivadasDosEmpenhos.length > 0) && (
-        <ParaFiscalizarSection description="Para conferir, caso a caso, as compras grandes sem licitação e os processos que só aparecem nos pagamentos.">
+        <ParaFiscalizarSection description="Para conferir caso a caso: as listas completas de licitações e contratos (com planilha para baixar), as compras grandes sem licitação e os processos que só aparecem nos pagamentos.">
+          {licitacoesEmAndamento.length > 0 && (
+            <SectionWithHeader
+              id="todas-licitacoes"
+              title="Quais são todas as licitações em andamento?"
+              summary={`${licitacoesEmAndamento.length} ${licitacoesEmAndamento.length === 1 ? "licitação" : "licitações"}, com busca, ordem por coluna e planilha para baixar`}
+              defaultOpen={Boolean(resolvedSearchParams.numero)}
+            >
+              <LicitacoesEmAndamentoSection
+                licitacoes={licitacoesEmAndamento}
+                itensByLicitacao={itensByLicitacao}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+                municipio={municipio}
+                sectionId="todas-licitacoes-tabela"
+                view="tabela"
+                observarUrl={false}
+                hideHeader
+                hideSearch={false}
+              />
+              <CardRodape {...sourceLine} />
+            </SectionWithHeader>
+          )}
+
+          {contratosServicosVigentes.length > 0 && (
+            <SectionWithHeader
+              id="todos-contratos"
+              title="Quais são todos os contratos de serviço que estão valendo?"
+              summary={`${contratosServicosVigentes.length} ${contratosServicosVigentes.length === 1 ? "contrato" : "contratos"}, com filtro pela situação e planilha para baixar`}
+              defaultOpen={Boolean(resolvedSearchParams.contratoNumero)}
+            >
+              <ContratosServicosVigentesSection
+                contratos={contratosServicosVigentes}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+                sectionId="todos-contratos-tabela"
+                view="tabela"
+                observarUrl={false}
+                hideHeader
+              />
+              <CardRodape {...sourceLine} />
+            </SectionWithHeader>
+          )}
+
           {acimaLimiteGaps.length > 0 && (
             <SectionWithHeader
               id="acima-do-limite-sem-licitacao"
@@ -362,6 +425,7 @@ export default async function LicitacoesPage({
                 data={acimaLimiteGaps}
                 fracionamentoVendors={fracionamentoVendorsMap}
               />
+              <CardRodape {...sourceLine} />
             </SectionWithHeader>
           )}
 
@@ -383,16 +447,9 @@ export default async function LicitacoesPage({
                   sectionId="compras-so-nos-empenhos"
                   observarUrl={false}
                   hideHeader
-                  municipio={
-                    portalConfig
-                      ? {
-                          nome: portalConfig.displayName,
-                          uf: portalConfig.uf,
-                          codIbge: portalConfig.codIbge,
-                        }
-                      : undefined
-                  }
+                  municipio={municipio}
                 />
+                <CardRodape {...sourceLine} />
               </div>
             </SectionWithHeader>
           )}

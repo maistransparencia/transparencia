@@ -8,6 +8,8 @@ import type {
 } from "@transparencia/db";
 import {
   Badge,
+  CardRodape,
+  type CardRodapeProps,
   type Column,
   cn,
   DenseTable,
@@ -32,7 +34,6 @@ import { pncpSearchUrlByProcess } from "@/components/compra-pncp-modal";
 import { EmpenhosDoProcessoTable } from "@/components/empenhos-do-processo-table";
 import { LicitacaoDetalheModal } from "@/components/licitacao-detalhe-modal";
 import { somarTotaisDosEmpenhos } from "@/components/totais-dos-empenhos-panel";
-import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
 export { fmtLicitacaoSituacao };
@@ -52,7 +53,21 @@ export interface LicitacoesEmAndamentoSectionProps {
   hideHeader?: boolean;
   /** Oculta a busca da tabela; a página de licitações já filtra por fora. */
   hideSearch?: boolean;
+  /** `lista`: as maiores compras em linhas, com link para a tabela completa; `tabela`: a `DenseTable`. */
+  view?: "lista" | "tabela";
+  /** Âncora da tabela completa, usada pelo link no fim da lista. */
+  fullTableHref?: string;
+  /** Linha de Fonte no fim da lista, ao lado do link para a tabela. */
+  sourceLine?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
   className?: string;
+}
+
+/** Quantas compras a lista do corpo mostra; o resto fica na tabela completa. */
+export const LICITACOES_NA_LISTA = 5;
+
+/** Rótulo do link para a tabela completa: com um item só, "todas as 1" não soa bem. */
+export function fullTableLinkLabel(total: number, label: string): string {
+  return total === 1 ? "Ver na tabela completa" : label;
 }
 
 export interface LicitacaoTableRow extends LicitacaoEmAndamentoDTO {
@@ -168,6 +183,9 @@ export function LicitacoesEmAndamentoSection({
   observarUrl = true,
   hideHeader = false,
   hideSearch = true,
+  view = "tabela",
+  fullTableHref,
+  sourceLine,
   className,
 }: LicitacoesEmAndamentoSectionProps) {
   const [selectedLicitacaoForItens, setSelectedLicitacaoForItens] =
@@ -945,46 +963,85 @@ export function LicitacoesEmAndamentoSection({
 
   const totalProcessos = licitacoes.length;
 
+  const renderLista = () => (
+    <div className="space-y-2">
+      <ul
+        className="divide-line2 border-line2 divide-y border-t"
+        data-testid="licitacoes-lista"
+      >
+        {tableData.slice(0, LICITACOES_NA_LISTA).map((row) => (
+          // No celular o valor desce para o lado da situação, e o objeto usa a largura toda.
+          <li
+            key={row.licitacaoId}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
+            data-testid="licitacao-linha"
+          >
+            <p
+              className="text-ink col-span-2 line-clamp-2 sm:col-span-1"
+              title={row.objeto}
+            >
+              {row.objeto || "—"}
+            </p>
+            <p className="caption flex min-w-0 flex-wrap items-center gap-1.5">
+              <Badge variant={situacaoBadgeVariant(row.situacaoCodigo)}>
+                {row.situacaoFormatada}
+              </Badge>
+              <span>{row.modalidadeFormatada}</span>
+            </p>
+            <p className="text-right sm:col-start-2 sm:row-span-3 sm:row-start-1">
+              {row.valorFinal ? (
+                <>
+                  <span className="numeric text-ink block font-bold">
+                    {fmtCurrency(row.valorFinal)}
+                  </span>
+                  {row.fonteObjeto === "empenhos_do_portal" && (
+                    <span className="caption block">empenhado</span>
+                  )}
+                </>
+              ) : (
+                <span className="caption">Não divulgado</span>
+              )}
+            </p>
+            <div className="col-span-2 sm:col-span-1">
+              <button
+                type="button"
+                onClick={() => handleOpenRowDetails(row)}
+                className="text-brand-text inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2"
+                aria-label={`Ver detalhes do processo ${row.licitacaoNumero || "S/N"}`}
+              >
+                Ver detalhes
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {fullTableHref && (
+        <CardRodape
+          {...sourceLine}
+          href={fullTableHref}
+          actionLabel={fullTableLinkLabel(
+            totalProcessos,
+            `Ver todas as ${totalProcessos} licitações`,
+          )}
+        />
+      )}
+    </div>
+  );
+
   return (
     <section
       id={sectionId}
-      aria-labelledby="licitacoes-em-andamento-heading"
+      aria-labelledby={hideHeader ? undefined : `${sectionId}-heading`}
       className={cn("scroll-mt-6 space-y-6", className)}
     >
       {hideHeader ? null : (
         <SectionHeader
           title={
-            <span id="licitacoes-em-andamento-heading">
+            <span id={`${sectionId}-heading`}>
               O que a Prefeitura está comprando por licitação?
             </span>
           }
-          description={
-            <>
-              Compras que ainda não viraram contrato: dá para ver o que vai ser
-              comprado antes de o contrato ser assinado. Os itens e a descrição
-              vêm do{" "}
-              <a
-                href={FONTES_OFICIAIS.pncp.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-text inline-flex items-center gap-0.5 font-medium hover:underline"
-              >
-                Portal Nacional de Contratações Públicas (PNCP)
-                <ExternalLink className="inline h-3 w-3" />
-              </a>
-              , onde a lei manda publicar cada compra (
-              <a
-                href={urlLegislacao("lei14133", "art174")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-text inline-flex items-center gap-0.5 font-medium hover:underline"
-              >
-                Art. 174 da Lei 14.133/2021
-                <ExternalLink className="inline h-3 w-3" />
-              </a>
-              ).
-            </>
-          }
+          description="Compras que ainda não viraram contrato: veja o que vai ser comprado antes da assinatura. Os dados vêm do portal da Prefeitura, completados pelo contrato ou pelo Portal Nacional de Contratações Públicas (PNCP), que traz a lista de itens quando tem a compra."
           action={
             <span className="text-mute2 text-xs font-medium" aria-live="polite">
               {totalProcessos}{" "}
@@ -996,7 +1053,7 @@ export function LicitacoesEmAndamentoSection({
         />
       )}
 
-      {totalProcessos === 0 ? (
+      {totalProcessos === 0 && (
         <div className="border-line bg-page rounded-md border p-8 text-center">
           <p className="text-ink text-sm font-medium">
             Nenhuma licitação em andamento ou aberta encontrada para este
@@ -1007,7 +1064,12 @@ export function LicitacoesEmAndamentoSection({
             municipais aparecerão aqui automaticamente.
           </p>
         </div>
-      ) : (
+      )}
+      {totalProcessos === 0 && view === "lista" && sourceLine && (
+        <CardRodape {...sourceLine} />
+      )}
+      {totalProcessos > 0 && view === "lista" && renderLista()}
+      {totalProcessos > 0 && view === "tabela" && (
         <div className="space-y-6">
           {/* Tabela Completa via DenseTable */}
           <div className="space-y-3">

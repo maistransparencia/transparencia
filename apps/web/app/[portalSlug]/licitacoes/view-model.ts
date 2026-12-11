@@ -3,7 +3,11 @@ import {
   somarEmpenhadoContratosVigentes,
 } from "@transparencia/db";
 import { getPartialYearPeriod } from "@transparencia/ui";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
 import type { loadLicitacoesData } from "./loader";
+
+/** Fonte de origem de contratos, empenhos e licitações em /licitacoes: o portal da Prefeitura. */
+const FONTE_LICITACOES = "portal_municipal";
 
 type LicitacoesRawData = Awaited<ReturnType<typeof loadLicitacoesData>>;
 
@@ -102,5 +106,10 @@ export function buildLicitacoesViewModel(raw: LicitacoesRawData) {
     alertaDispensa,
     taxaContratacaoDireta,
     hasAnomaliaDispensa,
+    seloFonte: buildSourceSeal(
+      raw.frescorFontes ?? [],
+      FONTE_LICITACOES,
+      raw.portalSlug,
+    ),
   };
 }
