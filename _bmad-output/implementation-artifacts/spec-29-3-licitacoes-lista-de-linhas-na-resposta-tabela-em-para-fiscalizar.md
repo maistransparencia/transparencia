@@ -32,7 +32,7 @@ context:
 
 **Always:**
 - Linha da licitação: `objeto` como veio da fonte (CAIXA ALTA inclusive, sem reescrita) com `line-clamp-2` e `title` com o texto inteiro; `Badge` da situação + modalidade em `caption`; valor à direita (`valorEstimado ?? valor`, "Não divulgado" sem valor, "empenhado" em `caption` para `empenhos_do_portal`); botão "Ver detalhes" (estilo `link`, `min-h-11`) que abre o mesmo modal. Mesma linha no celular e no desktop.
-- Linha do contrato: `objetoDescricao` (mesmo clamp), fornecedor em `caption`, `Badge` da situação, valor à direita com rótulo "Reservado para pagar" (`totalEmpenhado`), "Ver detalhes" abre `ContratoDetalhesModal`. A lista usa só contratos `em_execucao`, na ordem da query (maior saldo a pagar primeiro).
+- Linha do contrato: `objetoDescricao` (mesmo clamp), fornecedor em `caption`, `Badge` da situação, valor à direita com rótulo "Falta pagar" (`saldoPendente`), "Ver detalhes" abre `ContratoDetalhesModal`. A lista usa só contratos `em_execucao`, do maior para o menor `saldoPendente`. O empenhado ("Reservado para pagar", `totalEmpenhado`) fica na tabela de "Para fiscalizar" e no detalhe do contrato.
 - Fim de cada lista: `CardRodape` só com ação ("Ver todas as {n} licitações" / "Ver todos os {n} contratos"), `href="#todas-licitacoes"` / `#todos-contratos`; aparece sempre que a lista tem ao menos um item (com 1 item: "Ver na tabela completa").
 - O modal e a URL ficam com a instância do corpo (`observarUrl`): `?numero=`, `?contratoNumero=`, eventos `licitacao:selected`/`contrato:selected` da busca e o "Voltar ao Contrato" continuam funcionando para qualquer item, mesmo fora das linhas mostradas. A instância da tabela não observa a URL, mas seu "Ver detalhes" abre o modal e grava o parâmetro como hoje.
 - Deep link abre também o item recolhido da tabela correspondente (`defaultOpen={Boolean(numero)}` / `Boolean(contratoNumero)`, como `/saude` e `/educacao`).
@@ -98,12 +98,13 @@ context:
 - 2026-12-10 (Julio, após ver os prints): (1) descrições de "A Prefeitura compra sem licitação própria?" e "O que a Prefeitura está comprando por licitação?" enxugadas pelo `editor-cidadao`; o texto da Decisão 6/Always foi substituído por "Compras que ainda não viraram contrato: veja o que vai ser comprado antes da assinatura. Os dados vêm do portal da Prefeitura, completados pelo contrato ou pelo Portal Nacional de Contratações Públicas (PNCP), que traz a lista de itens quando tem a compra." (2) No celular a linha deixa o nome com a largura toda e o valor desce para a linha da situação. (3) Lista sem borda inferior, para não dobrar com a do `CardRodape`.
 
 - 2026-12-10 (Julio, via orquestrador, durante o review): as duas tabelas de "Para fiscalizar" ficam sem campo de busca. A busca do topo (`LicitacoesSearchBar`) já procura licitações e contratos e abre o item; uma segunda busca na tabela confunde. Continuam ordenação, CSV, paginação e deep link.
+- 2026-12-10 (Julio, decisão do review): a linha do contrato na lista mostra "Falta pagar" (`saldoPendente`), igual ao critério da ordem e à frase da seção; o empenhado fica na tabela e no detalhe. Entrada "Saldo a pagar do contrato" no glossário.
 
 ## Review Triage Log
 
 ### Review Findings
 
-- [ ] [Review][Decision] Valor da linha do contrato — a lista agora ordena pelo saldo a pagar, mas a linha mostra "Reservado para pagar" (`totalEmpenhado`, que inclui o já pago). Um contrato com R$ 1 mi empenhado e R$ 100 mil a pagar pode aparecer abaixo de outro com R$ 300 mil empenhados e nada pago, e o número na tela parece contradizer a ordem.
+- [x] [Review][Decision] Valor da linha do contrato — a lista agora ordena pelo saldo a pagar, mas a linha mostra "Reservado para pagar" (`totalEmpenhado`, que inclui o já pago). Um contrato com R$ 1 mi empenhado e R$ 100 mil a pagar pode aparecer abaixo de outro com R$ 300 mil empenhados e nada pago, e o número na tela parece contradizer a ordem. Resolvido: opção 1, "Falta pagar" com `saldoPendente`.
 - [x] [Review][Patch] Lista de contratos na ordem da query (pago asc), não pelo maior valor a pagar [apps/web/components/contratos-servicos-vigentes-section.tsx:566] — ordena por `saldoPendente` desc; teste com saldos fora de ordem.
 - [x] [Review][Patch] "Ver todos os 0 contratos" apontava para âncora que não é renderizada [apps/web/components/contratos-servicos-vigentes-section.tsx:620] — link só com ao menos um contrato.
 - [x] [Review][Patch] Tabela vazia mostrava o código cru `"em_execucao"` (alcançável pelo link quando nenhum contrato está em execução, comum em anos passados) [apps/web/components/contratos-servicos-vigentes-section.tsx:690] — rótulo em português.

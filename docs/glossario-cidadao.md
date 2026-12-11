@@ -7,6 +7,7 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Empenho | Valor reservado para uma despesa | "Gasto" |
 | Liquidação | Serviço ou produto entregue e conferido | |
 | Pagamento | Valor efetivamente pago | |
+| Saldo a pagar do contrato | "Falta pagar": o que já foi reservado para o contrato e ainda não foi pago (reservado menos pago). Não conta parcelas do contrato que ainda não foram reservadas | "Dívida", "Saldo devedor", "Valor do contrato" |
 | Dotação orçamentária | Verba prevista para uma finalidade neste ano | "Dinheiro disponível" |
 | Dotação atualizada | Verba prevista, já com os ajustes feitos no ano | |
 | Restos a pagar | Contas de anos anteriores que ainda estão sendo pagas | "Dívida" sem contexto |

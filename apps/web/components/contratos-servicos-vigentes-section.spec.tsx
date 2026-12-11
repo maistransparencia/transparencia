@@ -761,8 +761,9 @@ describe("ContratosServicosVigentesSection", () => {
       expect(linhas).toHaveLength(5);
       expect(linhas[0]).toHaveTextContent("OBJETO DO CONTRATO 1");
       expect(linhas[0]).toHaveTextContent("FORNECEDOR 1");
-      expect(linhas[0]).toHaveTextContent("Reservado para pagar");
-      expect(linhas[0]).toHaveTextContent("R$ 24.000,00");
+      expect(linhas[0]).toHaveTextContent("Falta pagar");
+      expect(linhas[0]).toHaveTextContent("R$ 6.000,00");
+      expect(linhas[0]).not.toHaveTextContent("R$ 24.000,00");
       expect(
         screen.getByRole("link", { name: "Ver todos os 8 contratos" }),
       ).toHaveAttribute("href", "#todos-contratos");

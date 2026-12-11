@@ -600,9 +600,9 @@ export function ContratosServicosVigentesSection({
                 </Badge>
               </div>
               <p className="text-right sm:col-start-2 sm:row-span-3 sm:row-start-1">
-                <span className="caption block">Reservado para pagar</span>
+                <span className="caption block">Falta pagar</span>
                 <span className="numeric text-ink block font-bold">
-                  {fmtCurrency(contrato.totalEmpenhado)}
+                  {fmtCurrency(contrato.saldoPendente)}
                 </span>
               </p>
               <div className="col-span-2 sm:col-span-1">
