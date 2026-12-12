@@ -2,7 +2,7 @@
 title: 'Pessoal (Folha de Pagamento): a pergunta do limite de gasto primeiro'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'bf1a5ce1f8dcedcf44be33bdf6be6048f9356a00'
 route: 'dispatch'
 review_loop_iteration: 0
