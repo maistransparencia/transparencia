@@ -22,6 +22,7 @@ Cada página de tema do portal fala um dialeto próprio (títulos afirmativos ou
 - Story 29.12: Saúde e Home: ajustes finais
 - Story 29.13: Licitações nas cidades sem portal próprio: as 5 maiores no corpo
 - Story 29.14: Home: Card de Licitações e Contratos
+- Story 29.15: Receitas: Emendas Parlamentares com o Número Certo
 
 ## Requirements & Constraints
 
