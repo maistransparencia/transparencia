@@ -91,7 +91,7 @@ export function EmendasCard({ emendas, className }: EmendasCardProps) {
           Valor previsto no cadastro da Prefeitura, não o que já entrou no
           caixa. Já reservado (empenhado): {fmtCompact(empenhadoCadastro)}.
         </p>
-        <dl className="divide-line2 divide-y">
+        <dl className="space-y-1">
           {linhasProgramado.map((linha) => (
             <LinhaValor
               key={linha.rotulo}
