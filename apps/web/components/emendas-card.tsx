@@ -100,27 +100,14 @@ export function EmendasCard({
       </div>
       <div className="lg:col-span-12 lg:pt-6">
         <DetalhesRecolhiveis rotulo="Ver como calculamos">
-          <ul className="caption space-y-1">
-            <li>
-              Somamos as emendas federais e estaduais que a Prefeitura
-              cadastrou.
-            </li>
-            <li>
-              Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
-            </li>
-            <li>
-              Separamos Pix e individuais pelo texto do cadastro. É uma
-              estimativa.
-            </li>
-            <li>
-              A transferência especial estadual é parecida com a Emenda Pix
-              federal.
-            </li>
-            <li>
-              Nem tudo que o cadastro chama de "especial" é Pix. "Atenção
-              especializada", por exemplo, é saúde.
-            </li>
-          </ul>
+          <p className="caption">
+            Somamos as emendas federais e estaduais que a Prefeitura cadastrou.
+            Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
+            Separamos Pix e individuais pelo texto do cadastro, por isso é uma
+            estimativa. A transferência especial estadual é parecida com a
+            Emenda Pix federal. Nem tudo que o cadastro chama de "especial" é
+            Pix: "atenção especializada", por exemplo, é saúde.
+          </p>
         </DetalhesRecolhiveis>
       </div>
     </section>

@@ -247,6 +247,6 @@ describe("ReceitasPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Ver como calculamos")).toBeInTheDocument();
     expect(screen.getByText("Emendas Pix (estimativa)")).toBeInTheDocument();
-    expect(screen.getByText(/"Atenção\s+especializada"/)).toBeInTheDocument();
+    expect(screen.getByText(/"atenção\s+especializada"/)).toBeInTheDocument();
   });
 });
