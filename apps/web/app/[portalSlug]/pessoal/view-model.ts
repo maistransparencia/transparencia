@@ -71,7 +71,7 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
   const folhaKpi = (() => {
     if (isEntidadeFiltrada) {
       return {
-        title: "Pessoal / Receita Municipal",
+        title: "Folha do órgão sobre a receita do município",
         subtext: textoLimite(
           (v) => `impacto no teto da LRF do município (${v})`,
           "impacto no teto da LRF do município",
@@ -83,14 +83,14 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
     // Sem RGF publicado só há estimativa do portal: rotulada e sem veredito.
     if (!rgf) {
       return {
-        title: "Gasto com Pessoal (estimativa)",
+        title: "Gasto com pessoal sobre a receita (estimativa)",
         subtext: "",
         alert: false,
       };
     }
     if (rgf.dadoAConferir) {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: rgf.ocultoPorAnoAnterior
           ? TEXTOS_PERIODO_OCULTO.motivo
           : TEXTOS_DADO_A_CONFERIR.nota,
@@ -99,21 +99,21 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
     }
     if (statusLrf === "excedido") {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: "Acima do teto da lei.",
         alert: true,
       };
     }
     if (statusLrf === "prudencial") {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: "Acima do limite prudencial.",
         alert: true,
       };
     }
     if (statusLrf === "alerta") {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: textoLimite(
           (v) => `Acima do limite de alerta (${v}).`,
           "Acima do limite de alerta.",
@@ -123,7 +123,7 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
       };
     }
     return {
-      title: "Gasto com Pessoal (LRF)",
+      title: "Gasto com pessoal sobre a receita",
       subtext: statusLrf === "normal" ? "Dentro dos limites da lei." : "",
       alert: false,
     };

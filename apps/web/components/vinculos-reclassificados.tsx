@@ -9,8 +9,8 @@ import {
   fmtCurrency,
   fmtNumber,
 } from "@transparencia/ui";
-import { ExternalLink } from "lucide-react";
 import { useMemo } from "react";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 import { CATEGORIA_REGIME_LABELS } from "@/lib/constants/pessoal";
 import { getRegimeStyle } from "./pessoal-regime-section";
@@ -154,15 +154,10 @@ export function VinculosReclassificados({
           categoria). É um problema de cadastro, não indica irregularidade.
           Aqui, cada vínculo foi classificado pela forma real de ingresso,
           conforme o{" "}
-          <a
-            href={urlLegislacao("constituicao", "art37")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-brand-text inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
-          >
-            <span>Art. 37 da Constituição Federal</span>
-            <ExternalLink className="h-3 w-3 shrink-0" />
-          </a>
+          <LeiLink
+            label="Art. 37 da Constituição Federal"
+            url={urlLegislacao("constituicao", "art37")}
+          />
           .
         </p>
       </AlertBox>

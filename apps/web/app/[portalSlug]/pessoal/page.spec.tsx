@@ -204,7 +204,7 @@ describe("PessoalPage", () => {
     render(await PessoalPage(props));
 
     const destaque = screen.getByTestId("pessoal-lrf-destaque");
-    expect(destaque).toHaveTextContent("Gasto com Pessoal (LRF)");
+    expect(destaque).toHaveTextContent("Gasto com pessoal sobre a receita");
     expect(destaque).toHaveTextContent(/A Prefeitura respeitou o limite/);
     expect(destaque.querySelector(".stat-value-lg")?.textContent).toBe(
       "47,16%",
@@ -255,7 +255,9 @@ describe("PessoalPage", () => {
     render(await PessoalPage(props));
 
     const destaque = screen.getByTestId("pessoal-lrf-destaque");
-    expect(destaque).toHaveTextContent("Gasto com Pessoal (estimativa)");
+    expect(destaque).toHaveTextContent(
+      "Gasto com pessoal sobre a receita (estimativa)",
+    );
     expect(destaque).toHaveTextContent("Estimativa do portal");
     expect(destaque).not.toHaveTextContent("Teto:");
     expect(destaque).not.toHaveTextContent("Acima do");
