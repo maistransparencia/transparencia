@@ -230,17 +230,13 @@ export function SaldoCaixaEntidadesSection({
         title={tituloSecao}
         description={subtituloSecao}
         action={
-          portalSlug ? (
+          portalSlug && isPrevidencia ? (
             <ShowYourWorkButton
               portalSlug={portalSlug}
               ano={ano}
               tipo="saldo_caixa_siconfi"
-              entidades={isPrevidencia ? "previdencia" : "executivo"}
-              tituloContexto={
-                isPrevidencia
-                  ? "Previdência Municipal (RPPS)"
-                  : "Disponibilidade Financeira SICONFI"
-              }
+              entidades="previdencia"
+              tituloContexto="Previdência Municipal (RPPS)"
             />
           ) : undefined
         }
@@ -553,6 +549,18 @@ export function SaldoCaixaEntidadesSection({
           </div>
         </div>
       )}
+      {portalSlug && !isPrevidencia ? (
+        <ShowYourWorkButton
+          variante="link"
+          rotulo={`Baixar o caixa por entidade de ${ano} (planilha CSV)`}
+          legenda="Traz o saldo em caixa e bancos de cada entidade (Prefeitura e fundos), como enviado ao Tesouro Nacional."
+          portalSlug={portalSlug}
+          ano={ano}
+          tipo="saldo_caixa_siconfi"
+          entidades="executivo"
+          tituloContexto="Disponibilidade Financeira SICONFI"
+        />
+      ) : null}
     </section>
   );
 }

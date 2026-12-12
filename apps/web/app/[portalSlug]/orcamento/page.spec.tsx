@@ -186,7 +186,7 @@ describe("OrcamentoPage", () => {
     render(element);
 
     expect(screen.getByTestId("orcamento-ano-anterior")).toHaveTextContent(
-      "Para comparar: em 2023, o ano inteiro terminou com 85,0% do orçamento pago.",
+      "Em 2023, o ano inteiro terminou com 85,0% pago.",
     );
   });
 

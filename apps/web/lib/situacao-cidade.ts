@@ -640,9 +640,9 @@ export const respostaExecucaoOrcamento = (
   const contexto = (() => {
     if (!temOrcamento)
       return `Ainda não há orçamento autorizado registrado para ${selectedYear}.`;
-    const base = `${percentualTexto} dos ${fmtCompact(totalDotacao)} que a Prefeitura foi autorizada a gastar em ${selectedYear}.`;
+    const base = `${percentualTexto} dos ${fmtCompact(totalDotacao)} que a Prefeitura pode gastar em ${selectedYear}.`;
     return isCurrentYear
-      ? `${base} Ano em andamento: os pagamentos se acumulam até dezembro.`
+      ? `${base} Os pagamentos se acumulam até dezembro.`
       : base;
   })();
   return {
@@ -666,7 +666,7 @@ export const respostaExecucaoOrcamento = (
     contexto,
     comparacaoAnoAnterior:
       temOrcamento && percentualPagoAnoAnterior !== null
-        ? `Para comparar: em ${selectedYear - 1}, o ano inteiro terminou com ${fmtPercent(percentualPagoAnoAnterior, 1)} do orçamento pago.`
+        ? `Em ${selectedYear - 1}, o ano inteiro terminou com ${fmtPercent(percentualPagoAnoAnterior, 1)} pago.`
         : null,
   };
 };
