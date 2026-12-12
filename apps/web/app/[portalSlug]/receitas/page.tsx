@@ -74,6 +74,7 @@ export default async function ReceitasPage({
     origensData,
     entradasForaOrcamento,
     emendasFederais,
+    emendasReceitas,
     comparacaoArrecadacao,
     cardDependencia,
     seloFonte,
@@ -166,15 +167,7 @@ export default async function ReceitasPage({
         id="emendas-parlamentares"
         title="Quanto veio de emendas parlamentares?"
       >
-        <EmendasCard
-          totalEmendas={rec.emendasTotalArrecadado || 0}
-          pctDoArrecadado={
-            totalArr > 0 ? (rec.emendasTotalArrecadado / totalArr) * 100 : 0
-          }
-          emendasPix={rec.emendasPixArrecadado || 0}
-          emendasIndividuais={rec.emendasIndividuaisArrecadado || 0}
-          emendasTotalEmpenhado={rec.emendasTotalEmpenhado || 0}
-        />
+        {emendasReceitas && <EmendasCard emendas={emendasReceitas} />}
         {emendasFederais && (
           <p className="text-sm">
             <a href="#emendas-federais-receitas" className="underline">

@@ -30,10 +30,6 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     totalPrevisto: 0,
     totalArrecadado: 0,
     totalPctChange: null,
-    emendasTotalArrecadado: 0,
-    emendasTotalEmpenhado: 0,
-    emendasPixArrecadado: 0,
-    emendasIndividuaisArrecadado: 0,
     fpmArrecadado: 0,
     icmsArrecadado: 0,
     issIptuArrecadado: 0,
@@ -154,6 +150,9 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     partialPeriod,
     resposta,
     emendasFederais: emendasFederaisModelo,
+    emendasReceitas: raw.emendasReceitas?.temEmendas
+      ? raw.emendasReceitas
+      : null,
     rec,
     totalArr,
     totalPrev,

@@ -75,21 +75,7 @@ receitas_breakdown as (
         sum(case when tipo_receita = 'uniao' then coalesce(arrecadado, 0) else 0 end) as transferencias_uniao_arrecadado,
         sum(case when tipo_receita = 'estado' then coalesce(previsao_atualizada, 0) else 0 end) as transferencias_estado_previsto,
         sum(case when tipo_receita = 'estado' then coalesce(arrecadado, 0) else 0 end) as transferencias_estado_arrecadado,
-        sum(case when tipo_receita = 'extra_orcamentaria' then coalesce(arrecadado, 0) else 0 end) as receita_extra_orcamentaria_arrecadado,
-        sum(
-            case
-                when tipo_receita in ('uniao', 'estado', 'orcamentaria') and ({{ target.schema }}.unaccent(descricao) ilike '%TRANSFERENCIA ESPECIAL%' or codigo like '1.7.1.5%')
-                then coalesce(arrecadado, 0)
-                else 0
-            end
-        ) as emendas_pix_arrecadado,
-        sum(
-            case
-                when tipo_receita in ('uniao', 'estado', 'orcamentaria') and ({{ target.schema }}.unaccent(descricao) ilike '%EMENDA%' or {{ target.schema }}.unaccent(descricao) ilike '%PARLAMENTAR%') and not ({{ target.schema }}.unaccent(descricao) ilike '%TRANSFERENCIA ESPECIAL%' or codigo like '1.7.1.5%')
-                then coalesce(arrecadado, 0)
-                else 0
-            end
-        ) as emendas_individuais_arrecadado
+        sum(case when tipo_receita = 'extra_orcamentaria' then coalesce(arrecadado, 0) else 0 end) as receita_extra_orcamentaria_arrecadado
     from receitas_breakdown_root
     group by portal_slug, empresa_id, ano
 ),
@@ -128,31 +114,35 @@ carros_chefe as (
     group by portal_slug, empresa_id, ano
 ),
 
+emendas_classificadas as (
+    select
+        portal_slug,
+        empresa_id,
+        ano,
+        coalesce(valor_total, empenhado, 0) as valor_programado,
+        coalesce(empenhado, 0) as valor_empenhado,
+        upper(coalesce(esfera_origem, '')) as esfera_origem,
+        {{ target.schema }}.unaccent(lower(split_part(coalesce(tipo_emenda, ''), ' ', 1))) as tipo_emenda_codigo,
+        {{ target.schema }}.unaccent(lower(coalesce(resumo, '') || ' ' || coalesce(destinacao, ''))) ~ '\m(transferencia especial|pix)\M' as menciona_transferencia_especial
+    from {{ ref('fct_emendas') }}
+),
+
+-- classificação pela fonte: esfera_origem e tipo_emenda; só a transferência especial depende de texto, com fronteira de palavra.
+-- Na esfera federal, a transferência especial (EC 105/2019, art. 166-A) só existe em emenda individual.
 emendas_fct as (
     select
         portal_slug,
         empresa_id,
         ano,
-        sum(
-            case
-                when {{ target.schema }}.unaccent(lower(coalesce(tipo_emenda, '') || ' ' || coalesce(resumo, '') || ' ' || coalesce(destinacao, ''))) like '%especial%'
-                  or {{ target.schema }}.unaccent(lower(coalesce(tipo_emenda, '') || ' ' || coalesce(resumo, '') || ' ' || coalesce(destinacao, ''))) like '%pix%'
-                then coalesce(valor_total, empenhado, 0)
-                else 0
-            end
-        ) as emendas_pix_fct,
-        sum(
-            case
-                when not (
-                    {{ target.schema }}.unaccent(lower(coalesce(tipo_emenda, '') || ' ' || coalesce(resumo, '') || ' ' || coalesce(destinacao, ''))) like '%especial%'
-                    or {{ target.schema }}.unaccent(lower(coalesce(tipo_emenda, '') || ' ' || coalesce(resumo, '') || ' ' || coalesce(destinacao, ''))) like '%pix%'
-                )
-                then coalesce(valor_total, empenhado, 0)
-                else 0
-            end
-        ) as emendas_individuais_fct,
-        sum(coalesce(empenhado, 0)) as emendas_total_empenhado
-    from {{ ref('fct_emendas') }}
+        sum(case when esfera_origem = 'FEDERAL' and tipo_emenda_codigo = 'individual' and menciona_transferencia_especial then valor_programado else 0 end) as emendas_federais_transferencia_especial_programado,
+        sum(case when esfera_origem = 'FEDERAL' and tipo_emenda_codigo = 'individual' and not menciona_transferencia_especial then valor_programado else 0 end) as emendas_federais_individuais_programado,
+        sum(case when esfera_origem = 'FEDERAL' and tipo_emenda_codigo = 'bancada' then valor_programado else 0 end) as emendas_federais_bancada_programado,
+        sum(case when esfera_origem = 'FEDERAL' and tipo_emenda_codigo = 'comissao' then valor_programado else 0 end) as emendas_federais_comissao_programado,
+        sum(case when esfera_origem = 'FEDERAL' and tipo_emenda_codigo not in ('individual', 'bancada', 'comissao') then valor_programado else 0 end) as emendas_federais_demais_programado,
+        sum(case when esfera_origem = 'ESTADUAL' and menciona_transferencia_especial then valor_programado else 0 end) as emendas_estaduais_transferencia_especial_programado,
+        sum(case when esfera_origem = 'ESTADUAL' and not menciona_transferencia_especial then valor_programado else 0 end) as emendas_estaduais_demais_programado,
+        sum(valor_empenhado) as emendas_total_empenhado
+    from emendas_classificadas
     group by portal_slug, empresa_id, ano
 ),
 
@@ -172,8 +162,13 @@ receitas_base as (
         coalesce(c.fpm_arrecadado, 0) as fpm_arrecadado,
         coalesce(c.icms_arrecadado, 0) as icms_arrecadado,
         coalesce(c.iss_iptu_arrecadado, 0) as iss_iptu_arrecadado,
-        greatest(coalesce(ef.emendas_pix_fct, 0), coalesce(b.emendas_pix_arrecadado, 0)) as emendas_pix_arrecadado,
-        greatest(coalesce(ef.emendas_individuais_fct, 0), coalesce(b.emendas_individuais_arrecadado, 0)) as emendas_individuais_arrecadado,
+        coalesce(ef.emendas_federais_transferencia_especial_programado, 0) as emendas_federais_transferencia_especial_programado,
+        coalesce(ef.emendas_federais_individuais_programado, 0) as emendas_federais_individuais_programado,
+        coalesce(ef.emendas_federais_bancada_programado, 0) as emendas_federais_bancada_programado,
+        coalesce(ef.emendas_federais_comissao_programado, 0) as emendas_federais_comissao_programado,
+        coalesce(ef.emendas_federais_demais_programado, 0) as emendas_federais_demais_programado,
+        coalesce(ef.emendas_estaduais_transferencia_especial_programado, 0) as emendas_estaduais_transferencia_especial_programado,
+        coalesce(ef.emendas_estaduais_demais_programado, 0) as emendas_estaduais_demais_programado,
         coalesce(ef.emendas_total_empenhado, 0) as emendas_total_empenhado
     from totais_orcamentarios t
     left join receitas_breakdown b
@@ -208,9 +203,14 @@ calculos as (
         fpm_arrecadado::numeric(15, 2) as fpm_arrecadado,
         icms_arrecadado::numeric(15, 2) as icms_arrecadado,
         iss_iptu_arrecadado::numeric(15, 2) as iss_iptu_arrecadado,
-        emendas_pix_arrecadado::numeric(15, 2) as emendas_pix_arrecadado,
-        emendas_individuais_arrecadado::numeric(15, 2) as emendas_individuais_arrecadado,
-        (emendas_pix_arrecadado + emendas_individuais_arrecadado)::numeric(15, 2) as emendas_total_arrecadado,
+        emendas_federais_transferencia_especial_programado::numeric(15, 2) as emendas_federais_transferencia_especial_programado,
+        emendas_federais_individuais_programado::numeric(15, 2) as emendas_federais_individuais_programado,
+        emendas_federais_bancada_programado::numeric(15, 2) as emendas_federais_bancada_programado,
+        emendas_federais_comissao_programado::numeric(15, 2) as emendas_federais_comissao_programado,
+        emendas_federais_demais_programado::numeric(15, 2) as emendas_federais_demais_programado,
+        emendas_estaduais_transferencia_especial_programado::numeric(15, 2) as emendas_estaduais_transferencia_especial_programado,
+        emendas_estaduais_demais_programado::numeric(15, 2) as emendas_estaduais_demais_programado,
+        (emendas_federais_transferencia_especial_programado + emendas_federais_individuais_programado + emendas_federais_bancada_programado + emendas_federais_comissao_programado + emendas_federais_demais_programado + emendas_estaduais_transferencia_especial_programado + emendas_estaduais_demais_programado)::numeric(15, 2) as emendas_total_programado,
         emendas_total_empenhado::numeric(15, 2) as emendas_total_empenhado
     from receitas_base
 )
@@ -259,8 +259,13 @@ select
     fpm_arrecadado,
     icms_arrecadado,
     iss_iptu_arrecadado,
-    emendas_pix_arrecadado,
-    emendas_individuais_arrecadado,
-    emendas_total_arrecadado,
+    emendas_federais_transferencia_especial_programado,
+    emendas_federais_individuais_programado,
+    emendas_federais_bancada_programado,
+    emendas_federais_comissao_programado,
+    emendas_federais_demais_programado,
+    emendas_estaduais_transferencia_especial_programado,
+    emendas_estaduais_demais_programado,
+    emendas_total_programado,
     emendas_total_empenhado
 from calculos

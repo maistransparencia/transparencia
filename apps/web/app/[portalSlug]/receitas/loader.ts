@@ -1,5 +1,6 @@
 import {
   getEmendasFederais,
+  getEmendasReceitas,
   getEntidades,
   getFontesReceitaMetrics,
   getPortalConfig,
@@ -101,10 +102,6 @@ function mapFontesMetricToLegacy(
     totalPrevisto: fontes.totalPrevisto,
     totalArrecadado: fontes.totalArrecadado,
     totalPctChange,
-    emendasTotalArrecadado: fontes.emendasTotalArrecadado,
-    emendasTotalEmpenhado: fontes.emendasTotalEmpenhado,
-    emendasPixArrecadado: fontes.emendasPixArrecadado,
-    emendasIndividuaisArrecadado: fontes.emendasIndividuaisArrecadado,
     fpmArrecadado: fontes.fpmArrecadado,
     icmsArrecadado: fontes.icmsArrecadado,
     issIptuArrecadado: fontes.issIptuArrecadado,
@@ -148,6 +145,13 @@ async function fetchRawReceitasData(
     ),
   ]);
 
+  // Falha sozinha: o bloco de emendas some, o resto da página segue.
+  const emendasReceitas = fonteAtual
+    ? await getEmendasReceitas(tenantSlug, selectedYear, fonteAtual).catch(
+        () => null,
+      )
+    : null;
+
   const totalPctChange =
     fonteAtual && fonteAnterior && fonteAnterior.totalArrecadado > 0
       ? ((fonteAtual.totalArrecadado - fonteAnterior.totalArrecadado) /
@@ -166,6 +170,7 @@ async function fetchRawReceitasData(
     origemExtra,
     frescorFontes,
     emendasFederais,
+    emendasReceitas,
   };
 }
 

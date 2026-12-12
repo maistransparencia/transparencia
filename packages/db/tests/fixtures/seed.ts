@@ -789,9 +789,14 @@ export interface FontesReceitaRow {
   fpmArrecadado?: number;
   icmsArrecadado?: number;
   issIptuArrecadado?: number;
-  emendasPixArrecadado?: number;
-  emendasIndividuaisArrecadado?: number;
-  emendasTotalArrecadado?: number;
+  emendasFederaisTransferenciaEspecialProgramado?: number;
+  emendasFederaisIndividuaisProgramado?: number;
+  emendasFederaisBancadaProgramado?: number;
+  emendasFederaisComissaoProgramado?: number;
+  emendasFederaisDemaisProgramado?: number;
+  emendasEstaduaisTransferenciaEspecialProgramado?: number;
+  emendasEstaduaisDemaisProgramado?: number;
+  emendasTotalProgramado?: number;
   emendasTotalEmpenhado?: number;
 }
 
@@ -820,9 +825,21 @@ export async function seedFontesReceita(row: FontesReceitaRow): Promise<void> {
       fpm_arrecadado: row.fpmArrecadado ?? 0,
       icms_arrecadado: row.icmsArrecadado ?? 0,
       iss_iptu_arrecadado: row.issIptuArrecadado ?? 0,
-      emendas_pix_arrecadado: row.emendasPixArrecadado ?? 0,
-      emendas_individuais_arrecadado: row.emendasIndividuaisArrecadado ?? 0,
-      emendas_total_arrecadado: row.emendasTotalArrecadado ?? 0,
+      emendas_federais_transferencia_especial_programado:
+        row.emendasFederaisTransferenciaEspecialProgramado ?? 0,
+      emendas_federais_individuais_programado:
+        row.emendasFederaisIndividuaisProgramado ?? 0,
+      emendas_federais_bancada_programado:
+        row.emendasFederaisBancadaProgramado ?? 0,
+      emendas_federais_comissao_programado:
+        row.emendasFederaisComissaoProgramado ?? 0,
+      emendas_federais_demais_programado:
+        row.emendasFederaisDemaisProgramado ?? 0,
+      emendas_estaduais_transferencia_especial_programado:
+        row.emendasEstaduaisTransferenciaEspecialProgramado ?? 0,
+      emendas_estaduais_demais_programado:
+        row.emendasEstaduaisDemaisProgramado ?? 0,
+      emendas_total_programado: row.emendasTotalProgramado ?? 0,
       emendas_total_empenhado: row.emendasTotalEmpenhado ?? 0,
     })
     .execute();

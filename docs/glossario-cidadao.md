@@ -34,7 +34,9 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Receita extra-orçamentária | Dinheiro que passa pelo caixa da Prefeitura, mas não faz parte do orçamento, como valores recebidos só para repassar a outros (descontos em folha, por exemplo). Na página de Receitas, o bloco "De onde vem este valor" mostra a origem aproximada (previdência, imposto de renda, empréstimos etc.) | "Receita própria" |
 | Receita própria (estimativa do portal) | Parte da arrecadação que não veio de repasses da União nem do Estado. O portal calcula por diferença (total arrecadado menos os repasses); não é um número informado pela Prefeitura | "Receita informada pela Prefeitura" |
 | Regularização (entradas fora do orçamento) | Acerto contábil entre contas da prefeitura, registrado como entrada; não indica por si só dinheiro novo | "Dinheiro desviado", "Receita própria" |
-| Emenda Pix | Transferência especial de deputado ou senador federal direto ao município, sem destino fixado | |
+| Emenda Pix | Transferência especial de deputado ou senador federal direto ao município, sem destino fixado. Só existe em emenda individual (EC 105/2019) | |
+| Emenda programada | Valor que a Prefeitura cadastrou como previsto de uma emenda; pode ainda não ter chegado ao caixa e nunca se soma ao recebido | "Arrecadado", "Recebido" |
+| Emenda recebida | O que a União registra ter pago à Prefeitura e aos fundos municipais no ano (arquivo da União) | |
 | Receita Corrente Líquida (RCL) | Receita do município nos últimos 12 meses, usada como base para limites da lei | |
 | Limite prudencial | Nível de alerta em que a lei já impede novos aumentos de despesa com pessoal | |
 | Dispensa de licitação | Compra feita sem concorrência, nos casos que a lei permite | "Compra irregular" |

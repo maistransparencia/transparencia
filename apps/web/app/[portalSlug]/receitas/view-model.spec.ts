@@ -18,10 +18,6 @@ function makeFonte(overrides: Record<string, unknown> = {}) {
     pctPropria: 58,
     alertaDependencia: false,
     totalPctChange: 5,
-    emendasTotalArrecadado: 0,
-    emendasTotalEmpenhado: 0,
-    emendasPixArrecadado: 0,
-    emendasIndividuaisArrecadado: 0,
     fpmArrecadado: 0,
     icmsArrecadado: 0,
     issIptuArrecadado: 0,
@@ -38,6 +34,7 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
       entidadesIds: undefined,
     },
     fonte: makeFonte(),
+    emendasReceitas: null,
     frescorFontes: [
       {
         fonte: "portal_municipal",
@@ -153,16 +150,17 @@ describe("buildReceitasViewModel", () => {
     expect(transferenciasUniao?.pctRealizado).toBe(0);
   });
 
-  it("mapeia emendasTotalEmpenhado corretamente a partir do loader", () => {
+  it("esconde o bloco de emendas quando não há emenda em nenhum estágio", () => {
     const vm = buildReceitasViewModel(
-      makeRaw({ fonte: makeFonte({ emendasTotalEmpenhado: 75000 }) }),
+      makeRaw({ emendasReceitas: { temEmendas: false } }),
     );
-    expect(vm.rec.emendasTotalEmpenhado).toBe(75000);
+    expect(vm.emendasReceitas).toBeNull();
   });
 
-  it("usa 0 como fallback para emendasTotalEmpenhado quando ausente", () => {
-    const vm = buildReceitasViewModel(makeRaw({ fonte: undefined }));
-    expect(vm.rec.emendasTotalEmpenhado).toBe(0);
+  it("repassa o bloco de emendas quando há emenda", () => {
+    const emendasReceitas = { temEmendas: true, ano: 2024 };
+    const vm = buildReceitasViewModel(makeRaw({ emendasReceitas }));
+    expect(vm.emendasReceitas).toBe(emendasReceitas);
   });
 
   it("resolve cardDependencia como null quando não há alertas de dependência", () => {

@@ -1,115 +1,133 @@
-import { cn, fmtCompact } from "@transparencia/ui";
+import type { EmendasReceitasDTO } from "@transparencia/db";
+import { cn, fmtCompact, fmtPercent } from "@transparencia/ui";
 import { DetalhesRecolhiveis } from "./detalhes-recolhiveis";
 
 export interface EmendasCardProps {
-  totalEmendas: number;
-  pctDoArrecadado: number;
-  emendasPix: number;
-  emendasIndividuais: number;
-  emendasTotalEmpenhado: number;
+  emendas: EmendasReceitasDTO;
   className?: string;
 }
 
-interface LinhaEmendaProps {
+interface LinhaValorProps {
   rotulo: string;
-  valor: number;
-  percentual: number;
-  corBarra: string;
+  valor?: string;
+  nota?: string;
 }
 
-function LinhaEmenda({
-  rotulo,
-  valor,
-  percentual,
-  corBarra,
-}: LinhaEmendaProps) {
+function LinhaValor({ rotulo, valor, nota }: LinhaValorProps) {
   return (
-    <div className="space-y-1.5">
-      <p className="text-ink text-sm font-medium">{rotulo}</p>
-      <div className="bg-track h-2 w-full overflow-hidden">
-        <div
-          className={cn(
-            "h-full transition-all duration-500 ease-out",
-            corBarra,
-          )}
-          style={{ width: `${Math.min(100, Math.max(0, percentual))}%` }}
-        />
+    <div className="space-y-1 py-2">
+      <div className="flex items-baseline justify-between gap-4">
+        <dt>{rotulo}</dt>
+        {valor && <dd className="numeric text-right">{valor}</dd>}
       </div>
-      <p className="caption">
-        <span className="numeric text-ink font-semibold">
-          {fmtCompact(valor)}
-        </span>{" "}
-        · {percentual.toFixed(1).replace(".", ",")}% do total de emendas
-      </p>
+      {nota && <dd className="caption">{nota}</dd>}
     </div>
   );
 }
 
-export function EmendasCard({
-  totalEmendas,
-  emendasPix,
-  emendasIndividuais,
-  emendasTotalEmpenhado,
-  className,
-}: EmendasCardProps) {
-  const percentualPix =
-    totalEmendas > 0 ? (emendasPix / totalEmendas) * 100 : 0;
-  const percentualIndividuais =
-    totalEmendas > 0 ? (emendasIndividuais / totalEmendas) * 100 : 0;
+function textoSemRecebido(semDadoDaUniao: boolean, ano: number): string {
+  if (semDadoDaUniao)
+    return "O portal ainda não tem os valores que a União diz ter repassado a esta cidade.";
+  return `A União não registra emenda federal recebida pela cidade em ${ano}.`;
+}
+
+function notaEstadual(
+  especial: NonNullable<
+    EmendasReceitasDTO["estadual"]["transferenciaEspecial"]
+  >,
+): string {
+  const partes = [
+    "Previsto pelo Estado, não o que já entrou no caixa.",
+    especial.pago !== null &&
+      `Já pago pelo Estado${especial.posicaoExecucao ? ` até ${especial.posicaoExecucao}` : ""}: ${fmtCompact(especial.pago)}.`,
+    especial.emendasSemPagoInformado > 0 &&
+      `${especial.emendasSemPagoInformado} sem valor pago informado.`,
+  ];
+  return partes.filter(Boolean).join(" ");
+}
+
+export function EmendasCard({ emendas, className }: EmendasCardProps) {
+  const { federal, estadual, ano, empenhadoCadastro } = emendas;
+  const totalProgramado = federal.programado.total + estadual.programado.total;
+  const linhasProgramado = [
+    {
+      rotulo: "Emenda Pix federal (transferência especial)",
+      valor: federal.programado.transferenciaEspecial,
+    },
+    { rotulo: "Federais individuais", valor: federal.programado.individuais },
+    { rotulo: "Federais de bancada", valor: federal.programado.bancada },
+    { rotulo: "Federais de comissão", valor: federal.programado.comissao },
+    {
+      rotulo: "Federais de relator-geral e outras",
+      valor: federal.programado.demais,
+    },
+    {
+      rotulo: "Transferência especial estadual",
+      valor: estadual.programado.transferenciaEspecial,
+    },
+    { rotulo: "Outras emendas estaduais", valor: estadual.programado.demais },
+  ].filter((linha) => linha.valor > 0);
+  const { recebido } = federal;
+  const especialEstadual = estadual.transferenciaEspecial;
 
   return (
-    <section
-      className={cn(
-        "panel panel-brand grid grid-cols-1 items-start gap-6 rounded-md! border! p-6! lg:grid-cols-12 lg:gap-0",
-        className,
-      )}
-    >
-      <div className="space-y-3 lg:col-span-6 lg:pr-6">
-        <p className="eyebrow">
-          Emendas parlamentares cadastradas pela Prefeitura
+    <section className={cn("panel panel-brand space-y-6", className)}>
+      <div className="space-y-3">
+        <p className="eyebrow">Programado pela Prefeitura em {ano}</p>
+        <p className="stat-value">{fmtCompact(totalProgramado)}</p>
+        <p className="caption">
+          Valor previsto no cadastro da Prefeitura, não o que já entrou no
+          caixa. Já reservado (empenhado): {fmtCompact(empenhadoCadastro)}.
         </p>
-
-        <div className="space-y-1">
-          <p className="stat-value">{fmtCompact(totalEmendas)}</p>
-          <p className="caption">
-            Valor previsto no cadastro da Prefeitura, não o que já entrou no
-            caixa.
-          </p>
-          <p className="caption">
-            Já reservado (empenhado):{" "}
-            <span className="numeric text-ink font-semibold">
-              {fmtCompact(emendasTotalEmpenhado)}
-            </span>
-          </p>
-        </div>
+        <dl className="divide-line2 divide-y">
+          {linhasProgramado.map((linha) => (
+            <LinhaValor
+              key={linha.rotulo}
+              rotulo={linha.rotulo}
+              valor={`${fmtCompact(linha.valor)} · ${fmtPercent(totalProgramado > 0 ? (linha.valor / totalProgramado) * 100 : 0, 1)}`}
+            />
+          ))}
+        </dl>
       </div>
 
-      <div className="lg:border-line space-y-4 lg:col-span-6 lg:border-l lg:pl-6">
-        <LinhaEmenda
-          rotulo="Individuais, de bancada ou de comissão (estimativa)"
-          valor={emendasIndividuais}
-          percentual={percentualIndividuais}
-          corBarra="bg-brand-fill"
-        />
-        <LinhaEmenda
-          rotulo="Emendas Pix (estimativa)"
-          valor={emendasPix}
-          percentual={percentualPix}
-          corBarra="bg-ok-fill"
-        />
+      <div className="border-line space-y-3 border-t pt-6">
+        <p className="eyebrow">O que já chegou em {ano}</p>
+        <dl className="divide-line2 divide-y">
+          {recebido ? (
+            <LinhaValor
+              rotulo="Emendas federais, recebido da União"
+              valor={fmtCompact(recebido.total)}
+              nota={`Segundo o Portal da Transparência da União.${recebido.transferenciaEspecial > 0 ? ` Emenda Pix: ${fmtCompact(recebido.transferenciaEspecial)}.` : ""}`}
+            />
+          ) : (
+            <LinhaValor
+              rotulo="Emendas federais, recebido da União"
+              nota={textoSemRecebido(federal.semDadoDaUniao, ano)}
+            />
+          )}
+          {especialEstadual && (
+            <LinhaValor
+              rotulo="Transferência especial estadual, previsto"
+              valor={fmtCompact(especialEstadual.previsto)}
+              nota={notaEstadual(especialEstadual)}
+            />
+          )}
+        </dl>
       </div>
-      <div className="lg:col-span-12 lg:pt-6">
-        <DetalhesRecolhiveis rotulo="Ver como calculamos">
-          <p className="caption">
-            Somamos as emendas federais e estaduais que a Prefeitura cadastrou.
-            Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
-            Separamos Pix e individuais pelo texto do cadastro, por isso é uma
-            estimativa. A transferência especial estadual é parecida com a
-            Emenda Pix federal. Nem tudo que o cadastro chama de "especial" é
-            Pix: "atenção especializada", por exemplo, é saúde.
-          </p>
-        </DetalhesRecolhiveis>
-      </div>
+
+      <DetalhesRecolhiveis rotulo="Ver como calculamos">
+        <p className="caption">
+          "Recebido" vem do arquivo da União e só conta o que chegou à
+          Prefeitura e aos fundos municipais no ano. "Programado" é o valor que
+          a Prefeitura cadastrou: ele pode ainda não ter chegado, e nunca se
+          soma ao recebido. O valor estadual previsto vem do arquivo do Estado,
+          por isso pode diferir do programado no cadastro. O tipo de cada emenda
+          (individual, bancada ou comissão) vem do cadastro. A transferência
+          especial, chamada de Emenda Pix na esfera federal, só existe em emenda
+          individual. Não entram o FPM e o ICMS, repasses que chegam todo mês
+          por lei.
+        </p>
+      </DetalhesRecolhiveis>
     </section>
   );
 }

@@ -351,7 +351,7 @@ development_status:
   29-12-saude-e-home-ajustes-finais: backlog
   29-13-licitacoes-nas-cidades-sem-portal-proprio-as-5-maiores-no-corpo: backlog
   29-14-home-card-de-licitacoes-e-contratos: done
-  29-15-receitas-emendas-parlamentares-com-o-numero-certo: backlog
+  29-15-receitas-emendas-parlamentares-com-o-numero-certo: review
   epic-29-retrospective: optional
 
   td-backlog: in-progress

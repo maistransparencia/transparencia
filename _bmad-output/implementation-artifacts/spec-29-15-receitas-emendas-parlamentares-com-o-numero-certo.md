@@ -2,7 +2,8 @@
 title: 'Receitas: emendas parlamentares com o número certo'
 type: 'feature'
 created: '2026-12-12'
-status: 'draft'
+status: 'in-review'
+baseline_commit: '5f8e684273b72a3ca2ef81d0b686f2b71f22c7ea'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -65,12 +66,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `fct_fontes_receita_metricas.sql` + yml -- separar federal/estadual por `esfera_origem`/`tipo_emenda`; texto só para transferência especial, com fronteira de palavra; colunas `..._programado`; remover `greatest` e o lado receita das emendas; consultar `contador-publico` e `jurista-fiscal` (EC 105/2019, individual x bancada x comissão)
-- [ ] `fontes-receita-metrics.ts` e uma query em `@transparencia/db` que reúna recebido federal (CGU), previsto estadual (arquivo + `getComparacaoReceitaEstadual`) e programado, cada um com seu estágio e rótulo
-- [ ] Migrar consumidores das colunas renomeadas: `receitas/loader.ts`, `app/[portalSlug]/loader.ts`, `receitas/view-model.ts`, `packages/db/tests/fixtures/seed.ts`
-- [ ] `emendas-card.tsx`, `receitas/page.tsx`, `view-model.ts`, home `loader.ts` -- renderizar só o DTO; texto sem "estimativa por texto"
-- [ ] Docs do mart, glossário, `llms` templates se citarem o bloco (`pnpm --filter web llms:generate`)
-- [ ] Testes: Pix x "atenção especializada", só estadual, sem recebido, ano/UF diferentes; paridade home x `/receitas` se a home usar o número
+- [x] `fct_fontes_receita_metricas.sql` + yml -- separar federal/estadual por `esfera_origem`/`tipo_emenda`; texto só para transferência especial, com fronteira de palavra; colunas `..._programado`; remover `greatest` e o lado receita das emendas; consultar `contador-publico` e `jurista-fiscal` (EC 105/2019, individual x bancada x comissão)
+- [x] `fontes-receita-metrics.ts` e uma query em `@transparencia/db` que reúna recebido federal (CGU), previsto estadual (arquivo + `getComparacaoReceitaEstadual`) e programado, cada um com seu estágio e rótulo
+- [x] Migrar consumidores das colunas renomeadas: `receitas/loader.ts`, `app/[portalSlug]/loader.ts`, `receitas/view-model.ts`, `packages/db/tests/fixtures/seed.ts`
+- [x] `emendas-card.tsx`, `receitas/page.tsx`, `view-model.ts`, home `loader.ts` -- renderizar só o DTO; texto sem "estimativa por texto"
+- [x] Docs do mart, glossário, `llms` templates se citarem o bloco (`pnpm --filter web llms:generate`)
+- [x] Testes: Pix x "atenção especializada", só estadual, sem recebido, ano/UF diferentes; paridade home x `/receitas` se a home usar o número
 
 **Acceptance Criteria:**
 - Given o cadastro de Porciúncula, when o bloco carrega, then nenhuma emenda de "atenção especializada" aparece como Pix e federal e estadual aparecem separadas.
@@ -79,6 +80,12 @@ context:
 - Given a classificação vinda da fonte, then o texto da tela não diz "estimativa" por causa dela.
 
 ## Implementation Notes
+
+- Colunas do mart: `emendas_federais_{transferencia_especial,individuais,bancada,comissao,demais}_programado`, `emendas_estaduais_{transferencia_especial,demais}_programado`, `emendas_total_programado`, `emendas_total_empenhado`. Sem `greatest` e sem o lado receita contábil.
+- Regra do Pix federal: `esfera_origem = FEDERAL`, tipo `individual` e texto com fronteira de palavra (`transferencia especial|pix`). Base legal conferida no texto da EC 105/2019 (planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc105.htm): o art. 166-A trata de "emendas individuais impositivas". Parecer de jurista/contador humano segue pendente (risco aceito, sem advogado/contador humano).
+- Resultado Porciúncula 2025 (5544): Pix 1.769.411 → 0; o valor aparece em bancada; total programado igual ao anterior (11.278.540).
+- Query nova `getEmendasReceitas` (`packages/db/src/queries/emendas-receitas.ts`): recebido federal (CGU), previsto/pago estadual (arquivo + régua da receita) e programado, sem somar estágios.
+- Painel: um só número grande (programado), "o que já chegou" em linhas.
 
 ## Spec Change Log
 
