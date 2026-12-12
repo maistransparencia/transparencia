@@ -12,6 +12,7 @@ import {
   mancheteLrfPessoal,
   montarCardRemedios,
   respostaArrecadacao,
+  respostaExecucaoOrcamento,
 } from "./situacao-cidade";
 
 const minimo = (
@@ -559,5 +560,69 @@ describe("respostaArrecadacao", () => {
     expect(resposta.percentualTexto).toBe("100,0%");
     expect(resposta.acimaDoPrevisto).toBe(false);
     expect(resposta.contexto).not.toMatch(/acima dos/);
+  });
+});
+
+describe("respostaExecucaoOrcamento", () => {
+  const base = {
+    totalPago: 600,
+    totalDotacao: 1000,
+    isCurrentYear: false,
+    selectedYear: 2024,
+    percentualPagoAnoAnterior: 91.04,
+  };
+
+  it("ano fechado: pergunta no passado, 1 casa e comparação", () => {
+    const resposta = respostaExecucaoOrcamento(base);
+    expect(resposta.pergunta).toBe(
+      "Quanto do orçamento a Prefeitura já pagou em 2024?",
+    );
+    expect(resposta.percentualTexto).toBe("60,0%");
+    expect(resposta.contexto).toContain("60,0% dos");
+    expect(resposta.comparacaoAnoAnterior).toContain("em 2023");
+    expect(resposta.comparacaoAnoAnterior).toContain("91,0%");
+  });
+
+  it("ano em andamento: pergunta no presente e aviso de acúmulo", () => {
+    const resposta = respostaExecucaoOrcamento({
+      ...base,
+      isCurrentYear: true,
+      partialPeriod: "jan–nov",
+    });
+    expect(resposta.pergunta).toBe(
+      "Quanto do orçamento a Prefeitura já pagou?",
+    );
+    expect(resposta.rotuloPago).toContain("jan–nov");
+    expect(resposta.contexto).toContain("se acumulam até dezembro");
+  });
+
+  it("sem orçamento autorizado: travessão e frase de ausência", () => {
+    const resposta = respostaExecucaoOrcamento({
+      ...base,
+      totalDotacao: 0,
+      totalPago: 0,
+    });
+    expect(resposta.temOrcamento).toBe(false);
+    expect(resposta.totalPagoTexto).toBe("—");
+    expect(resposta.contexto).toBe(
+      "Ainda não há orçamento autorizado registrado para 2024.",
+    );
+    expect(resposta.comparacaoAnoAnterior).toBeNull();
+  });
+
+  it("pago acima do autorizado: barra cheia e percentual com 1 casa", () => {
+    const resposta = respostaExecucaoOrcamento({
+      ...base,
+      totalPago: 1013,
+    });
+    expect(resposta.percentualTexto).toBe("101,3%");
+    expect(resposta.larguraBarra).toBe(100);
+  });
+
+  it("sem ano anterior: sem comparação", () => {
+    expect(
+      respostaExecucaoOrcamento({ ...base, percentualPagoAnoAnterior: null })
+        .comparacaoAnoAnterior,
+    ).toBeNull();
   });
 });

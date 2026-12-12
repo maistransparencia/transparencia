@@ -24,7 +24,10 @@ import type {
   EmendasResumoEntrada,
   LrfPessoalEntrada,
 } from "@/lib/situacao-cidade";
-import { respostaArrecadacao } from "@/lib/situacao-cidade";
+import {
+  respostaArrecadacao,
+  respostaExecucaoOrcamento,
+} from "@/lib/situacao-cidade";
 import {
   buildRankingTrend,
   isDestaqueEvolucaoIdeb,
@@ -329,23 +332,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
   const totalArrecadado = fonte?.totalArrecadado ?? 0;
   const previstoTotal = fonte?.totalPrevisto ?? 0;
 
-  // Mesma conta do destaque de /orcamento: pago sobre o orçamento autorizado.
-  const execucaoPaga = {
-    totalPago: execSummary.totalPago,
-    totalDotacao: execSummary.totalDotacao,
-    percentualPago:
-      execSummary.totalDotacao > 0
-        ? Math.round((execSummary.totalPago / execSummary.totalDotacao) * 100)
-        : 0,
-    anoEmAndamento: isCurrentYear,
-    anoAnterior: selectedYear - 1,
-    percentualPagoAnoAnterior: (() => {
-      const percentual = raw.execucaoAnoAnterior?.percentualPago;
-      if (percentual === null || percentual === undefined) return null;
-      return Math.round(percentual);
-    })(),
-  };
-
   const totalDotacao = execSummary.totalDotacao;
   const totalEmpenhado = execSummary.totalEmpenhado;
   const totalLiquidado = execSummary.totalLiquidado;
@@ -573,9 +559,21 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     selectedYear,
     partialPeriod,
   });
-  const pagoTitle = isCurrentYear
-    ? "Pago no ano até agora"
-    : "Pago no exercício";
+
+  // Mesma resposta do destaque de /orcamento: um helper só para as duas telas.
+  const respostaExecucao = respostaExecucaoOrcamento({
+    totalPago: execSummary.totalPago,
+    totalDotacao: execSummary.totalDotacao,
+    isCurrentYear,
+    selectedYear,
+    partialPeriod,
+    percentualPagoAnoAnterior: raw.execucaoAnoAnterior?.percentualPago ?? null,
+  });
+  const execucaoPaga = {
+    totalPago: execSummary.totalPago,
+    totalDotacao: execSummary.totalDotacao,
+    percentualPago: respostaExecucao.percentual,
+  };
 
   const radarCivicoFeedData = buildRadarCivicoCards(
     raw.radarAlertas,
@@ -624,7 +622,7 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     respostaArrecadacao: respostaDeArrecadacao,
     totalArrecadado,
     previstoTotal,
-    pagoTitle,
+    respostaExecucao,
     execucaoPaga,
     pipelineStages,
     despesasCardData,

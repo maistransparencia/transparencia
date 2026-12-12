@@ -599,6 +599,75 @@ export const respostaArrecadacao = (
   };
 };
 
+export interface ExecucaoOrcamentoEntrada {
+  totalPago: number;
+  totalDotacao: number;
+  isCurrentYear: boolean;
+  selectedYear: number;
+  partialPeriod?: string | null;
+  /** Percentual pago do ano anterior (0 a 100+), nulo quando não há ano anterior. */
+  percentualPagoAnoAnterior: number | null;
+}
+
+export interface RespostaExecucaoOrcamento {
+  pergunta: string;
+  temOrcamento: boolean;
+  totalPagoTexto: string;
+  totalDotacaoTexto: string;
+  rotuloPago: string;
+  percentual: number;
+  percentualTexto: string;
+  larguraBarra: number;
+  contexto: string;
+  comparacaoAnoAnterior: string | null;
+}
+
+/** Resposta de "Quanto do orçamento a Prefeitura já pagou?", igual na home e em `/orcamento`: 1 casa no percentual, por não ser limite legal. */
+export const respostaExecucaoOrcamento = (
+  entrada: ExecucaoOrcamentoEntrada,
+): RespostaExecucaoOrcamento => {
+  const {
+    totalPago,
+    totalDotacao,
+    isCurrentYear,
+    selectedYear,
+    partialPeriod,
+    percentualPagoAnoAnterior,
+  } = entrada;
+  const temOrcamento = totalDotacao > 0;
+  const percentual = temOrcamento ? (totalPago / totalDotacao) * 100 : 0;
+  const percentualTexto = fmtPercent(percentual, 1);
+  const contexto = (() => {
+    if (!temOrcamento)
+      return `Ainda não há orçamento autorizado registrado para ${selectedYear}.`;
+    const base = `${percentualTexto} dos ${fmtCompact(totalDotacao)} que a Prefeitura foi autorizada a gastar em ${selectedYear}.`;
+    return isCurrentYear
+      ? `${base} Ano em andamento: os pagamentos se acumulam até dezembro.`
+      : base;
+  })();
+  return {
+    pergunta: pickTense(
+      isCurrentYear,
+      "Quanto do orçamento a Prefeitura já pagou?",
+      `Quanto do orçamento a Prefeitura já pagou em ${selectedYear}?`,
+    ),
+    temOrcamento,
+    totalPagoTexto: temOrcamento ? fmtCompact(totalPago) : "—",
+    totalDotacaoTexto: fmtCompact(totalDotacao),
+    rotuloPago: isCurrentYear
+      ? `pago no ano até agora (${partialPeriod || "até agora"})`
+      : "pago no exercício",
+    percentual,
+    percentualTexto,
+    larguraBarra: Math.min(100, Math.max(0, percentual)),
+    contexto,
+    comparacaoAnoAnterior:
+      temOrcamento && percentualPagoAnoAnterior !== null
+        ? `Para comparar: em ${selectedYear - 1}, o ano inteiro terminou com ${fmtPercent(percentualPagoAnoAnterior, 1)} do orçamento pago.`
+        : null,
+  };
+};
+
 const periodoLrf = (lrf: {
   periodo: number;
   periodicidade: "quadrimestral" | "semestral";

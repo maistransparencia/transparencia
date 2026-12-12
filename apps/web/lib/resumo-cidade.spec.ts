@@ -192,7 +192,7 @@ describe("buildResumoCidade", () => {
       href: "#dinheiro-publico",
     });
     expect(porTema("despesa")).toMatchObject({
-      veredito: "64% do valor autorizado",
+      veredito: "64,0% do valor autorizado",
       href: "#orcamento-pago",
     });
     expect(porTema("caixa")).toMatchObject({

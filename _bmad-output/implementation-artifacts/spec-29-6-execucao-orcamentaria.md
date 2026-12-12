@@ -2,7 +2,7 @@
 title: 'Execução orçamentária: quanto do orçamento a Prefeitura já pagou, primeiro'
 type: 'feature'
 created: '2026-12-12'
-status: 'draft'
+status: 'in-review'
 baseline_commit: '3242cdad5c417f942989ee0c37166709d6887893'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -69,15 +69,15 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `apps/web/lib/situacao-cidade.ts` (+ spec) -- `respostaExecucaoOrcamento` (pergunta, valor, percentual 1 casa, contexto, ano anterior) -- paridade home x página
-- [ ] `app/[portalSlug]/view-model.tsx`, `orcamento-pago-section.tsx`, `lib/resumo-cidade.ts` -- usar o helper; 1 casa
-- [ ] `orcamento/loader.ts`, `orcamento/view-model.ts` -- frescor e `seloFonte`; resposta do helper
-- [ ] `orcamento/page.tsx` -- `PageHeader`, Resposta, 4 blocos com Fonte, `ParaFiscalizarSection`
-- [ ] `saldo-caixa-entidades-section.tsx` -- título por prop; `funil-execucao-horizontal` e etapas -- textos do `editor-cidadao`
-- [ ] `orcamento/orcamento-sem-provedor.tsx` -- mesma anatomia
-- [ ] `docs/glossario-cidadao.md`, `apps/web/llms/*.template.txt` + `llms:generate`, `DESIGN.md`/`EXPERIENCE.md` só se mudar papel
-- [ ] Specs -- cobrir a matriz e a paridade
-- [ ] `_bmad-output/implementation-artifacts/deferred-work.md` -- registrar o que ficar fora (imagem OG; prints manuais; frase do ano anterior com ano incompleto)
+- [x] `apps/web/lib/situacao-cidade.ts` (+ spec) -- `respostaExecucaoOrcamento` (pergunta, valor, percentual 1 casa, contexto, ano anterior) -- paridade home x página
+- [x] `app/[portalSlug]/view-model.tsx`, `orcamento-pago-section.tsx`, `lib/resumo-cidade.ts` -- usar o helper; 1 casa
+- [x] `orcamento/loader.ts`, `orcamento/view-model.ts` -- frescor e `seloFonte`; resposta do helper
+- [x] `orcamento/page.tsx` -- `PageHeader`, Resposta, 4 blocos com Fonte, `ParaFiscalizarSection`
+- [x] `saldo-caixa-entidades-section.tsx` -- título por prop; `funil-execucao-horizontal` e etapas -- textos do `editor-cidadao`
+- [x] `orcamento/orcamento-sem-provedor.tsx` -- mesma anatomia
+- [x] `docs/glossario-cidadao.md`, `apps/web/llms/*.template.txt` + `llms:generate`, `DESIGN.md`/`EXPERIENCE.md` só se mudar papel
+- [x] Specs -- cobrir a matriz e a paridade
+- [x] `_bmad-output/implementation-artifacts/deferred-work.md` -- registrar o que ficar fora (imagem OG; prints manuais; frase do ano anterior com ano incompleto)
 
 **Acceptance Criteria:**
 - Given `/orcamento` com execução, when carrega, then o primeiro `h2` é a pergunta da Resposta e valor e percentual são idênticos aos do card da home (mesmo ano e portal).

@@ -42,6 +42,7 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
       percentualPago: null,
     },
     restosPagosNoAno: 0,
+    frescorFontes: [],
     ...overrides,
   } as unknown as RawData;
 }
@@ -58,8 +59,84 @@ describe("OrcamentoPage", () => {
     const element = await OrcamentoPage(props);
     render(element);
 
-    expect(screen.getByText("Execução Orçamentária")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Execução do orçamento" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Reservado (empenhado)")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(
+      "Quanto do orçamento a Prefeitura já pagou em 2024?",
+    );
+  });
+
+  it("ano em andamento: pergunta no presente e aviso de acúmulo", async () => {
+    loadOrcamentoDataMock.mockResolvedValue(
+      makeRaw({
+        context: {
+          selectedYear: 2026,
+          isCurrentYear: true,
+          entidadesIds: undefined,
+        },
+      }),
+    );
+
+    render(await OrcamentoPage(props));
+
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(
+      "Quanto do orçamento a Prefeitura já pagou?",
+    );
+    expect(screen.getByTestId("orcamento-destaque")).toHaveTextContent(
+      "se acumulam até dezembro",
+    );
+  });
+
+  it("pago acima do autorizado: percentual com 1 casa", async () => {
+    loadOrcamentoDataMock.mockResolvedValue(
+      makeRaw({
+        summary: {
+          totalDotacao: 1000,
+          totalEmpenhado: 1000,
+          totalLiquidado: 1000,
+          totalPago: 1013,
+          taxaExecucao: 100,
+        },
+      }),
+    );
+
+    render(await OrcamentoPage(props));
+
+    expect(screen.getByTestId("orcamento-destaque")).toHaveTextContent(
+      "101,3%",
+    );
+  });
+
+  it("a tabela de órgãos fica em 'Para fiscalizar', recolhida, com a contagem", async () => {
+    loadOrcamentoDataMock.mockResolvedValue(
+      makeRaw({
+        items: [
+          {
+            ano: 2024,
+            empresa: "1",
+            codigo: "1",
+            descricao: "Secretaria de Saúde",
+            empenhado: 10,
+            liquidado: 9,
+            pago: 8,
+            dotacaoAtualizada: 20,
+            taxaExecucao: 50,
+            percentualPago: 40,
+            alerta: "normal",
+          },
+        ],
+      }),
+    );
+
+    const { container } = render(await OrcamentoPage(props));
+
+    const secao = container.querySelector("#para-fiscalizar");
+    expect(secao).not.toBeNull();
+    const orgaos = container.querySelector("#execucao-por-orgao");
+    expect(secao?.contains(orgaos)).toBe(true);
+    expect(orgaos).toHaveTextContent("1 órgão");
   });
 
   it("destaca o percentual do orçamento já pago", async () => {
@@ -68,7 +145,7 @@ describe("OrcamentoPage", () => {
     const element = await OrcamentoPage(props);
     render(element);
 
-    expect(screen.getByTestId("orcamento-destaque")).toHaveTextContent("60%");
+    expect(screen.getByTestId("orcamento-destaque")).toHaveTextContent("60,0%");
     expect(
       screen.queryByTestId("orcamento-ano-anterior"),
     ).not.toBeInTheDocument();
@@ -109,7 +186,7 @@ describe("OrcamentoPage", () => {
     render(element);
 
     expect(screen.getByTestId("orcamento-ano-anterior")).toHaveTextContent(
-      "Para comparar: em 2023, o ano inteiro terminou com 85% do orçamento pago.",
+      "Para comparar: em 2023, o ano inteiro terminou com 85,0% do orçamento pago.",
     );
   });
 
@@ -142,7 +219,7 @@ describe("OrcamentoPage", () => {
     render(element);
 
     expect(
-      screen.queryByText("Quanto foi pago em cada área"),
+      screen.queryByText("Em que áreas a Prefeitura mais pagou?"),
     ).not.toBeInTheDocument();
   });
 
@@ -157,7 +234,7 @@ describe("OrcamentoPage", () => {
     render(element);
 
     expect(
-      screen.getByText("Quanto foi pago em cada área"),
+      screen.getByText("Em que áreas a Prefeitura mais pagou?"),
     ).toBeInTheDocument();
   });
 
@@ -228,7 +305,7 @@ describe("OrcamentoPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /dinheiro em caixa e nos bancos/i,
+        name: /quanto dinheiro a prefeitura tem em caixa e nos bancos/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Prefeitura Municipal")).toBeInTheDocument();

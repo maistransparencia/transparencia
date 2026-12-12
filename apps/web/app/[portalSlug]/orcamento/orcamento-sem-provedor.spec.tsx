@@ -65,6 +65,21 @@ describe("OrcamentoSemProvedor: aviso de RGF ausente", () => {
     );
   });
 
+  it("abre com o título 'Caixa e dívida'", async () => {
+    avisoRgfAusenteMock.mockResolvedValue(null);
+
+    render(
+      await OrcamentoSemProvedor({
+        portalSlug: "alfa-zz",
+        searchParams: { ano: String(anoCorrente) },
+      }),
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Caixa e dívida" }),
+    ).toBeInTheDocument();
+  });
+
   it("cita o Siconfi numa linha de fonte", async () => {
     avisoRgfAusenteMock.mockResolvedValue(null);
 

@@ -113,8 +113,7 @@ export default async function VisaoGeralPage({
           />
 
           <OrcamentoPagoSection
-            pagoTitle={viewModel.pagoTitle}
-            {...viewModel.execucaoPaga}
+            resposta={viewModel.respostaExecucao}
             posicaoFinanceira={viewModel.posicaoFinanceira}
             ano={viewModel.selectedYear}
             orcamentoDetailUrl={viewModel.orcamentoDetailUrl}

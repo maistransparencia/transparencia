@@ -767,3 +767,12 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
   summary: parecer humano (contador e advogado) sobre "Emenda Pix federal = emenda individual" (EC 105/2019, art. 166-A) e sobre o texto "previsto pelo Estado".
   evidence: risco aceito, sem parecer humano; a conferência foi feita com os skills contador-publico e jurista-fiscal e com o texto da emenda no Planalto.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
+  summary: atualizar a imagem de compartilhamento de `/orcamento` (`opengraph-image.tsx`), que ainda usa "da dotação" e `fmtPercent` sem a casa da página.
+  evidence: fora do escopo do spec (OG não muda); o percentual da imagem pode divergir na casa decimal da tela.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
+  summary: prints manuais antes e depois de `/orcamento` (Porciúncula e cidade sem provedor, 390px e desktop; ano fechado, em andamento e `?entidades=`).
+  evidence: verificação manual do spec; não rodada nesta sessão.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
+  summary: a frase "Para comparar: em {ano anterior}, o ano inteiro terminou com X%" não trata ano anterior incompleto na fonte.
+  evidence: o dado do ano anterior vem de `getExecucaoAnoAnterior` sem checar se o ano está completo.

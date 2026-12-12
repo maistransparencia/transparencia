@@ -15,6 +15,8 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Entregue e não pago | Serviço já entregue e conferido (liquidado) que ainda não foi pago. É uma conta normal, que costuma ser paga depois da conferência | "Atraso", "Calote", "Dívida em atraso" |
 | Dotação orçamentária | Verba prevista para uma finalidade neste ano | "Dinheiro disponível" |
 | Dotação atualizada | Verba prevista, já com os ajustes feitos no ano | |
+| Orçamento autorizado | O limite do que a Prefeitura pode gastar no ano, já com os ajustes (a dotação atualizada). Reservado, entregue e pago são partes dele | "Dinheiro disponível", "Verba livre" |
+| Orçamento já pago | Quanto do orçamento autorizado a Prefeitura já pagou no ano, com 1 casa decimal. Fica de fora o que foi pago por contas de anos anteriores (restos a pagar) | "Execução" sem dizer de quê |
 | Restos a pagar | Contas de anos anteriores que ainda estão sendo pagas | "Dívida" sem contexto |
 | Levada para o ano | Conta de anos anteriores que ainda não foi paga e passou para o ano seguinte. A mesma conta aparece em mais de um ano, então só o valor pago no ano pode ser somado | "Dívida" sem contexto |
 | Restos a pagar processados | Já entregues e conferidos: o fornecedor cumpriu a sua parte e falta o pagamento | "Direito adquirido do credor" |

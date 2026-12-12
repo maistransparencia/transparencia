@@ -293,7 +293,7 @@ const montarLinha = (
           ...base,
           titulo: "Despesa paga",
           href: "#orcamento-pago",
-          veredito: `${fmtPercent(entrada.despesa.percentualPago, 0)} do valor autorizado`,
+          veredito: `${fmtPercent(entrada.despesa.percentualPago, 1)} do valor autorizado`,
           valor: fmtCompact(entrada.despesa.totalPago),
         }
       );
