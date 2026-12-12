@@ -1,4 +1,5 @@
 import {
+  getEmendasFederais,
   getEntidades,
   getFontesReceitaMetrics,
   getPortalConfig,
@@ -80,11 +81,6 @@ function mapFontesMetricToLegacy(
       ? (fontes.receitaPropriaPrevisto / fontes.totalPrevisto) * 100
       : 0;
 
-  const pctArrecadado =
-    fontes.totalPrevisto > 0
-      ? fontes.totalArrecadado / fontes.totalPrevisto
-      : 0;
-
   return {
     ano: fontes.ano,
     receitaPropria,
@@ -104,7 +100,6 @@ function mapFontesMetricToLegacy(
     transferenciasEstadoArrecadado: fontes.transferenciasEstadoArrecadado,
     totalPrevisto: fontes.totalPrevisto,
     totalArrecadado: fontes.totalArrecadado,
-    pctArrecadado,
     totalPctChange,
     emendasTotalArrecadado: fontes.emendasTotalArrecadado,
     emendasTotalEmpenhado: fontes.emendasTotalEmpenhado,
@@ -135,6 +130,7 @@ async function fetchRawReceitasData(
     radarAlertas,
     origemExtra,
     frescorFontes,
+    emendasFederais,
   ] = await Promise.all([
     getFontesReceitaMetrics(tenantSlug, selectedYear, empresaIds),
     getFontesReceitaMetrics(tenantSlug, selectedYear - 1, empresaIds),
@@ -146,6 +142,10 @@ async function fetchRawReceitasData(
       empresaIds,
     ).catch(() => []),
     loadSourceFreshnessOrEmpty(tenantSlug),
+    // Falha sozinha: a tabela de emendas some, o resto da página segue.
+    getEmendasFederais({ portalSlug: tenantSlug, ano: selectedYear }).catch(
+      () => null,
+    ),
   ]);
 
   const totalPctChange =
@@ -165,6 +165,7 @@ async function fetchRawReceitasData(
     radarAlertas,
     origemExtra,
     frescorFontes,
+    emendasFederais,
   };
 }
 

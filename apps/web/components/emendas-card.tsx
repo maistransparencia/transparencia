@@ -1,4 +1,5 @@
 import { cn, fmtCompact } from "@transparencia/ui";
+import { DetalhesRecolhiveis } from "./detalhes-recolhiveis";
 
 export interface EmendasCardProps {
   totalEmendas: number;
@@ -64,38 +65,50 @@ export function EmendasCard({
       )}
     >
       <div className="space-y-3 lg:col-span-6 lg:pr-6">
-        <p className="eyebrow">Recebido por emendas parlamentares</p>
-
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="stat-value">{fmtCompact(totalEmendas)}</span>
-          <span className="caption font-medium">
-            recebidos. Já reservados (empenhados) para gastos:
-          </span>
-          <span className="text-mute2 text-base font-semibold">
-            {fmtCompact(emendasTotalEmpenhado)}
-          </span>
-        </div>
-
-        <p className="text-mute text-xs leading-relaxed">
-          Dinheiro enviado por deputados e senadores para obras e serviços do
-          município. É diferente dos repasses que chegam todo mês por lei (FPM e
-          ICMS).
+        <p className="eyebrow">
+          Emendas parlamentares cadastradas pela Prefeitura
         </p>
+
+        <div className="space-y-1">
+          <p className="stat-value">{fmtCompact(totalEmendas)}</p>
+          <p className="caption">
+            Valor previsto no cadastro da Prefeitura, não o que já entrou no
+            caixa.
+          </p>
+          <p className="caption">
+            Já reservado (empenhado):{" "}
+            <span className="numeric text-ink font-semibold">
+              {fmtCompact(emendasTotalEmpenhado)}
+            </span>
+          </p>
+        </div>
       </div>
 
       <div className="lg:border-line space-y-4 lg:col-span-6 lg:border-l lg:pl-6">
         <LinhaEmenda
-          rotulo="Emendas individuais ou de bancada"
+          rotulo="Individuais, de bancada ou de comissão (estimativa)"
           valor={emendasIndividuais}
           percentual={percentualIndividuais}
           corBarra="bg-brand-fill"
         />
         <LinhaEmenda
-          rotulo="Emendas Pix (transferências especiais, sem destino fixado)"
+          rotulo="Emendas Pix (estimativa)"
           valor={emendasPix}
           percentual={percentualPix}
           corBarra="bg-ok-fill"
         />
+      </div>
+      <div className="lg:col-span-12 lg:pt-6">
+        <DetalhesRecolhiveis rotulo="Ver como calculamos">
+          <p className="caption">
+            Somamos as emendas federais e estaduais que a Prefeitura cadastrou.
+            Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
+            Separamos Pix e individuais pelo texto do cadastro, por isso é uma
+            estimativa. A transferência especial estadual é parecida com a
+            Emenda Pix federal. Nem tudo que o cadastro chama de "especial" é
+            Pix: "atenção especializada", por exemplo, é saúde.
+          </p>
+        </DetalhesRecolhiveis>
       </div>
     </section>
   );

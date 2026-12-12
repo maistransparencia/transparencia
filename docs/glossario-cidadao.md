@@ -32,6 +32,7 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | FPM | Repasse do governo federal aos municípios | |
 | ICMS (cota-parte) | Parte do imposto estadual sobre vendas que o estado repassa ao município | |
 | Receita extra-orçamentária | Dinheiro que passa pelo caixa da Prefeitura, mas não faz parte do orçamento, como valores recebidos só para repassar a outros (descontos em folha, por exemplo). Na página de Receitas, o bloco "De onde vem este valor" mostra a origem aproximada (previdência, imposto de renda, empréstimos etc.) | "Receita própria" |
+| Receita própria (estimativa do portal) | Parte da arrecadação que não veio de repasses da União nem do Estado. O portal calcula por diferença (total arrecadado menos os repasses); não é um número informado pela Prefeitura | "Receita informada pela Prefeitura" |
 | Regularização (entradas fora do orçamento) | Acerto contábil entre contas da prefeitura, registrado como entrada; não indica por si só dinheiro novo | "Dinheiro desviado", "Receita própria" |
 | Emenda Pix | Transferência especial de deputado ou senador federal direto ao município, sem destino fixado | |
 | Receita Corrente Líquida (RCL) | Receita do município nos últimos 12 meses, usada como base para limites da lei | |

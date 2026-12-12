@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { makeEmendas } from "../emendas/fixtures";
 import type { loadReceitasData } from "./loader";
 
 // Sem banco nos testes de página: nenhuma cidade fica sem provedor municipal.
@@ -32,7 +33,6 @@ function makeFonte(overrides: Record<string, unknown> = {}) {
     totalPrevisto: 1800,
     totalArrecadado: 1550,
     pctPropria: 58,
-    pctArrecadado: 0.86,
     alertaDependencia: false,
     totalPctChange: 5,
     emendasTotalArrecadado: 0,
@@ -79,8 +79,21 @@ describe("ReceitasPage", () => {
     const element = await ReceitasPage(props);
     render(element);
 
-    expect(screen.getByText("Fontes de Receita")).toBeInTheDocument();
-    expect(screen.getByText("Total arrecadado")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Receitas" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Quanto dinheiro entrou em 2024?",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("nota-receita-propria")).toHaveTextContent(
+      "Receita própria é estimativa do portal",
+    );
+    expect(
+      screen.getByText("Que dinheiro passou pelo caixa sem ser da Prefeitura?"),
+    ).toBeInTheDocument();
   });
 
   it("mostra a barra com o previsto na régua e a comparação com o ano anterior", async () => {
@@ -114,7 +127,7 @@ describe("ReceitasPage", () => {
   it("quando arrecada mais que o previsto, diz que ficou acima da previsão", async () => {
     loadReceitasDataMock.mockResolvedValue(
       makeRaw({
-        fonte: makeFonte({ totalArrecadado: 2000, pctArrecadado: 1.11 }),
+        fonte: makeFonte({ totalArrecadado: 2000 }),
       }),
     );
     render(await ReceitasPage(props));
@@ -177,7 +190,9 @@ describe("ReceitasPage", () => {
     const element = await ReceitasPage(props);
     render(element);
 
-    expect(screen.getByText("Fontes de Receita")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Receitas" }),
+    ).toBeInTheDocument();
   });
 
   it("mostra o selo da fonte em cada seção, com o aviso só na primeira", async () => {
@@ -195,10 +210,43 @@ describe("ReceitasPage", () => {
       }),
     );
     render(await ReceitasPage(props));
-    expect(screen.getAllByTestId("card-rodape")).toHaveLength(2);
-    expect(screen.getAllByText(/verificado em 01\/10\/2026/)).toHaveLength(2);
+    expect(screen.getAllByTestId("card-rodape")).toHaveLength(5);
+    expect(screen.getAllByText(/verificado em 01\/10\/2026/)).toHaveLength(5);
     expect(
       screen.getAllByText(/Não conseguimos verificar esta fonte desde/),
     ).toHaveLength(1);
+  });
+
+  it("lista as emendas federais em Para fiscalizar e liga o bloco a elas", async () => {
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({ emendasFederais: makeEmendas() }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText("Que emendas federais chegaram à cidade em 2024?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ver emendas, uma a uma" }),
+    ).toHaveAttribute("href", "#emendas-federais-receitas");
+    expect(screen.getByText(/mostra só emendas federais/)).toBeInTheDocument();
+  });
+
+  it("sem emendas federais não há tabela nem link", async () => {
+    loadReceitasDataMock.mockResolvedValue(makeRaw({ emendasFederais: null }));
+    render(await ReceitasPage(props));
+    expect(
+      screen.queryByRole("link", { name: "Ver emendas, uma a uma" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("diz que o valor de emendas é previsto no cadastro e estimado", async () => {
+    loadReceitasDataMock.mockResolvedValue(makeRaw());
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText(/Valor previsto no cadastro da Prefeitura/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Ver como calculamos")).toBeInTheDocument();
+    expect(screen.getByText("Emendas Pix (estimativa)")).toBeInTheDocument();
+    expect(screen.getByText(/"atenção\s+especializada"/)).toBeInTheDocument();
   });
 });

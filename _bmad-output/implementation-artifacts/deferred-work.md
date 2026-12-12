@@ -741,3 +741,15 @@ status: open
 - `PessoalRegimeSection` ainda tem eyebrow "Consolidado Municipal" e cards de regime com o layout anterior; revisão visual dos cards fica fora desta story.
 - Sem prints antes/depois (390px e desktop) de `/pessoal`: a conferência visual é manual.
 
+
+- Imagem OG de `/receitas` (`opengraph-image.tsx`) segue com o desenho antigo (total arrecadado e origens); alinhar à nova Resposta fica para uma story própria.
+- Sem prints antes/depois (390px e desktop) de `/receitas` em Porciúncula e em cidade sem provedor, ano fechado e em andamento: a conferência visual é manual.
+
+- Emendas Pix e individuais em `/receitas` (insumo da 29.15, mudança de mart): parecer de 2026-12-12 sobre `fct_fontes_receita_metricas.sql` (~l.138-175), só leitura no banco local.
+  - O lado receita de `emendas_pix_arrecadado` (descrição "TRANSFERENCIA ESPECIAL" ou código 1.7.1.5) deu 0 em todos os portais e anos; o número final é sempre o do cadastro (`fct_emendas`, de `stg_fiorilli__emendas_cad`).
+  - `valor_total` é o valor programado da emenda, não o recebido, mas a coluna se chama `..._arrecadado`; `recebimento_fundo` está `nao_identificado` (R$ 0) em Porciúncula.
+  - Falso positivo: `like '%especial%'` pega "atenção especializada". Em Porciúncula, o "Pix" de 2025 (R$ 1.769.411) é uma emenda federal de saúde (MAC); em 2026, R$ 1.000.000 dos R$ 2.260.520 têm o mesmo erro. O restante de 2026 são emendas estaduais de "transferência especial".
+  - "Individuais" é o complemento do Pix e inclui bancada, comissão e as estaduais (`esfera_origem = 'ESTADUAL'`).
+  - `greatest(cadastro, receita)` mistura as bases; em Natividade 2022 o final (100 mil) saiu menor que a receita reconstruída (234 mil), então `receitas_breakdown_root` filtra algo não replicado.
+  - Não há dupla contagem entre Pix e individuais (classificação exclusiva); o risco é de classificação. Empenhado fica em coluna separada.
+  - Proposta: regex com fronteira de palavra ou `transferencia especial`, separar esfera federal e estadual, não chamar `valor_total` de arrecadado. Na 29.5 o texto da tela já diz que é previsto no cadastro e estimativa.

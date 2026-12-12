@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeEmendas } from "./emendas/fixtures";
 import type { loadVisaoGeralData } from "./loader";
+import { buildReceitasViewModel } from "./receitas/view-model";
 import { buildVisaoGeralViewModel } from "./view-model";
 
 type RawData = Awaited<ReturnType<typeof loadVisaoGeralData>>;
@@ -1115,13 +1116,13 @@ describe("buildVisaoGeralViewModel - arrecadado e previsão de receita", () => {
     );
     expect(vm.totalArrecadado).toBe(1309);
     expect(vm.previstoTotal).toBe(1562);
-    expect(vm.realizationPercent).toBe(84);
+    expect(vm.respostaArrecadacao.percentualTexto).toBe("83,8%");
   });
 
   it("sem previsão de receita o percentual fica zerado", () => {
     const vm = buildVisaoGeralViewModel(makeRawVisaoGeral({ fonte: null }));
     expect(vm.previstoTotal).toBe(0);
-    expect(vm.realizationPercent).toBe(0);
+    expect(vm.respostaArrecadacao.temPrevisao).toBe(false);
   });
 
   it("calcula o pago sobre o orçamento autorizado e a régua do ano anterior", () => {
@@ -1325,4 +1326,27 @@ describe("buildVisaoGeralViewModel - emendas federais", () => {
         .emendasResumo?.quantidadeEmendas,
     ).toBe(0);
   });
+});
+
+describe("paridade da resposta de arrecadação entre a home e /receitas", () => {
+  it.each([
+    { totalArrecadado: 1309, totalPrevisto: 1562 },
+    { totalArrecadado: 1034, totalPrevisto: 1000 },
+    { totalArrecadado: 500, totalPrevisto: 0 },
+  ])(
+    "mesmo texto para o mesmo ano e portal: $totalArrecadado de $totalPrevisto",
+    (fonte) => {
+      const home = buildVisaoGeralViewModel(makeRawVisaoGeral({ fonte }));
+      const receitas = buildReceitasViewModel({
+        portalSlug: "porciuncula",
+        context: { selectedYear: 2024, isCurrentYear: false },
+        portalConfig: { displayName: "Porciúncula" },
+        fonte: { ...fonte, totalPctChange: null },
+        radarAlertas: [],
+        origemExtra: [],
+        frescorFontes: [],
+      } as unknown as Parameters<typeof buildReceitasViewModel>[0]);
+      expect(receitas.resposta).toEqual(home.respostaArrecadacao);
+    },
+  );
 });

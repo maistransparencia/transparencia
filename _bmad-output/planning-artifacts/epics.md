@@ -5320,3 +5320,16 @@ So that I see the purchases without having to find the Licitações page.
 - **And** textos revisados com o `editor-cidadao`; `llms` pelos modelos; `pnpm test` e `tsc` verdes.
 
 **Dependências:** 29.3 (lista de linhas, `ShareMeter`, Fonte em /licitacoes).
+
+### Story 29.15: Receitas: Emendas Parlamentares com o Número Certo
+
+As a citizen,  
+I want "quanto veio de emendas parlamentares" to show what actually reached the city, split into federal and state,  
+So that "Emendas Pix" is really Pix and the number is not a planned value called "received".
+
+**Origem:** pedido do Julio em 2026-12-12, na revisão da 29.5. Parecer da implementação: em `fct_fontes_receita_metricas`, `emendas_pix_arrecadado` é o maior entre o cadastro da Prefeitura (`fct_emendas.valor_total`, valor programado) e as linhas de receita (que dão 0); o filtro `like '%especial%'` pega "atenção especializada" (em Porciúncula, todo o "Pix" de 2025 é uma emenda de saúde); "individuais" soma bancada, comissão e estaduais; o `greatest` mistura bases.
+
+**AC:** comuns da epic; mart com fronteira de palavra no filtro de texto, esfera federal x estadual separadas e coluna que não chama valor programado de arrecadado; ou fonte única com a tabela de emendas federais da 29.5 (recebido pela Prefeitura e pelos fundos), com as estaduais por query própria; texto da tela sem "estimativa por texto" quando a classificação vier da fonte; dbt só no banco local, `make test` e `make check` verdes.
+
+**Dependências:** 29.5.
+
