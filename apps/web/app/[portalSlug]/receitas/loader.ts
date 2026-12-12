@@ -151,13 +151,6 @@ async function fetchRawReceitasData(
     ),
   ]);
 
-  // Falha sozinha: o bloco de emendas some, o resto da página segue.
-  const emendasReceitas = fonteAtual
-    ? await getEmendasReceitas(tenantSlug, selectedYear, fonteAtual).catch(
-        () => null,
-      )
-    : null;
-
   // A lista de emendas do cadastro falha sozinha: a seção some, o resto da página segue.
   const [emendasCadastro, emendasEstaduais, comparacaoReceitaEstadual] =
     await Promise.all([
@@ -169,6 +162,17 @@ async function fetchRawReceitasData(
       ),
       getComparacaoReceitaEstadual(tenantSlug, selectedYear).catch(() => null),
     ]);
+
+  // Falha sozinha: o bloco de emendas some, o resto da página segue.
+  const emendasReceitas = fonteAtual
+    ? await getEmendasReceitas({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        programado: fonteAtual,
+        estaduais: emendasEstaduais,
+        comparacaoEstadual: comparacaoReceitaEstadual,
+      }).catch(() => null)
+    : null;
   const fontesEmendas = await getFontesEmendas(
     tenantSlug,
     selectedYear,

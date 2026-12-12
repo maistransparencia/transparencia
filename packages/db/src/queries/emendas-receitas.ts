@@ -1,11 +1,5 @@
-import {
-  type EmendasEstaduaisDTO,
-  getEmendasEstaduais,
-} from "./emendas-estaduais";
-import {
-  type ComparacaoReceitaEstadualDTO,
-  getComparacaoReceitaEstadual,
-} from "./emendas-estaduais-receita";
+import type { EmendasEstaduaisDTO } from "./emendas-estaduais";
+import type { ComparacaoReceitaEstadualDTO } from "./emendas-estaduais-receita";
 import {
   type EmendasFederaisDTO,
   getEmendasFederais,
@@ -103,7 +97,7 @@ function montarRecebidoFederal(
 
 function montarEstadual(
   estaduais: EmendasEstaduaisDTO,
-  comparacao: ComparacaoReceitaEstadualDTO,
+  comparacao: ComparacaoReceitaEstadualDTO | null,
 ): EmendasEstaduaisTransferenciaEspecialDTO | null {
   const emendas = estaduais.emendas.filter(
     (emenda) => emenda.modalidade === "transferencia_especial",
@@ -118,7 +112,8 @@ function montarEstadual(
     quantidadeEmendas: emendas.length,
     emendasSemPagoInformado: emendas.length - pagos.length,
     posicaoExecucao: estaduais.posicaoExecucao,
-    arrecadadoOutrasTransferencias: comparacao.arrecadadoOutrasTransferencias,
+    arrecadadoOutrasTransferencias:
+      comparacao?.arrecadadoOutrasTransferencias ?? null,
   };
 }
 
@@ -134,7 +129,7 @@ export function montarEmendasReceitas({
   federais: EmendasFederaisDTO;
   semDadoDaUniao: boolean;
   estaduais: EmendasEstaduaisDTO;
-  comparacaoEstadual: ComparacaoReceitaEstadualDTO;
+  comparacaoEstadual: ComparacaoReceitaEstadualDTO | null;
   programado: ProgramadoDTO;
 }): EmendasReceitasDTO {
   const recebido = montarRecebidoFederal(federais);
@@ -181,22 +176,26 @@ export function montarEmendasReceitas({
 
 /**
  * Emendas do ano em três estágios que nunca se somam: recebido (União), previsto/pago (Estado) e programado
- * (cadastro da Prefeitura). O programado vem do mart; as demais fontes falham sozinhas, sem derrubar o bloco.
+ * (cadastro da Prefeitura). O programado vem do mart e o estadual de quem chama (a página já o carrega para a tabela).
  */
-export async function getEmendasReceitas(
-  portalSlug: string,
-  ano: number,
-  programado: ProgramadoDTO,
-): Promise<EmendasReceitasDTO> {
+export async function getEmendasReceitas({
+  portalSlug,
+  ano,
+  programado,
+  estaduais,
+  comparacaoEstadual,
+}: {
+  portalSlug: string;
+  ano: number;
+  programado: ProgramadoDTO;
+  estaduais: EmendasEstaduaisDTO;
+  comparacaoEstadual: ComparacaoReceitaEstadualDTO | null;
+}): Promise<EmendasReceitasDTO> {
   const federais = await getEmendasFederais({ portalSlug, ano });
   // Sem emenda no ano, olha todos os anos: só quem não tem nenhuma linha da União é "sem dado".
   const semDadoDaUniao =
     federais.totais.quantidadeEmendas === 0 &&
     (await getEmendasFederais({ portalSlug })).totais.quantidadeEmendas === 0;
-  const [estaduais, comparacaoEstadual] = await Promise.all([
-    getEmendasEstaduais(portalSlug, ano),
-    getComparacaoReceitaEstadual(portalSlug, ano),
-  ]);
   return montarEmendasReceitas({
     ano,
     federais,
