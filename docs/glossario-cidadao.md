@@ -120,6 +120,8 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Empresário individual | Empresa de uma só pessoa; aparece só pelo rótulo e pelo CNPJ, porque o nome costuma ser o da pessoa | Nome ou CPF da pessoa |
 | Quem recebeu (nome não exibido) | Favorecido cujo nome o portal não exibe por poder conter dado pessoal; o CNPJ continua visível | "Oculto", "suspeito" |
 | Gasto com pessoal sobre a receita (RGF) | Quanto da receita a Prefeitura gastou com pessoal nos últimos 12 meses, segundo o Relatório de Gestão Fiscal (RGF) que ela mesma enviou ao Tesouro Nacional; é o número oficial, não calculado pelo portal. O limite legal vem ao lado | "Folha", "Estourou" sem o limite ao lado |
+| Folha de pagamento | Soma dos proventos brutos pagos aos servidores no ano, segundo o portal da Prefeitura. Não é a conta do limite da lei, que usa 12 meses e inclui encargos do empregador | "Gasto com pessoal" para o mesmo número |
+| Vínculo reclassificado | Servidor cujo vínculo aparece no portal da Prefeitura diferente da função que exerce (por exemplo, cargo em comissão cadastrado em outra categoria). É problema de cadastro, não indica irregularidade | "Irregular", "fraude" |
 | Tesouro Nacional (Siconfi) | Órgão federal que recebe os relatórios fiscais que cada Prefeitura envia. O portal mostra os números como foram enviados | "Auditado", "conferido" |
 | RGF (Relatório de Gestão Fiscal) | Relatório que a Prefeitura envia ao Tesouro Nacional sobre gasto com pessoal e dívida | RGF sem explicar |
 | SIOPS | Sistema do governo federal em que a Prefeitura informa quanto aplica em saúde. O portal mostra o número como o governo federal o publicou | "Conferido pelo portal", "auditado" |

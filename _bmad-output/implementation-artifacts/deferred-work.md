@@ -734,3 +734,10 @@ status: open
 - `origem_reservado` e `vinculo_reservado` repetem a lógica de `empenhado_calc` (coalesce/rateio). Extrair a fonte escolhida num CTE e reaproveitar, com os testes dbt no ar.
 - Contrato com só restos pagos no ano marcado `inexecutado` e contado em "Contratos ainda sem pagamento do valor reservado" na home: sem story.
 - Sem validação no banco (5545 fora do ar): `contratos-servicos-vigentes-historico.spec.ts`, o caso de itens por entidade em `licitacoes-metrics.spec.ts`, o unit test dbt de `fct_licitacoes_itens` com CNPJ compartilhado e o seed com as colunas novas.
+
+## Deferred from: implementation of spec-29-4 pessoal (2026-12-11)
+
+- Imagem OG de `/pessoal` (`opengraph-image.tsx`) segue com o desenho antigo (total da folha, LRF, total pago, chefias); alinhar à nova Resposta fica para uma story própria.
+- `PessoalRegimeSection` ainda tem eyebrow "Consolidado Municipal" e cards de regime com o layout anterior; revisão visual dos cards fica fora desta story.
+- Sem prints antes/depois (390px e desktop) de `/pessoal`: a conferência visual é manual.
+

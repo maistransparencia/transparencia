@@ -115,7 +115,7 @@ describe("buildPessoalViewModel", () => {
         ],
       }),
     );
-    expect(vmNormal.folhaKpi.title).toBe("Gasto com Pessoal (LRF)");
+    expect(vmNormal.folhaKpi.title).toBe("Gasto com pessoal sobre a receita");
     expect(vmNormal.folhaKpi.subtext).toBe("Dentro dos limites da lei.");
     expect(vmNormal.folhaKpi.alert).toBe(false);
 
@@ -133,7 +133,7 @@ describe("buildPessoalViewModel", () => {
         ],
       }),
     );
-    expect(vmAlerta.folhaKpi.title).toBe("Gasto com Pessoal (LRF)");
+    expect(vmAlerta.folhaKpi.title).toBe("Gasto com pessoal sobre a receita");
     expect(vmAlerta.folhaKpi.subtext).toBe(
       "Acima do limite de alerta (48,6%).",
     );
@@ -153,7 +153,9 @@ describe("buildPessoalViewModel", () => {
         ],
       }),
     );
-    expect(vmPrudencial.folhaKpi.title).toBe("Gasto com Pessoal (LRF)");
+    expect(vmPrudencial.folhaKpi.title).toBe(
+      "Gasto com pessoal sobre a receita",
+    );
     expect(vmPrudencial.folhaKpi.subtext).toBe("Acima do limite prudencial.");
     expect(vmPrudencial.folhaKpi.alert).toBe(true);
 
@@ -171,7 +173,7 @@ describe("buildPessoalViewModel", () => {
         ],
       }),
     );
-    expect(vmEstouro.folhaKpi.title).toBe("Gasto com Pessoal (LRF)");
+    expect(vmEstouro.folhaKpi.title).toBe("Gasto com pessoal sobre a receita");
     expect(vmEstouro.folhaKpi.subtext).toBe("Acima do teto da lei.");
     expect(vmEstouro.folhaKpi.alert).toBe(true);
   });
@@ -217,7 +219,9 @@ describe("buildPessoalViewModel", () => {
       }),
     );
     expect(vm.isEntidadeFiltrada).toBe(true);
-    expect(vm.folhaKpi.title).toBe("Pessoal / Receita Municipal");
+    expect(vm.folhaKpi.title).toBe(
+      "Folha do órgão sobre a receita do município",
+    );
     expect(vm.folhaKpi.subtext).toBe(
       "impacto no teto da LRF do município (54%)",
     );
@@ -337,7 +341,9 @@ describe("buildPessoalViewModel", () => {
     expect(vm.origemPercentual).toBe("estimativa");
     expect(vm.percentualExibido).toBe(52);
     expect(vm.folhaTrend).toBeUndefined();
-    expect(vm.folhaKpi.title).toBe("Gasto com Pessoal (estimativa)");
+    expect(vm.folhaKpi.title).toBe(
+      "Gasto com pessoal sobre a receita (estimativa)",
+    );
     expect(vm.folhaKpi.alert).toBe(false);
     expect(vm.folhaKpi.subtext).toBe("");
     expect(vm.barraLimitesLrf).toBeNull();

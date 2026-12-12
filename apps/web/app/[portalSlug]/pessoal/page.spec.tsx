@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { buildSituacaoCidadeCards } from "@/lib/situacao-cidade";
 import type { loadPessoalData } from "./loader";
 
 // Sem banco nos testes de página: nenhuma cidade fica sem provedor municipal.
@@ -92,7 +93,9 @@ describe("PessoalPage", () => {
     const element = await PessoalPage(props);
     render(element);
 
-    expect(screen.getByText("Folha de Pagamento")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Folha de pagamento" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Chefias ocupadas por concursados"),
     ).toBeInTheDocument();
@@ -102,7 +105,7 @@ describe("PessoalPage", () => {
     loadPessoalDataMock.mockResolvedValue(makeRaw());
     render(await PessoalPage(props));
     expect(screen.getByTestId("pessoal-destaque")).toHaveTextContent(
-      "Soma dos proventos brutos da folha de pagamento da Prefeitura no ano.",
+      "Salários e vantagens pagos aos servidores no ano, antes dos descontos.",
     );
   });
 
@@ -118,7 +121,7 @@ describe("PessoalPage", () => {
     );
     render(await PessoalPage(props));
     expect(screen.getByTestId("pessoal-destaque")).toHaveTextContent(
-      /Soma dos proventos brutos da folha de pagamento da Prefeitura no período \(.+\)/,
+      /Salários e vantagens pagos aos servidores no período \(.+\), antes dos descontos/,
     );
   });
 
@@ -173,7 +176,7 @@ describe("PessoalPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /Quadro e Folha por Regime Jurídico/i,
+        name: "Quantos servidores a Prefeitura tem e de que tipo?",
       }),
     ).toBeInTheDocument();
     expect(
@@ -201,7 +204,8 @@ describe("PessoalPage", () => {
     render(await PessoalPage(props));
 
     const destaque = screen.getByTestId("pessoal-lrf-destaque");
-    expect(destaque).toHaveTextContent("Gasto com Pessoal (LRF)");
+    expect(destaque).toHaveTextContent("Gasto com pessoal sobre a receita");
+    expect(destaque).toHaveTextContent(/A Prefeitura respeitou o limite/);
     expect(destaque.querySelector(".stat-value-lg")?.textContent).toBe(
       "47,16%",
     );
@@ -212,6 +216,13 @@ describe("PessoalPage", () => {
     expect(destaque).toHaveTextContent("Dentro dos limites da lei.");
     expect(screen.getByTestId("pessoal-lrf-detalhes")).toHaveTextContent(
       "Ver detalhes",
+    );
+    // Os valores do limite ficam à vista; "Ver detalhes" guarda só a nota técnica.
+    const valores = screen.getByTestId("pessoal-lrf-valores");
+    expect(valores).toHaveTextContent("Gasto com pessoal em 12 meses");
+    expect(valores).toHaveTextContent("Receita-base do limite");
+    expect(screen.getByTestId("pessoal-lrf-detalhes").contains(valores)).toBe(
+      false,
     );
     const barra = screen.getByRole("meter", {
       name: "Gasto com pessoal sobre a receita",
@@ -244,7 +255,9 @@ describe("PessoalPage", () => {
     render(await PessoalPage(props));
 
     const destaque = screen.getByTestId("pessoal-lrf-destaque");
-    expect(destaque).toHaveTextContent("Gasto com Pessoal (estimativa)");
+    expect(destaque).toHaveTextContent(
+      "Gasto com pessoal sobre a receita (estimativa)",
+    );
     expect(destaque).toHaveTextContent("Estimativa do portal");
     expect(destaque).not.toHaveTextContent("Teto:");
     expect(destaque).not.toHaveTextContent("Acima do");
@@ -317,5 +330,144 @@ describe("PessoalPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("+10 p.p. vs 2023")).toBeInTheDocument();
     expect(screen.getByText("+10% vs 2023")).toBeInTheDocument();
+  });
+
+  it("o primeiro h2 é a pergunta do limite, no tempo certo do ano", async () => {
+    const comRgf = (isCurrentYear: boolean) =>
+      makeRaw({
+        context: { selectedYear: 2024, isCurrentYear, entidadesIds: undefined },
+        folhaData: [
+          {
+            ano: 2024,
+            totalFolha: 1000,
+            totalPago: 900,
+            receitaCorrenteLiquida: 2000,
+            percentualFolha: 40,
+            rgf: rgfDe(47.16, "normal"),
+            rgfAnoAnteriorMesmoPeriodo: null,
+            limitesLrf: { maximo: 54, prudencial: 51.3, alerta: 48.6 },
+          },
+        ],
+      });
+    loadPessoalDataMock.mockResolvedValue(comRgf(true));
+    const { unmount } = render(await PessoalPage(props));
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(
+      "A Prefeitura respeita o limite de gasto com pessoal?",
+    );
+    unmount();
+    loadPessoalDataMock.mockResolvedValue(comRgf(false));
+    render(await PessoalPage(props));
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(
+      "A Prefeitura respeitou o limite de gasto com pessoal em 2024?",
+    );
+  });
+
+  it.each([
+    ["número oficial", {}],
+    ["período a conferir", { dadoAConferir: true }],
+    ["período oculto", { ocultoPorAnoAnterior: true }],
+  ])(
+    "paridade com o card da home: a manchete é idêntica (%s)",
+    async (_, parcial) => {
+      const rgf = { ...rgfDe(53.87, "alerta"), ...parcial };
+      loadPessoalDataMock.mockResolvedValue(
+        makeRaw({
+          folhaData: [
+            {
+              ano: 2024,
+              totalFolha: 1000,
+              totalPago: 900,
+              receitaCorrenteLiquida: 2000,
+              percentualFolha: 40,
+              rgf,
+              rgfAnoAnteriorMesmoPeriodo: null,
+              limitesLrf: { maximo: 54, prudencial: 51.3, alerta: 48.6 },
+            },
+          ],
+        }),
+      );
+      render(await PessoalPage(props));
+      const mancheteDaPagina = screen
+        .getByTestId("pessoal-lrf-destaque")
+        .querySelector(".stat-value-lg")?.textContent;
+      const cardDaHome = buildSituacaoCidadeCards({
+        vereditos: [],
+        ano: 2024,
+        isCurrentYear: false,
+        lrfPessoal: { ...rgf, ano: 2024, limites: null } as never,
+        lrfDetailUrl: "/p/pessoal",
+      } as never).find((c) => c.area === "lrf");
+      expect(mancheteDaPagina).toBe(cardDaHome?.manchete);
+    },
+  );
+
+  it("com órgão filtrado a pergunta é a do órgão e não há barra de limites", async () => {
+    loadPessoalDataMock.mockResolvedValue(
+      makeRaw({
+        context: {
+          selectedYear: 2024,
+          isCurrentYear: false,
+          entidadesIds: ["1"],
+        },
+      }),
+    );
+    render(await PessoalPage(props));
+    expect(screen.getAllByRole("heading", { level: 2 })[0]).toHaveTextContent(
+      "Quanto a folha deste órgão pesa na receita do município?",
+    );
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+  });
+
+  it("'Para fiscalizar' traz proventos e vínculos recolhidos; sem conteúdo, não aparece", async () => {
+    loadPessoalDataMock.mockResolvedValue(makeRaw());
+    const { unmount } = render(await PessoalPage(props));
+    expect(document.getElementById("para-fiscalizar")).toBeNull();
+    unmount();
+
+    loadPessoalDataMock.mockResolvedValue(
+      makeRaw({
+        distribuicaoProventos: [
+          { faixa: "Até R$ 2 mil", min: 0, max: 2000, count: 30 },
+          { faixa: "R$ 2 a 4 mil", min: 2000, max: 4000, count: 20 },
+        ],
+        totalDivergencias: 2,
+        servidoresDivergentes: [
+          {
+            matricula: "1",
+            cargo: "Assessor",
+            orgaoNome: "Gabinete",
+            categoriaRegime: "comissionado",
+            categoriaFuncional: "Comissionado",
+            vinculo: "Estatutário",
+            formaProvimento: "Nomeação",
+            proventos: 1000,
+          },
+        ],
+      }),
+    );
+    render(await PessoalPage(props));
+    const zona = document.getElementById("para-fiscalizar");
+    expect(zona).not.toBeNull();
+    expect(zona).toHaveTextContent("Quanto ganham os servidores, por faixa?");
+    expect(zona).toHaveTextContent("50 servidores, em 2 faixas de proventos");
+    expect(zona).toHaveTextContent(
+      "Quais servidores têm o vínculo reclassificado?",
+    );
+    expect(zona).toHaveTextContent("2 servidores, com busca e planilha");
+    expect(document.getElementById("vinculos-reclassificados")).not.toBeNull();
+  });
+
+  it("sem vínculos reclassificados o item da zona não aparece", async () => {
+    loadPessoalDataMock.mockResolvedValue(
+      makeRaw({
+        distribuicaoProventos: [
+          { faixa: "Até R$ 2 mil", min: 0, max: 2000, count: 30 },
+        ],
+        totalDivergencias: 0,
+      }),
+    );
+    render(await PessoalPage(props));
+    expect(document.getElementById("vinculos-reclassificados")).toBeNull();
+    expect(document.getElementById("proventos-por-faixa")).not.toBeNull();
   });
 });

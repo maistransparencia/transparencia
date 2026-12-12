@@ -161,6 +161,29 @@ describe("PessoalSemProvedor: ano da seção", () => {
     expect(rgfMock).not.toHaveBeenCalled();
   });
 
+  it("segue a anatomia: h1 curto, pergunta do limite no h2 e a manchete do helper compartilhado", async () => {
+    anosMock.mockResolvedValue([anoCorrente, anterior]);
+    rgfMock.mockResolvedValue(rgf(anterior));
+
+    render(
+      await PessoalSemProvedor({
+        portalSlug: "cidade",
+        searchParams: { ano: String(anterior) },
+      }),
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Gasto com pessoal" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: `A Prefeitura respeitou o limite de gasto com pessoal em ${anterior}?`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Quanto a Prefeitura pagou em folha/)).toBeNull();
+  });
+
   it("?ano= explícito com dado é respeitado, sem redirecionar", async () => {
     anosMock.mockResolvedValue([anoCorrente, anterior]);
     rgfMock.mockResolvedValue(rgf(anterior));
