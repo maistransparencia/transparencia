@@ -41,10 +41,12 @@ export function OrcamentoPagoSection({
               label="Pago em relação ao orçamento autorizado"
               valueText={`${resposta.percentualTexto} do orçamento autorizado`}
             />
-            <p className="caption">{resposta.contexto}</p>
-            {resposta.comparacaoAnoAnterior ? (
-              <p className="caption">{resposta.comparacaoAnoAnterior}</p>
-            ) : null}
+            <div className="space-y-1">
+              <p className="caption">{resposta.contexto}</p>
+              {resposta.comparacaoAnoAnterior ? (
+                <p className="caption">{resposta.comparacaoAnoAnterior}</p>
+              ) : null}
+            </div>
           </>
         ) : (
           <p className="caption">{resposta.contexto}</p>

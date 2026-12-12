@@ -579,7 +579,7 @@ describe("respostaExecucaoOrcamento", () => {
     );
     expect(resposta.percentualTexto).toBe("60,0%");
     expect(resposta.contexto).toContain("60,0% dos");
-    expect(resposta.comparacaoAnoAnterior).toContain("em 2023");
+    expect(resposta.comparacaoAnoAnterior).toContain("Em 2023");
     expect(resposta.comparacaoAnoAnterior).toContain("91,0%");
   });
 

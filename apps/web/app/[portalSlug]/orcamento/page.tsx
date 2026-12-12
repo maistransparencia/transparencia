@@ -124,21 +124,20 @@ export default async function OrcamentoPage({
             valueText={`${resposta.percentualTexto} do orçamento autorizado`}
           />
         ) : null}
-        <p className="caption">{resposta.contexto}</p>
-        {resposta.comparacaoAnoAnterior ? (
-          <p className="caption" data-testid="orcamento-ano-anterior">
-            {resposta.comparacaoAnoAnterior} Os pagamentos variam de mês para
-            mês.
-          </p>
-        ) : null}
-        {restosPagosNoAno > 0 ? (
-          <p className="caption" data-testid="orcamento-restos-pagos">
-            Em {selectedYear}, a Prefeitura também pagou{" "}
-            {fmtCompact(restosPagosNoAno)} por contas de anos anteriores (restos
-            a pagar). Esse valor não entra no percentual acima, que considera só
-            o orçamento de {selectedYear}.
-          </p>
-        ) : null}
+        <div className="space-y-1">
+          <p className="caption">{resposta.contexto}</p>
+          {resposta.comparacaoAnoAnterior ? (
+            <p className="caption" data-testid="orcamento-ano-anterior">
+              {resposta.comparacaoAnoAnterior}
+            </p>
+          ) : null}
+          {restosPagosNoAno > 0 ? (
+            <p className="caption" data-testid="orcamento-restos-pagos">
+              Fora desse percentual: {fmtCompact(restosPagosNoAno)} pagos em{" "}
+              {selectedYear} por contas de anos anteriores (restos a pagar).
+            </p>
+          ) : null}
+        </div>
         {rodape}
       </section>
 

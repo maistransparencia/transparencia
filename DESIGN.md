@@ -324,6 +324,7 @@ Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading
 **Elementos base têm margem zero.** O espaço é sempre do contêiner (`space-y-*`, `gap-*`). Isso evita `mt-0` e `-mt-2` espalhados.
 
 - **`section`** é o papel de ritmo, sem moldura: `{spacing.section-gap}` entre blocos e `{spacing.section-heading-gap}` entre título e conteúdo. É o único lugar com regra de espaçamento vertical.
+- **Texto de apoio em sequência** (várias `caption` ou notas seguidas, como contexto, comparação e aviso sob um valor): agrupar num único contêiner com `space-y-1`, nunca soltas no `space-y-4`/`space-y-6` da seção. O grupo conta como um bloco só; o espaço da seção fica entre o grupo e os blocos vizinhos.
 - **Texto corrido** (termos, privacidade): contêiner com `{spacing.text-flow-gap}` entre parágrafos. Sem `@tailwindcss/typography`.
 - **Grade de indicadores:** `dl` em grade com `{spacing.indicator-grid-gap}`, colunas conforme a largura (`auto-fit`, mínimo `13rem`). Cada indicador é `div > dt + dd`.
 - **Gutter mínimo** de 16px em todas as larguras.
