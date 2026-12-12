@@ -213,23 +213,38 @@ export default async function PessoalPage({
           )}
         </p>
         {rgf && !dadoAConferirLrf && !periodoOcultoLrf ? (
-          <dl
-            className="grid gap-4 sm:grid-cols-2"
-            data-testid="pessoal-lrf-valores"
-          >
-            <div>
-              <dt className="eyebrow">
-                Gasto com pessoal em 12 meses ({periodoRgfRotulo})
-              </dt>
-              <dd>{fmtCompact(rgf.despesaPessoal12Meses)}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">
-                Receita-base do limite (receita corrente líquida ajustada)
-              </dt>
-              <dd>{fmtCompact(rgf.receitaCorrenteLiquidaAjustada)}</dd>
-            </div>
-          </dl>
+          <div className="panel space-y-3" data-testid="pessoal-lrf-valores">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="eyebrow">
+                  Gasto com pessoal em 12 meses ({periodoRgfRotulo})
+                </dt>
+                <dd className="stat-value">
+                  {fmtCompact(rgf.despesaPessoal12Meses)}
+                </dd>
+              </div>
+              <div>
+                <dt className="eyebrow">
+                  Receita-base do limite (receita corrente líquida ajustada)
+                </dt>
+                <dd className="stat-value">
+                  {fmtCompact(rgf.receitaCorrenteLiquidaAjustada)}
+                </dd>
+              </div>
+            </dl>
+            <p className="caption">
+              Este gasto é maior que a folha paga, mostrada logo abaixo, porque
+              a conta da lei é outra: soma os 12 meses até o fim do período (não
+              só os meses do ano) e inclui os encargos do empregador, como a
+              contribuição à previdência. A folha do portal soma só os proventos
+              brutos pagos aos servidores. Não dá para abrir a diferença item a
+              item com os dados publicados.{" "}
+              <LeiLink
+                label="Lei de Responsabilidade Fiscal, art. 18"
+                url={urlLegislacao("lrf", "art18")}
+              />
+            </p>
+          </div>
         ) : null}
         {rgf ? (
           <details className="group" data-testid="pessoal-lrf-detalhes">
@@ -312,13 +327,8 @@ export default async function PessoalPage({
         </p>
         {rgf ? (
           <p className="caption">
-            Serve para acompanhar o que sai a cada mês. O limite da lei usa
-            outra conta (12 meses, com encargos do empregador), por isso o valor
-            é diferente.{" "}
-            <LeiLink
-              label="Lei de Responsabilidade Fiscal, art. 18"
-              url={urlLegislacao("lrf", "art18")}
-            />
+            Serve para acompanhar o que sai a cada mês. Não é o número do limite
+            da lei, que usa outra conta (veja a explicação acima).
           </p>
         ) : null}
         <CardRodape {...sourceLine} />
