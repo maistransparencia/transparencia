@@ -153,6 +153,10 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     emendasReceitas: raw.emendasReceitas?.temEmendas
       ? raw.emendasReceitas
       : null,
+    emendasCadastro: raw.emendasCadastro,
+    emendasEstaduais: raw.emendasEstaduais,
+    comparacaoReceitaEstadual: raw.comparacaoReceitaEstadual ?? undefined,
+    fontesEmendas: raw.fontesEmendas,
     rec,
     totalArr,
     totalPrev,

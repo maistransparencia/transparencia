@@ -179,9 +179,12 @@ function resumirDestinos(dados: EmendasEstaduaisDTO): string {
 export function EmendasEstaduaisBloco({
   dados,
   comparacaoReceita,
+  tamanhoPagina,
 }: {
   dados: EmendasEstaduaisDTO;
   comparacaoReceita?: ComparacaoReceitaEstadualDTO;
+  /** Linhas por página da tabela; sem valor, mostra todas as emendas. */
+  tamanhoPagina?: number;
 }) {
   const [totalVisivel, setTotalVisivel] = useState<number | null>(null);
   const aoFiltrar = useCallback((rows: { valor: number | null }[]) => {
@@ -228,6 +231,7 @@ export function EmendasEstaduaisBloco({
           <p className="caption">{resumirDestinos(dados)}</p>
           <DenseTable
             sortable
+            pageSize={tamanhoPagina}
             data={tabela}
             columns={colunas(total)}
             onFilteredDataChange={aoFiltrar}

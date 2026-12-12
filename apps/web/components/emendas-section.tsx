@@ -39,6 +39,8 @@ export interface SaudeEmendaItem {
   empenhado: number | null;
   autor: string;
   origem?: string;
+  /** Órgão da Prefeitura para o qual a emenda foi cadastrada. */
+  orgaoDestino?: string | null;
   tipoEmenda: string;
   esferaOrigem: string;
   atoNormativo: string;
@@ -75,6 +77,10 @@ export interface EmendasSectionProps {
   comparacaoReceitaEstadual?: ComparacaoReceitaEstadualDTO;
   /** Fontes do Estado, do Governo federal e da Prefeitura. */
   fontes?: FonteEmendaDTO[];
+  /** Linhas por página da tabela; sem valor, a tabela mostra todas as emendas. */
+  tamanhoPagina?: number;
+  /** Esconde a conferência com a receita (valor igual, número da proposta): em páginas onde "recebido" só vem de fonte que mede recebimento. */
+  semConferenciaNaReceita?: boolean;
 }
 
 const TITULO_PADRAO = "Emendas parlamentares destinadas à Saúde";
@@ -131,6 +137,8 @@ export function EmendasSection({
   portalSlug,
   titulo = TITULO_PADRAO,
   descricao = DESCRICAO_PADRAO,
+  tamanhoPagina,
+  semConferenciaNaReceita = false,
   id,
   resumo,
   emendasEstaduais,
@@ -315,17 +323,19 @@ export function EmendasSection({
     >
       {countEmendas > 0 && (
         <>
-          <IndicatorPanel columns={4}>
+          <IndicatorPanel columns={semConferenciaNaReceita ? 3 : 4}>
             <Indicator
               label="Autorizado"
               value={fmtCompact(emendasStats.totalAutorizado)}
               note="valor das emendas"
             />
-            <Indicator
-              label="Confirmada na receita"
-              value={fmtCompact(totalRecebidoFundo)}
-              note={`${fmtPercent(percentualRecebido)} do autorizado, pelo número da proposta`}
-            />
+            {!semConferenciaNaReceita && (
+              <Indicator
+                label="Confirmada na receita"
+                value={fmtCompact(totalRecebidoFundo)}
+                note={`${fmtPercent(percentualRecebido)} do autorizado, pelo número da proposta`}
+              />
+            )}
             <Indicator
               label="Empenhado no cadastro"
               value={fmtCompact(emendasStats.totalEmpenhado)}
@@ -337,7 +347,7 @@ export function EmendasSection({
             />
           </IndicatorPanel>
 
-          {emendasStats.totalAutorizado > 0 && (
+          {!semConferenciaNaReceita && emendasStats.totalAutorizado > 0 && (
             <AlertBox type="info" title="O dinheiro das emendas chegou?">
               {fmtCompact(emendasStats.totalAutorizado)} foram destinados por
               emendas.{" "}
@@ -371,6 +381,7 @@ export function EmendasSection({
           <div className="space-y-2">
             <DenseTable
               sortable
+              pageSize={tamanhoPagina}
               data={tableData}
               onFilteredDataChange={handleFilteredDataChange}
               columns={emendasCols}
@@ -407,36 +418,68 @@ export function EmendasSection({
                       </div>
                     </dl>
                     <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <dt className="eyebrow">Receita correspondente</dt>
-                        <dd className="text-ink mt-1">
-                          {row.receitaDescricao
-                            ? toTitleCase(row.receitaDescricao)
-                            : "Nenhuma receita identificada para esta emenda."}
-                        </dd>
-                        {row.receitaCodigo ? (
-                          <dd className="caption">
-                            Código contábil {row.receitaCodigo}
+                      {row.orgaoDestino && (
+                        <div>
+                          <dt className="eyebrow">Órgão de destino</dt>
+                          <dd className="text-ink mt-1">
+                            {toTitleCase(row.orgaoDestino)}
                           </dd>
-                        ) : null}
-                      </div>
-                      <div>
-                        <dt className="eyebrow">Como foi identificada</dt>
-                        <dd className="text-ink mt-1">
-                          {row.receitaDescricao
-                            ? confirmada
-                              ? "Pelo valor e pelo número da proposta."
-                              : "Só pelo valor, sem o número da proposta. Pode ser coincidência."
-                            : "Não há receita com o mesmo valor ou o mesmo número de proposta."}
-                        </dd>
-                      </div>
+                        </div>
+                      )}
+                      {semConferenciaNaReceita && (
+                        <>
+                          <div className="hidden sm:block">
+                            <dt className="eyebrow">Proposta</dt>
+                            <dd className="text-ink mt-1">
+                              {row.numero || "—"}
+                            </dd>
+                          </div>
+                          <div className="hidden sm:block">
+                            <dt className="eyebrow">Destinação</dt>
+                            <dd className="text-ink mt-1">
+                              {row.destinacao
+                                ? toTitleCase(row.destinacao)
+                                : "—"}
+                            </dd>
+                          </div>
+                        </>
+                      )}
                     </dl>
-                    {row.receitaDescricao ? (
-                      <p className="caption">
-                        Para conferir, procure essa descrição no portal oficial
-                        do município.
-                      </p>
-                    ) : null}
+                    {!semConferenciaNaReceita && (
+                      <>
+                        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <dt className="eyebrow">Receita correspondente</dt>
+                            <dd className="text-ink mt-1">
+                              {row.receitaDescricao
+                                ? toTitleCase(row.receitaDescricao)
+                                : "Nenhuma receita identificada para esta emenda."}
+                            </dd>
+                            {row.receitaCodigo ? (
+                              <dd className="caption">
+                                Código contábil {row.receitaCodigo}
+                              </dd>
+                            ) : null}
+                          </div>
+                          <div>
+                            <dt className="eyebrow">Como foi identificada</dt>
+                            <dd className="text-ink mt-1">
+                              {row.receitaDescricao
+                                ? confirmada
+                                  ? "Pelo valor e pelo número da proposta."
+                                  : "Só pelo valor, sem o número da proposta. Pode ser coincidência."
+                                : "Não há receita com o mesmo valor ou o mesmo número de proposta."}
+                            </dd>
+                          </div>
+                        </dl>
+                        {row.receitaDescricao ? (
+                          <p className="caption">
+                            Para conferir, procure essa descrição no portal
+                            oficial do município.
+                          </p>
+                        ) : null}
+                      </>
+                    )}
                     {qtd > 0 ? (
                       <button
                         type="button"
@@ -454,9 +497,15 @@ export function EmendasSection({
                 const rastreio = (() => {
                   if (qtd > 0)
                     return `${qtd} ${qtd === 1 ? "empenho" : "empenhos"}`;
-                  if (row.recebimentoFundo === "confirmado_por_proposta")
+                  if (
+                    !semConferenciaNaReceita &&
+                    row.recebimentoFundo === "confirmado_por_proposta"
+                  )
                     return "Aparece na receita";
-                  if (row.recebimentoFundo === "valor_igual")
+                  if (
+                    !semConferenciaNaReceita &&
+                    row.recebimentoFundo === "valor_igual"
+                  )
                     return "Receita de mesmo valor";
                   if ((row.empenhado ?? 0) > 0)
                     return "Empenho sem notas ligadas";
@@ -521,6 +570,7 @@ export function EmendasSection({
         <EmendasEstaduaisBloco
           dados={emendasEstaduais}
           comparacaoReceita={comparacaoReceitaEstadual}
+          tamanhoPagina={tamanhoPagina}
         />
       )}
 

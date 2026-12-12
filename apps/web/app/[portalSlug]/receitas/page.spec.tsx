@@ -53,6 +53,29 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
     },
     fonte: makeFonte(),
     emendasReceitas: null,
+    emendasCadastro: {
+      totalAutorizado: 0,
+      totalEmpenhado: 0,
+      totalRecebidoFundo: 0,
+      totalReceitaPossivel: 0,
+      taxaEmpenho: 0,
+      maiorEmenda: 0,
+      lista: [],
+    },
+    emendasEstaduais: {
+      ano: null,
+      situacao: "sem_fonte",
+      fontes: [],
+      emendas: [],
+      totalChegaPrefeitura: 0,
+      totalEstadoExecuta: 0,
+      totalOrganizacao: 0,
+      totalNaoIdentificado: 0,
+      totalIndicado: 0,
+      posicaoExecucao: null,
+    },
+    comparacaoReceitaEstadual: null,
+    fontesEmendas: [],
     frescorFontes: [
       {
         fonte: "portal_municipal",
@@ -305,6 +328,52 @@ describe("ReceitasPage", () => {
     render(await ReceitasPage(props));
     expect(
       screen.queryByText(/Programado pela Prefeitura/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lista em Para fiscalizar todas as emendas cadastradas pela Prefeitura", async () => {
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({
+        emendasCadastro: {
+          totalAutorizado: 1769411,
+          totalEmpenhado: 0,
+          totalRecebidoFundo: 0,
+          totalReceitaPossivel: 0,
+          taxaEmpenho: 0,
+          maiorEmenda: 1769411,
+          lista: [
+            {
+              id: "a-1",
+              numero: "202511",
+              objeto: "Atenção especializada",
+              valorAutorizado: 1769411,
+              empenhado: null,
+              autor: "Bancada",
+              tipoEmenda: "BANCADA",
+              esferaOrigem: "FEDERAL",
+              atoNormativo: "",
+              destinacao: "",
+            },
+          ],
+        },
+      }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText("Emendas cadastradas pela Prefeitura em 2024"),
+    ).toBeInTheDocument();
+    // "Recebido" só vem de fonte que mede recebimento: a conferência por valor igual na receita fica de fora.
+    expect(screen.queryByText("Confirmada na receita")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("O dinheiro das emendas chegou?"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem emendas cadastradas a seção não aparece", async () => {
+    loadReceitasDataMock.mockResolvedValue(makeRaw());
+    render(await ReceitasPage(props));
+    expect(
+      screen.queryByText("Emendas cadastradas pela Prefeitura em 2024"),
     ).not.toBeInTheDocument();
   });
 });
