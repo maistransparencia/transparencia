@@ -1,4 +1,5 @@
 import { cn, fmtCompact } from "@transparencia/ui";
+import { DetalhesRecolhiveis } from "./detalhes-recolhiveis";
 
 export interface EmendasCardProps {
   totalEmendas: number;
@@ -68,40 +69,51 @@ export function EmendasCard({
           Emendas parlamentares cadastradas pela Prefeitura
         </p>
 
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="stat-value">{fmtCompact(totalEmendas)}</span>
-          <span className="caption font-medium">
-            previstos nas emendas cadastradas pela Prefeitura. Já reservados
-            (empenhados) para gastos:
-          </span>
-          <span className="text-mute2 text-base font-semibold">
-            {fmtCompact(emendasTotalEmpenhado)}
-          </span>
+        <div className="space-y-1">
+          <p className="stat-value">{fmtCompact(totalEmendas)}</p>
+          <p className="caption">
+            Valor previsto no cadastro da Prefeitura, não o que já entrou no
+            caixa.
+          </p>
+          <p className="caption">
+            Já reservado (empenhado):{" "}
+            <span className="numeric text-ink font-semibold">
+              {fmtCompact(emendasTotalEmpenhado)}
+            </span>
+          </p>
         </div>
 
-        <p className="text-mute text-xs leading-relaxed">
-          Dinheiro indicado por parlamentares para obras e serviços do
-          município, de emendas federais e estaduais. É o valor previsto no
-          cadastro, não o que já entrou no caixa. É diferente dos repasses que
-          chegam todo mês por lei (FPM e ICMS).
-        </p>
-        <p className="text-mute text-xs leading-relaxed">
-          A divisão entre Pix e individuais é uma estimativa feita pelo texto do
-          cadastro. A transferência especial estadual é parecida com a Emenda
-          Pix federal. Nem tudo que o cadastro marca como "especial" é Pix: por
-          exemplo, "atenção especializada" é saúde.
-        </p>
+        <DetalhesRecolhiveis rotulo="Ver como calculamos">
+          <p className="caption">
+            Somamos as emendas federais e estaduais que a Prefeitura cadastrou.
+          </p>
+          <p className="caption">
+            Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
+          </p>
+          <p className="caption">
+            Separamos Pix e individuais pelo texto do cadastro. É uma
+            estimativa.
+          </p>
+          <p className="caption">
+            A transferência especial estadual é parecida com a Emenda Pix
+            federal.
+          </p>
+          <p className="caption">
+            Nem tudo que o cadastro chama de "especial" é Pix. "Atenção
+            especializada", por exemplo, é saúde.
+          </p>
+        </DetalhesRecolhiveis>
       </div>
 
       <div className="lg:border-line space-y-4 lg:col-span-6 lg:border-l lg:pl-6">
         <LinhaEmenda
-          rotulo="Emendas individuais, de bancada ou de comissão (estimativa)"
+          rotulo="Individuais, de bancada ou de comissão (estimativa)"
           valor={emendasIndividuais}
           percentual={percentualIndividuais}
           corBarra="bg-brand-fill"
         />
         <LinhaEmenda
-          rotulo="Emendas Pix e transferências especiais (estimativa, sem destino fixado)"
+          rotulo="Emendas Pix (estimativa)"
           valor={emendasPix}
           percentual={percentualPix}
           corBarra="bg-ok-fill"

@@ -244,8 +244,10 @@ describe("ReceitasPage", () => {
     loadReceitasDataMock.mockResolvedValue(makeRaw());
     render(await ReceitasPage(props));
     expect(
-      screen.getByText(/previstos nas emendas cadastradas pela Prefeitura/),
+      screen.getByText(/Valor previsto no cadastro da Prefeitura/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/atenção especializada/)).toBeInTheDocument();
+    expect(screen.getByText("Ver como calculamos")).toBeInTheDocument();
+    expect(screen.getByText("Emendas Pix (estimativa)")).toBeInTheDocument();
+    expect(screen.getByText(/"Atenção\s+especializada"/)).toBeInTheDocument();
   });
 });
