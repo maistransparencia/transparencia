@@ -327,7 +327,11 @@ export function EmendasSection({
             <Indicator
               label="Autorizado"
               value={fmtCompact(emendasStats.totalAutorizado)}
-              note="valor das emendas"
+              note={
+                semConferenciaNaReceita
+                  ? "programado no cadastro da Prefeitura"
+                  : "valor das emendas"
+              }
             />
             {!semConferenciaNaReceita && (
               <Indicator

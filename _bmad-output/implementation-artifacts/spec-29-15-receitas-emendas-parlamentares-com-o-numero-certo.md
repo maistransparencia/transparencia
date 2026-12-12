@@ -85,6 +85,7 @@ context:
 - Regra do Pix federal: `esfera_origem = FEDERAL`, tipo `individual` e texto com fronteira de palavra (`transferencia especial|pix`). Base legal conferida no texto da EC 105/2019 (planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc105.htm): o art. 166-A trata de "emendas individuais impositivas". Parecer de jurista/contador humano segue pendente (risco aceito, sem advogado/contador humano).
 - Resultado Porciúncula 2025 (5544): Pix 1.769.411 → 0; o valor aparece em bancada; total programado igual ao anterior (11.278.540).
 - Query nova `getEmendasReceitas` (`packages/db/src/queries/emendas-receitas.ts`): recebido federal (CGU), previsto/pago estadual (arquivo + régua da receita) e programado, sem somar estágios.
+- Revisão de apoio (sem parecer humano): `jurista-fiscal` confirmou no Planalto que o art. 166-A trata de emendas individuais impositivas; `contador-publico` não achou soma de estágios; textos revistos pelo `editor-cidadao` (aviso de cidade sem dado da União, rótulos programado/recebido/previsto). A tela não cita a EC 105, então não há link legal a pôr.
 - Painel: um só número grande (programado), "o que já chegou" em linhas.
 
 ## Spec Change Log

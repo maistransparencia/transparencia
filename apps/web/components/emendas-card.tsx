@@ -37,7 +37,7 @@ function LinhaValor({ rotulo, valor, nota, percentual }: LinhaValorProps) {
 
 function textoSemRecebido(semDadoDaUniao: boolean, ano: number): string {
   if (semDadoDaUniao)
-    return "O portal ainda não tem os valores que a União diz ter repassado a esta cidade.";
+    return "O portal ainda não tem os valores que a União diz ter repassado a esta cidade. Isso não quer dizer que nada chegou.";
   return `A União não registra emenda federal recebida pela cidade em ${ano}.`;
 }
 
@@ -47,7 +47,7 @@ function notaEstadual(
   >,
 ): string {
   const partes = [
-    "Previsto pelo Estado, não o que já entrou no caixa.",
+    "Previsto pelo Estado, segundo o arquivo do Estado (pode diferir do programado no cadastro). Não é o que já entrou no caixa.",
     especial.pago !== null &&
       `Já pago pelo Estado${especial.posicaoExecucao ? ` até ${especial.posicaoExecucao}` : ""}: ${fmtCompact(especial.pago)}.`,
     especial.emendasSemPagoInformado > 0 &&
@@ -68,7 +68,7 @@ export function EmendasCard({ emendas, className }: EmendasCardProps) {
     { rotulo: "Federais de bancada", valor: federal.programado.bancada },
     { rotulo: "Federais de comissão", valor: federal.programado.comissao },
     {
-      rotulo: "Federais de relator-geral e outras",
+      rotulo: "Federais indicadas pelo relator do orçamento e outras",
       valor: federal.programado.demais,
     },
     {
@@ -134,11 +134,12 @@ export function EmendasCard({ emendas, className }: EmendasCardProps) {
           Prefeitura e aos fundos municipais no ano. "Programado" é o valor que
           a Prefeitura cadastrou: ele pode ainda não ter chegado, e nunca se
           soma ao recebido. O valor estadual previsto vem do arquivo do Estado,
-          por isso pode diferir do programado no cadastro. O tipo de cada emenda
-          (individual, bancada ou comissão) vem do cadastro. A transferência
-          especial, chamada de Emenda Pix na esfera federal, só existe em emenda
-          individual. Não entram o FPM e o ICMS, repasses que chegam todo mês
-          por lei.
+          por isso pode diferir do programado no cadastro, e a transferência
+          especial estadual é identificada pelo texto do cadastro. O tipo de
+          cada emenda (individual, bancada ou comissão) vem do cadastro. A
+          transferência especial, chamada de Emenda Pix na esfera federal, só
+          existe em emenda individual. Não entram o FPM e o ICMS, repasses que
+          chegam todo mês por lei.
         </p>
       </DetalhesRecolhiveis>
     </section>

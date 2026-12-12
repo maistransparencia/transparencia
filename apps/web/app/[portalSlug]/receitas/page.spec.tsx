@@ -273,7 +273,7 @@ describe("ReceitasPage", () => {
     expect(screen.getByText("Federais de bancada")).toBeInTheDocument();
     expect(screen.getByText("Ver como calculamos")).toBeInTheDocument();
     expect(
-      screen.queryByText(/pelo texto do cadastro/i),
+      screen.queryByText(/Separamos Pix e individuais pelo texto/i),
     ).not.toBeInTheDocument();
   });
 
@@ -315,7 +315,7 @@ describe("ReceitasPage", () => {
     );
     render(await ReceitasPage(props));
     expect(
-      screen.getByText(/Previsto pelo Estado, não o que já entrou/),
+      screen.getByText(/Previsto pelo Estado, segundo o arquivo/),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/Segundo o Portal da Transparência da União/),

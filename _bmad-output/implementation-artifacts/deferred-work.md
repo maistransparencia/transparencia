@@ -757,3 +757,13 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
   summary: Carga federal da CGU sem linhas para Porciúncula, Natividade e Trajano de Moraes (89 de 92 portais têm `raw_emendas_federais`); investigar o casamento de nomes na carga (`elt/extract/emendas_federais.py`).
   evidence: leitura no banco local 5544 em 2026-12-12; exige `elt/extract`, que só roda com decisão do Julio. A 29.15 funciona sem esses dados (aviso na tela e valor programado do cadastro).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: classificar a transferência especial estadual por um campo da fonte, em vez do texto do cadastro (hoje `transferencia especial|pix` em resumo e destinação).
+  evidence: o cadastro estadual não traz campo estruturado para isso; um texto sem essas palavras cai em "outras emendas estaduais". A tela já diz que a identificação é pelo texto.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: reconciliar o programado estadual do cadastro com o previsto pelo Estado do arquivo estadual, que podem divergir (por exemplo R$ 1,3 mi x R$ 1,2 mi).
+  evidence: são fontes e estágios diferentes; a tela só avisa que podem diferir, sem conciliar emenda a emenda.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: parecer humano (contador e advogado) sobre "Emenda Pix federal = emenda individual" (EC 105/2019, art. 166-A) e sobre o texto "previsto pelo Estado".
+  evidence: risco aceito, sem parecer humano; a conferência foi feita com os skills contador-publico e jurista-fiscal e com o texto da emenda no Planalto.
