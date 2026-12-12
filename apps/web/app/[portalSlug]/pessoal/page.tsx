@@ -304,7 +304,7 @@ export default async function PessoalPage({
 
       <section
         id="total-pago"
-        className="scroll-mt-20 space-y-4"
+        className="scroll-mt-20 space-y-3"
         data-testid="pessoal-destaque"
       >
         <SectionHeader
@@ -314,23 +314,25 @@ export default async function PessoalPage({
               : `Quanto a Prefeitura pagou em folha em ${selectedYear}?`
           }
         />
-        <p className="stat-value">{fmtCompact(currentYearRow.totalFolha)}</p>
-        <p className="caption flex flex-wrap gap-x-3">
-          <span>
-            {isCurrentYear
-              ? `Soma dos proventos brutos da folha de pagamento da Prefeitura no período (${partialPeriod || "até agora"}).`
-              : "Soma dos proventos brutos da folha de pagamento da Prefeitura no ano."}
-          </span>
-          {!isCurrentYear && totalFolhaTrend && (
-            <span>{totalFolhaTrend.value}</span>
-          )}
-        </p>
-        {rgf ? (
-          <p className="caption">
-            Serve para acompanhar o que sai a cada mês. Não é o número do limite
-            da lei, que usa outra conta (veja a explicação acima).
+        <div className="space-y-1">
+          <p className="stat-value">{fmtCompact(currentYearRow.totalFolha)}</p>
+          <p className="caption flex flex-wrap gap-x-3">
+            <span>
+              {isCurrentYear
+                ? `Salários e vantagens pagos aos servidores no período (${partialPeriod || "até agora"}), antes dos descontos.`
+                : "Salários e vantagens pagos aos servidores no ano, antes dos descontos."}
+            </span>
+            {!isCurrentYear && totalFolhaTrend && (
+              <span>{totalFolhaTrend.value}</span>
+            )}
           </p>
-        ) : null}
+          {rgf ? (
+            <p className="caption">
+              Não é a conta do limite da lei: ela soma 12 meses e inclui
+              encargos do empregador (veja o quadro acima).
+            </p>
+          ) : null}
+        </div>
         <CardRodape {...sourceLine} />
       </section>
 

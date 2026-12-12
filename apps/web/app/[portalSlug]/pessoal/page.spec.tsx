@@ -105,7 +105,7 @@ describe("PessoalPage", () => {
     loadPessoalDataMock.mockResolvedValue(makeRaw());
     render(await PessoalPage(props));
     expect(screen.getByTestId("pessoal-destaque")).toHaveTextContent(
-      "Soma dos proventos brutos da folha de pagamento da Prefeitura no ano.",
+      "Salários e vantagens pagos aos servidores no ano, antes dos descontos.",
     );
   });
 
@@ -121,7 +121,7 @@ describe("PessoalPage", () => {
     );
     render(await PessoalPage(props));
     expect(screen.getByTestId("pessoal-destaque")).toHaveTextContent(
-      /Soma dos proventos brutos da folha de pagamento da Prefeitura no período \(.+\)/,
+      /Salários e vantagens pagos aos servidores no período \(.+\), antes dos descontos/,
     );
   });
 
