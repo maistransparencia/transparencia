@@ -33,7 +33,6 @@ function makeFonte(overrides: Record<string, unknown> = {}) {
     totalPrevisto: 1800,
     totalArrecadado: 1550,
     pctPropria: 58,
-    pctArrecadado: 0.86,
     alertaDependencia: false,
     totalPctChange: 5,
     emendasTotalArrecadado: 0,
@@ -128,7 +127,7 @@ describe("ReceitasPage", () => {
   it("quando arrecada mais que o previsto, diz que ficou acima da previsão", async () => {
     loadReceitasDataMock.mockResolvedValue(
       makeRaw({
-        fonte: makeFonte({ totalArrecadado: 2000, pctArrecadado: 1.11 }),
+        fonte: makeFonte({ totalArrecadado: 2000 }),
       }),
     );
     render(await ReceitasPage(props));

@@ -16,7 +16,6 @@ function makeFonte(overrides: Record<string, unknown> = {}) {
     totalPrevisto: 1800,
     totalArrecadado: 1550,
     pctPropria: 58,
-    pctArrecadado: 0.86,
     alertaDependencia: false,
     totalPctChange: 5,
     emendasTotalArrecadado: 0,

@@ -29,7 +29,6 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     receitaExtraOrcamentariaArrecadado: 0,
     totalPrevisto: 0,
     totalArrecadado: 0,
-    pctArrecadado: 0,
     totalPctChange: null,
     emendasTotalArrecadado: 0,
     emendasTotalEmpenhado: 0,

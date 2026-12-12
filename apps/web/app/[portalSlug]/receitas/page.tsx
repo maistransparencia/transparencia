@@ -240,7 +240,7 @@ export default async function ReceitasPage({
             <SectionWithHeader
               id="entradas-fora-do-orcamento"
               title="Que dinheiro passou pelo caixa sem ser da Prefeitura?"
-              summary={`${fmtCompact(entradasForaOrcamento.arrecadado)} retidos e repassados a terceiros, com a origem de cada parte`}
+              summary={`${fmtCompact(entradasForaOrcamento.arrecadado)} que passaram pelo caixa, com a origem de cada parte`}
             >
               <PrevistoVsArrecadadoOrigem items={[entradasForaOrcamento]} />
               {rodape}

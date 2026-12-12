@@ -571,7 +571,8 @@ export const respostaArrecadacao = (
   const percentual = temPrevisao ? (totalArrecadado / totalPrevisto) * 100 : 0;
   const percentualTexto = fmtPercent(percentual, 1);
   const previstoTexto = fmtCompact(totalPrevisto);
-  const acimaDoPrevisto = temPrevisao && totalArrecadado > totalPrevisto;
+  // Mesmo arredondamento do texto: "100,0%" nunca vem junto de "acima dos".
+  const acimaDoPrevisto = temPrevisao && Math.round(percentual * 10) / 10 > 100;
   const contexto = (() => {
     if (!temPrevisao) return "Previsão do ano não informada.";
     if (acimaDoPrevisto)

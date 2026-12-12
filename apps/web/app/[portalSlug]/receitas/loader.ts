@@ -81,11 +81,6 @@ function mapFontesMetricToLegacy(
       ? (fontes.receitaPropriaPrevisto / fontes.totalPrevisto) * 100
       : 0;
 
-  const pctArrecadado =
-    fontes.totalPrevisto > 0
-      ? fontes.totalArrecadado / fontes.totalPrevisto
-      : 0;
-
   return {
     ano: fontes.ano,
     receitaPropria,
@@ -105,7 +100,6 @@ function mapFontesMetricToLegacy(
     transferenciasEstadoArrecadado: fontes.transferenciasEstadoArrecadado,
     totalPrevisto: fontes.totalPrevisto,
     totalArrecadado: fontes.totalArrecadado,
-    pctArrecadado,
     totalPctChange,
     emendasTotalArrecadado: fontes.emendasTotalArrecadado,
     emendasTotalEmpenhado: fontes.emendasTotalEmpenhado,

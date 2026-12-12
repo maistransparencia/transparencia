@@ -549,4 +549,15 @@ describe("respostaArrecadacao", () => {
     expect(resposta.acimaDoPrevisto).toBe(true);
     expect(resposta.contexto).toMatch(/acima dos/);
   });
+
+  it("entre 100,00% e 100,05% mostra 100,0% sem dizer acima dos", () => {
+    const resposta = respostaArrecadacao({
+      ...base,
+      totalArrecadado: 100_030,
+      totalPrevisto: 100_000,
+    });
+    expect(resposta.percentualTexto).toBe("100,0%");
+    expect(resposta.acimaDoPrevisto).toBe(false);
+    expect(resposta.contexto).not.toMatch(/acima dos/);
+  });
 });
