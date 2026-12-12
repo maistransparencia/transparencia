@@ -4,6 +4,7 @@ import type {
   EmendaSaudeDTO,
   EmendasStatsSaudeDTO,
 } from "./historia-saude-metrics";
+import { toIsoDateString } from "./licitacoes-metrics";
 
 export type EmendaParlamentarDTO = EmendaSaudeDTO & {
   /** Órgão da Prefeitura para o qual a emenda foi cadastrada (fundo, secretaria); nulo quando o órgão não é conhecido. */
@@ -52,6 +53,7 @@ export function montarEmendasStats(rows: EmendaRow[]): EmendasStatsDTO {
         ? String(r.receita_descricao)
         : null,
       orgaoDestino: r.orgao_nome ? String(r.orgao_nome) : null,
+      dataEmenda: toIsoDateString(r.data_emenda),
     };
   });
 

@@ -41,6 +41,8 @@ export interface SaudeEmendaItem {
   origem?: string;
   /** Órgão da Prefeitura para o qual a emenda foi cadastrada. */
   orgaoDestino?: string | null;
+  /** Data da emenda no cadastro da Prefeitura (aaaa-mm-dd). */
+  dataEmenda?: string | null;
   tipoEmenda: string;
   esferaOrigem: string;
   atoNormativo: string;
@@ -422,6 +424,14 @@ export function EmendasSection({
                       </div>
                     </dl>
                     <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {row.dataEmenda && (
+                        <div>
+                          <dt className="eyebrow">Data da emenda</dt>
+                          <dd className="text-ink mt-1">
+                            {fmtDate(row.dataEmenda)}
+                          </dd>
+                        </div>
+                      )}
                       {row.orgaoDestino && (
                         <div>
                           <dt className="eyebrow">Órgão de destino</dt>

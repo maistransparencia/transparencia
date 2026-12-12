@@ -178,6 +178,12 @@ export function EmendasFederaisTable({
                 <dt className="eyebrow">Ano da emenda</dt>
                 <dd>{row.ano}</dd>
               </div>
+              {row.ultimoMesRecebimento && (
+                <div>
+                  <dt className="eyebrow">Último repasse recebido em</dt>
+                  <dd>{mesEAno(row.ultimoMesRecebimento)}</dd>
+                </div>
+              )}
               <div>
                 <dt className="eyebrow">{rotuloPago}</dt>
                 <dd>

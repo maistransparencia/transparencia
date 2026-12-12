@@ -137,6 +137,21 @@ describe("montarEmendasStats", () => {
     expect(resultado.taxaEmpenho).toBeCloseTo(50 / 1200);
   });
 
+  it("devolve a data da emenda como aaaa-mm-dd e nula quando a fonte não informa", () => {
+    const resultado = montarEmendasStats([
+      {
+        numero_emenda: "A",
+        valor_total: 1,
+        data_emenda: new Date(Date.UTC(2025, 5, 12)),
+      },
+      { numero_emenda: "B", valor_total: 2, data_emenda: null },
+    ]);
+    const porNumero = Object.fromEntries(
+      resultado.lista.map((e) => [e.numero, e.dataEmenda]),
+    );
+    expect(porNumero).toEqual({ A: "2025-06-12", B: null });
+  });
+
   it("devolve o objeto da emenda e nunca o resumo de cadastro", () => {
     const resultado = montarEmendasStats([
       {
