@@ -11,15 +11,25 @@ interface LinhaValorProps {
   rotulo: string;
   valor?: string;
   nota?: string;
+  /** Parte do total programado (0 a 100); desenha a barra sob a linha. */
+  percentual?: number;
 }
 
-function LinhaValor({ rotulo, valor, nota }: LinhaValorProps) {
+function LinhaValor({ rotulo, valor, nota, percentual }: LinhaValorProps) {
   return (
     <div className="space-y-1 py-2">
       <div className="flex items-baseline justify-between gap-4">
         <dt>{rotulo}</dt>
         {valor && <dd className="numeric text-right">{valor}</dd>}
       </div>
+      {percentual !== undefined && (
+        <dd className="bg-track h-2 w-full overflow-hidden" role="presentation">
+          <span
+            className="bg-brand-fill block h-full"
+            style={{ width: `${Math.min(100, Math.max(0, percentual))}%` }}
+          />
+        </dd>
+      )}
       {nota && <dd className="caption">{nota}</dd>}
     </div>
   );
@@ -67,6 +77,8 @@ export function EmendasCard({ emendas, className }: EmendasCardProps) {
     },
     { rotulo: "Outras emendas estaduais", valor: estadual.programado.demais },
   ].filter((linha) => linha.valor > 0);
+  const percentualDe = (valor: number) =>
+    totalProgramado > 0 ? (valor / totalProgramado) * 100 : 0;
   const { recebido } = federal;
   const especialEstadual = estadual.transferenciaEspecial;
 
@@ -84,7 +96,8 @@ export function EmendasCard({ emendas, className }: EmendasCardProps) {
             <LinhaValor
               key={linha.rotulo}
               rotulo={linha.rotulo}
-              valor={`${fmtCompact(linha.valor)} · ${fmtPercent(totalProgramado > 0 ? (linha.valor / totalProgramado) * 100 : 0, 1)}`}
+              valor={`${fmtCompact(linha.valor)} · ${fmtPercent(percentualDe(linha.valor), 1)}`}
+              percentual={percentualDe(linha.valor)}
             />
           ))}
         </dl>
