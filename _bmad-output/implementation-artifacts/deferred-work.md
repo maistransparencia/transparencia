@@ -753,3 +753,7 @@ status: open
   - `greatest(cadastro, receita)` mistura as bases; em Natividade 2022 o final (100 mil) saiu menor que a receita reconstruída (234 mil), então `receitas_breakdown_root` filtra algo não replicado.
   - Não há dupla contagem entre Pix e individuais (classificação exclusiva); o risco é de classificação. Empenhado fica em coluna separada.
   - Proposta: regex com fronteira de palavra ou `transferencia especial`, separar esfera federal e estadual, não chamar `valor_total` de arrecadado. Na 29.5 o texto da tela já diz que é previsto no cadastro e estimativa.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: Carga federal da CGU sem linhas para Porciúncula, Natividade e Trajano de Moraes (89 de 92 portais têm `raw_emendas_federais`); investigar o casamento de nomes na carga (`elt/extract/emendas_federais.py`).
+  evidence: leitura no banco local 5544 em 2026-12-12; exige `elt/extract`, que só roda com decisão do Julio. A 29.15 funciona sem esses dados (aviso na tela e valor programado do cadastro).
