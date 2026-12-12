@@ -222,7 +222,7 @@ export function DecimoTerceiroCard({
           Ver detalhes
           <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
         </summary>
-        <div className="caption mt-2 space-y-2">
+        <div className="caption mt-1 space-y-1">
           <p>
             A comparação vai até o último mês com despesa registrada em {ano}.
           </p>

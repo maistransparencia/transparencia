@@ -252,7 +252,7 @@ export default async function PessoalPage({
               Ver detalhes
               <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
             </summary>
-            <div className="caption space-y-2 pt-2">
+            <div className="caption space-y-1 pt-1">
               <p>{notaFonteLrf}</p>
               {limitesLrfDescricao ? (
                 <p>
@@ -273,7 +273,7 @@ export default async function PessoalPage({
             </div>
           </details>
         ) : (
-          <div className="caption space-y-2">
+          <div className="caption space-y-1">
             <p>{notaFonteLrf}</p>
             {limitesLrfDescricao ? (
               <p>
