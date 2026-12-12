@@ -9,7 +9,7 @@ import { CardRodape } from "@transparencia/ui";
 import { redirect } from "next/navigation";
 import { AvisoRgfAusente } from "@/components/aviso-rgf-ausente";
 import { LeiLink } from "@/components/lei-e-fonte";
-import { PageEyebrow } from "@/components/page-eyebrow";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import { SaldoCaixaEntidadesSection } from "@/components/saldo-caixa-entidades-section";
 import { SecaoDivida } from "@/components/secao-divida";
 import {
@@ -85,12 +85,14 @@ export async function OrcamentoSemProvedor({
 
   return (
     <div className="space-y-8 pb-10">
-      <div className="space-y-2">
-        <PageEyebrow>Administrativo · Exercício {selectedYear}</PageEyebrow>
-        <h1>Quanto dinheiro a Prefeitura tem em caixa e nos bancos?</h1>
-      </div>
-      <div id="disponibilidade-caixa">
+      <PageHeader
+        eyebrow={formatExercisePeriod(selectedYear, false)}
+        title="Caixa e dívida"
+        lede="Quanto dinheiro a Prefeitura tem em caixa e se ela deve mais do que tem. A execução do orçamento vem do portal da cidade e ainda não está aqui."
+      />
+      <div id="disponibilidade-caixa" className="scroll-mt-20">
         <SaldoCaixaEntidadesSection
+          titulo="Quanto dinheiro a Prefeitura tem em caixa e nos bancos?"
           posicaoFinanceira={posicaoFinanceira}
           evolucaoMensal={evolucaoMensal}
           ano={selectedYear}

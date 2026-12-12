@@ -1,12 +1,22 @@
-import { fmtCompact, fmtPercent, SectionHeader } from "@transparencia/ui";
+import {
+  CardRodape,
+  fmtCompact,
+  SectionHeader,
+  ThresholdMeter,
+} from "@transparencia/ui";
 import type { Metadata } from "next";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { ExecucaoOrgaosTable } from "@/components/execucao-orgaos-table";
 import { FunnelExecucaoHorizontal } from "@/components/funil-execucao-horizontal";
 import { GastoPorFuncaoBars } from "@/components/gasto-por-funcao-bars";
-import { PageEyebrow } from "@/components/page-eyebrow";
+import { LeiLink } from "@/components/lei-e-fonte";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { SaldoCaixaEntidadesSection } from "@/components/saldo-caixa-entidades-section";
 import { SecaoDivida } from "@/components/secao-divida";
 import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
+import { SectionWithHeader } from "@/components/section-with-header";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createSecaoMunicipalMetadata } from "@/lib/metadata";
 import { loadOrcamentoData } from "./loader";
 import { OrcamentoSemProvedor } from "./orcamento-sem-provedor";
@@ -59,121 +69,131 @@ export default async function OrcamentoPage({
     isCurrentYear,
     partialPeriod,
     items,
-    totalDotacao,
-    totalPago,
-    percentualPago,
+    resposta,
+    seloFonte,
     funnelStages,
     funcItems,
-    execucaoAnoAnterior,
     restosPagosNoAno,
     divida,
   } = viewModel;
 
-  const temOrcamento = totalDotacao > 0;
+  const rodape = <CardRodape {...sourceLineProps(seloFonte)} />;
+  // Caixa e dívida vêm do Tesouro Nacional (Siconfi), não do portal da Prefeitura.
+  const rodapeSiconfi = (
+    <CardRodape
+      source={
+        <>
+          <LeiLink
+            label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+            url={FONTES_OFICIAIS.siconfi.url}
+          />
+          , contas enviadas pela Prefeitura
+        </>
+      }
+    />
+  );
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <PageEyebrow>
-          Administrativo · Exercício {selectedYear}
-          {isCurrentYear && partialPeriod ? ` (parcial, ${partialPeriod})` : ""}
-        </PageEyebrow>
-        <h1>Execução Orçamentária</h1>
-        <p className="text-mute2 text-sm leading-relaxed">
-          Todo ano a prefeitura tem um orçamento: o limite do que pode gastar.
-          Aqui você acompanha quanto desse limite já foi reservado, entregue e
-          pago.
-        </p>
-      </div>
-
-      <section className="space-y-2" data-testid="orcamento-destaque">
-        <p className="eyebrow">Orçamento já pago</p>
-        {temOrcamento ? (
-          <>
-            <p className="stat-value-lg text-brand-text">
-              {fmtPercent(percentualPago, 0)}
-            </p>
-            <p className="caption">
-              {fmtCompact(totalPago)} pagos de {fmtCompact(totalDotacao)}{" "}
-              autorizados em {selectedYear}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="stat-value-lg">—</p>
-            <p className="caption">
-              Ainda não há orçamento autorizado registrado para {selectedYear}.
-            </p>
-          </>
+      <PageHeader
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
         )}
+        title="Execução do orçamento"
+        lede="Todo ano a Prefeitura tem um orçamento: o limite do que pode gastar. Aqui você vê quanto desse limite já foi reservado, entregue e pago, e quanto dinheiro há em caixa."
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
+
+      <section className="space-y-4" data-testid="orcamento-destaque">
+        <SectionHeader title={resposta.pergunta} />
+        <div className="space-y-2">
+          <p className="stat-value-lg text-brand-text">
+            {resposta.temOrcamento ? resposta.totalPagoTexto : "—"}
+          </p>
+          {resposta.temOrcamento ? (
+            <p className="caption">{resposta.rotuloPago}</p>
+          ) : null}
+        </div>
+        {resposta.temOrcamento ? (
+          <ThresholdMeter
+            value={resposta.larguraBarra}
+            label="Pago em relação ao orçamento autorizado"
+            valueText={`${resposta.percentualTexto} do orçamento autorizado`}
+          />
+        ) : null}
+        <p className="caption">{resposta.contexto}</p>
+        {resposta.comparacaoAnoAnterior ? (
+          <p className="caption" data-testid="orcamento-ano-anterior">
+            {resposta.comparacaoAnoAnterior} Os pagamentos variam de mês para
+            mês.
+          </p>
+        ) : null}
+        {restosPagosNoAno > 0 ? (
+          <p className="caption" data-testid="orcamento-restos-pagos">
+            Em {selectedYear}, a Prefeitura também pagou{" "}
+            {fmtCompact(restosPagosNoAno)} por contas de anos anteriores (restos
+            a pagar). Esse valor não entra no percentual acima, que considera só
+            o orçamento de {selectedYear}.
+          </p>
+        ) : null}
+        {rodape}
       </section>
 
-      {restosPagosNoAno > 0 ? (
-        <p
-          className="text-mute2 text-sm leading-relaxed"
-          data-testid="orcamento-restos-pagos"
-        >
-          Em {selectedYear}, a prefeitura também pagou{" "}
-          {fmtCompact(restosPagosNoAno)} por contas de anos anteriores (restos a
-          pagar). Esse valor não está no percentual acima, que considera só o
-          orçamento de {selectedYear}.
-        </p>
-      ) : null}
-
-      {execucaoAnoAnterior.percentualPago !== null ? (
-        <p
-          className="text-mute2 text-sm leading-relaxed"
-          data-testid="orcamento-ano-anterior"
-        >
-          Para comparar: em {execucaoAnoAnterior.anoAnterior}, o ano inteiro
-          terminou com {fmtPercent(execucaoAnoAnterior.percentualPago, 0)} do
-          orçamento pago. Os pagamentos variam de mês para mês.
-        </p>
-      ) : null}
-
-      <section className="space-y-4">
-        <SectionHeader
-          title="Do orçamento ao pagamento"
-          description="Até onde o dinheiro do orçamento já avançou."
-        />
+      <SectionWithHeader
+        id="orcamento-ao-pagamento"
+        title="Até onde o orçamento já avançou?"
+        description="Cada barra é um passo, do limite de gastos até o pagamento. Todas usam a mesma escala."
+      >
         <FunnelExecucaoHorizontal stages={funnelStages} />
-      </section>
+        {rodape}
+      </SectionWithHeader>
 
       {funcItems.length > 0 && (
-        <section className="space-y-4">
-          <SectionHeader
-            title="Quanto foi pago em cada área"
-            description="Valor já pago em cada área de atuação da prefeitura, como saúde e educação."
-          />
+        <SectionWithHeader
+          id="pago-por-area"
+          title="Em que áreas a Prefeitura mais pagou?"
+          description="Valor já pago em cada área de atuação, como saúde e educação."
+        >
           <GastoPorFuncaoBars items={funcItems} />
-        </section>
+          {rodape}
+        </SectionWithHeader>
       )}
 
-      <section className="space-y-4">
-        <SectionHeader
-          title="Execução por secretaria e fundo"
-          description="Quanto cada uma recebeu de orçamento e quanto já reservou e pagou."
-        />
-        <ExecucaoOrgaosTable items={items} />
-      </section>
-
-      {/* Disponibilidade Financeira em Caixa (SICONFI / STN) */}
       {viewModel.posicaoFinanceira && (
-        <div id="disponibilidade-caixa">
+        <div id="disponibilidade-caixa" className="scroll-mt-20 space-y-4">
           <SaldoCaixaEntidadesSection
+            titulo="Quanto dinheiro a Prefeitura tem em caixa e nos bancos?"
             posicaoFinanceira={viewModel.posicaoFinanceira}
             evolucaoMensal={viewModel.evolucaoMensal}
             ano={selectedYear}
             portalSlug={portalSlug}
             hasEntityFilter={viewModel.hasEntityFilter}
           />
+          {rodapeSiconfi}
         </div>
       )}
 
       {divida && (
-        <div id="divida">
+        <div id="divida" className="scroll-mt-20 space-y-4">
           <SecaoDivida divida={divida} />
+          {rodapeSiconfi}
         </div>
+      )}
+
+      {items.length > 0 && (
+        <ParaFiscalizarSection description="Para conferir órgão por órgão: quanto cada secretaria e fundo recebeu de orçamento e quanto já reservou e pagou.">
+          <SectionWithHeader
+            id="execucao-por-orgao"
+            title="Quanto cada secretaria e fundo recebeu e pagou?"
+            summary={`${items.length} ${items.length === 1 ? "órgão" : "órgãos"}`}
+          >
+            <ExecucaoOrgaosTable items={items} />
+            {rodape}
+          </SectionWithHeader>
+        </ParaFiscalizarSection>
       )}
     </div>
   );

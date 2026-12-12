@@ -1132,8 +1132,9 @@ describe("buildVisaoGeralViewModel - arrecadado e previsão de receita", () => {
         execucaoAnoAnterior: { anoAnterior: 2023, percentualPago: 90.6 },
       }),
     );
-    expect(vm.execucaoPaga.percentualPago).toBe(58);
-    expect(vm.execucaoPaga.percentualPagoAnoAnterior).toBe(91);
+    expect(vm.execucaoPaga.percentualPago).toBeCloseTo(57.5, 1);
+    expect(vm.respostaExecucao.percentualTexto).toBe("57,5%");
+    expect(vm.respostaExecucao.comparacaoAnoAnterior).toContain("90,6%");
   });
 
   it("sem orçamento autorizado o percentual pago fica zerado e sem régua", () => {
@@ -1144,7 +1145,7 @@ describe("buildVisaoGeralViewModel - arrecadado e previsão de receita", () => {
       }),
     );
     expect(vm.execucaoPaga.percentualPago).toBe(0);
-    expect(vm.execucaoPaga.percentualPagoAnoAnterior).toBeNull();
+    expect(vm.respostaExecucao.comparacaoAnoAnterior).toBeNull();
   });
 
   it("aponta o detalhe da arrecadação para /receitas", () => {

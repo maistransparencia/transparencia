@@ -1,6 +1,10 @@
 import { fmtCompact, getPartialYearPeriod } from "@transparencia/ui";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { respostaExecucaoOrcamento } from "@/lib/situacao-cidade";
 import type { loadOrcamentoData } from "./loader";
+
+const FONTE_ORCAMENTO = "portal_municipal";
 
 type OrcamentoRawData = Awaited<ReturnType<typeof loadOrcamentoData>>;
 
@@ -15,13 +19,25 @@ export function buildOrcamentoViewModel(raw: OrcamentoRawData) {
   const totalLiquidado = summary.totalLiquidado;
   const totalPago = summary.totalPago;
 
-  const percentualPago =
-    totalDotacao > 0 ? (totalPago / totalDotacao) * 100 : 0;
+  const isCurrentYear = raw.context.isCurrentYear;
+  const selectedYear = raw.context.selectedYear;
+  const partialPeriod = getPartialYearPeriod(
+    raw.portalConfig?.dataExtracaoDate ?? raw.portalConfig?.dataExtracao,
+  );
+  const resposta = respostaExecucaoOrcamento({
+    totalPago,
+    totalDotacao,
+    isCurrentYear,
+    selectedYear,
+    partialPeriod,
+    percentualPagoAnoAnterior: raw.execucaoAnoAnterior.percentualPago,
+  });
 
   const funnelStages = [
     {
       name: "Orçamento autorizado",
-      description: "o que a prefeitura pode gastar este ano, já com os ajustes",
+      description:
+        "o limite do que a Prefeitura pode gastar no ano, já com os ajustes",
       value: totalDotacao,
       formattedValue: fmtCompact(totalDotacao),
     },
@@ -32,14 +48,14 @@ export function buildOrcamentoViewModel(raw: OrcamentoRawData) {
       formattedValue: fmtCompact(totalEmpenhado),
     },
     {
-      name: "Serviço entregue (liquidado)",
-      description: "já recebido e conferido",
+      name: "Entregue e conferido (liquidado)",
+      description: "serviço ou produto já recebido e conferido",
       value: totalLiquidado,
       formattedValue: fmtCompact(totalLiquidado),
     },
     {
       name: "Pago",
-      description: "dinheiro que já saiu do caixa",
+      description: "dinheiro que já saiu do caixa para o fornecedor",
       value: totalPago,
       formattedValue: fmtCompact(totalPago),
     },
@@ -56,17 +72,20 @@ export function buildOrcamentoViewModel(raw: OrcamentoRawData) {
     .sort((a, b) => b.valor - a.valor);
 
   return {
-    selectedYear: raw.context.selectedYear,
-    isCurrentYear: raw.context.isCurrentYear,
-    partialPeriod: getPartialYearPeriod(
-      raw.portalConfig?.dataExtracaoDate ?? raw.portalConfig?.dataExtracao,
-    ),
+    selectedYear,
+    isCurrentYear,
+    partialPeriod,
     items: raw.items,
     totalDotacao,
     totalEmpenhado,
     totalLiquidado,
     totalPago,
-    percentualPago,
+    resposta,
+    seloFonte: buildSourceSeal(
+      raw.frescorFontes,
+      FONTE_ORCAMENTO,
+      raw.portalSlug,
+    ),
     funnelStages,
     funcItems,
     execucaoAnoAnterior: raw.execucaoAnoAnterior,

@@ -1,23 +1,35 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
+  type ExecucaoOrcamentoEntrada,
+  respostaExecucaoOrcamento,
+} from "@/lib/situacao-cidade";
+import {
   OrcamentoPagoSection,
   type OrcamentoPagoSectionProps,
 } from "./orcamento-pago-section";
 
-const baseProps: OrcamentoPagoSectionProps = {
-  pagoTitle: "Pago no ano até agora",
+const entrada: ExecucaoOrcamentoEntrada = {
   totalPago: 118_600_000,
   totalDotacao: 206_100_000,
-  percentualPago: 58,
-  anoEmAndamento: true,
-  anoAnterior: 2025,
-  percentualPagoAnoAnterior: 91,
+  isCurrentYear: true,
+  selectedYear: 2026,
+  partialPeriod: "jan–nov",
+  percentualPagoAnoAnterior: 91.04,
+};
+
+const baseProps: OrcamentoPagoSectionProps = {
+  resposta: respostaExecucaoOrcamento(entrada),
   posicaoFinanceira: null,
   ano: 2026,
   orcamentoDetailUrl: "/porciuncula-rj/orcamento?exercicio=2026",
   hasEntityFilter: false,
 };
+
+const comResposta = (parcial: Partial<ExecucaoOrcamentoEntrada>) => ({
+  ...baseProps,
+  resposta: respostaExecucaoOrcamento({ ...entrada, ...parcial }),
+});
 
 describe("OrcamentoPagoSection", () => {
   it("mostra o pago sobre o orçamento autorizado, igual ao destaque de /orcamento", () => {
@@ -32,7 +44,7 @@ describe("OrcamentoPagoSection", () => {
     ).not.toHaveTextContent("Fonte:");
     expect(
       screen.getByText(
-        /58% dos .* que a Prefeitura foi autorizada a gastar em 2026/,
+        /57,5% dos .* que a Prefeitura foi autorizada a gastar em 2026/,
       ),
     ).toBeInTheDocument();
   });
@@ -43,7 +55,7 @@ describe("OrcamentoPagoSection", () => {
   });
 
   it("ano fechado não traz o aviso de ano em andamento", () => {
-    render(<OrcamentoPagoSection {...baseProps} anoEmAndamento={false} />);
+    render(<OrcamentoPagoSection {...comResposta({ isCurrentYear: false })} />);
     expect(screen.queryByText(/Ano em andamento/)).toBeNull();
   });
 
@@ -51,21 +63,25 @@ describe("OrcamentoPagoSection", () => {
     render(<OrcamentoPagoSection {...baseProps} />);
     expect(
       screen.getByText(
-        /em 2025, o ano inteiro terminou com 91% do orçamento pago/,
+        /em 2025, o ano inteiro terminou com 91,0% do orçamento pago/,
       ),
     ).toBeInTheDocument();
   });
 
   it("sem ano anterior, não mostra a comparação", () => {
     render(
-      <OrcamentoPagoSection {...baseProps} percentualPagoAnoAnterior={null} />,
+      <OrcamentoPagoSection
+        {...comResposta({ percentualPagoAnoAnterior: null })}
+      />,
     );
     expect(screen.queryByText(/Para comparar/)).toBeNull();
   });
 
   it("sem orçamento autorizado, mostra estado vazio sem barra", () => {
     render(
-      <OrcamentoPagoSection {...baseProps} totalDotacao={0} totalPago={0} />,
+      <OrcamentoPagoSection
+        {...comResposta({ totalDotacao: 0, totalPago: 0 })}
+      />,
     );
     expect(
       screen.getByText(

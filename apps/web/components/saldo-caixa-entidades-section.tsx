@@ -34,6 +34,8 @@ export interface SaldoCaixaEntidadesSectionProps {
   hasEntityFilter?: boolean;
   className?: string;
   scope?: "executivo" | "previdencia";
+  /** Título da seção em pergunta; sem ele vale o título padrão do escopo. */
+  titulo?: string;
 }
 
 const MESES_NOMES: Record<number, string> = {
@@ -75,6 +77,7 @@ export function SaldoCaixaEntidadesSection({
   hasEntityFilter = false,
   className = "",
   scope = "executivo",
+  titulo,
 }: SaldoCaixaEntidadesSectionProps) {
   const isPrevidencia = scope === "previdencia";
 
@@ -113,9 +116,10 @@ export function SaldoCaixaEntidadesSection({
       caixa geral do município ({linkConstituicaoArt167}).
     </>
   );
-  const tituloSecao = isPrevidencia
+  const tituloPadrao = isPrevidencia
     ? "Caixa e aplicações da previdência"
     : "Dinheiro em caixa e nos bancos";
+  const tituloSecao = titulo ?? tituloPadrao;
   const subtituloSecao = isPrevidencia
     ? subtituloPrevidencia
     : subtituloExecutivo;
