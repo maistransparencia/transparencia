@@ -549,6 +549,18 @@ const periodoLrf = (lrf: {
 /** Aviso quando o dado do período é a conferir (receita fora dos vizinhos ou implausível pelo gasto com pessoal): valor oficial, sem barra e sem veredito. */
 export const NOTA_DADO_A_CONFERIR = TEXTOS_DADO_A_CONFERIR.nota;
 
+/** Manchete do gasto com pessoal, igual na home e em `/pessoal`: 2 casas, por ser o número que se compara com o limite legal. */
+export const mancheteLrfPessoal = (
+  lrf: Pick<
+    LrfPessoalEntrada,
+    "percentualDespesaPessoal" | "dadoAConferir" | "ocultoPorAnoAnterior"
+  >,
+): string => {
+  if (lrf.ocultoPorAnoAnterior) return TEXTOS_PERIODO_OCULTO.manchete;
+  if (lrf.dadoAConferir) return TEXTOS_DADO_A_CONFERIR.manchete;
+  return fmtPercent(lrf.percentualDespesaPessoal, 2);
+};
+
 /** Barra com as duas marcas legais; sem limite do ano cadastrado, não há régua e a barra some. */
 const montarMedidorPessoal = (
   lrf: LrfPessoalEntrada,
@@ -588,12 +600,7 @@ const montarCardLrf = (
     eyebrow: "Gasto com pessoal",
     pergunta: PERGUNTA_LRF,
     // Período a conferir: o percentual não é a manchete (a receita informada é suspeita); só os valores enviados.
-    manchete: (() => {
-      if (lrfPessoal.ocultoPorAnoAnterior)
-        return TEXTOS_PERIODO_OCULTO.manchete;
-      if (lrfPessoal.dadoAConferir) return TEXTOS_DADO_A_CONFERIR.manchete;
-      return fmtPercent(lrfPessoal.percentualDespesaPessoal, 2);
-    })(),
+    manchete: mancheteLrfPessoal(lrfPessoal),
     complemento:
       lrfPessoal.dadoAConferir || lrfPessoal.ocultoPorAnoAnterior
         ? null

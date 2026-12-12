@@ -4,6 +4,8 @@ import type {
 } from "@transparencia/db";
 import {
   Badge,
+  CardRodape,
+  type CardRodapeProps,
   fmtCompact,
   fmtCurrency,
   SectionHeader,
@@ -13,6 +15,7 @@ import { ROTULO_GRUPO_DECIMO_TERCEIRO } from "./decimo-terceiro-grupos";
 
 interface DecimoTerceiroCardProps {
   decimo13: DecimoTerceiroExecucaoMetricsDTO;
+  sourceLine?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
 }
 
 /** Barra visível mesmo quando o valor é minúsculo perto da escala. */
@@ -130,7 +133,10 @@ function GrupoPainel({ grupo, ano, anoAnterior, mesNome }: GrupoPainelProps) {
   );
 }
 
-export function DecimoTerceiroCard({ decimo13 }: DecimoTerceiroCardProps) {
+export function DecimoTerceiroCard({
+  decimo13,
+  sourceLine,
+}: DecimoTerceiroCardProps) {
   const {
     ano,
     anoAnterior,
@@ -226,6 +232,7 @@ export function DecimoTerceiroCard({ decimo13 }: DecimoTerceiroCardProps) {
           </p>
         </div>
       </details>
+      {sourceLine ? <CardRodape {...sourceLine} /> : null}
     </section>
   );
 }

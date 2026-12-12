@@ -2,7 +2,8 @@
 title: 'Pessoal (Folha de Pagamento): a pergunta do limite de gasto primeiro'
 type: 'feature'
 created: '2026-12-11'
-status: 'draft'
+status: 'in-review'
+baseline_commit: 'bf1a5ce1f8dcedcf44be33bdf6be6048f9356a00'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -64,14 +65,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `apps/web/lib/situacao-cidade.ts` (+ spec) -- helper único de manchete do RGF, usado pela home e pela página -- paridade (regra 2)
-- [ ] `pessoal/loader.ts`, `pessoal/view-model.ts` -- frescor da fonte e `seloFonte`; títulos em pergunta com `pickTense`
-- [ ] `pessoal/page.tsx` -- `PageHeader`, Resposta, 3 blocos com Fonte, `ParaFiscalizarSection`
-- [ ] `pessoal/pessoal-sem-provedor.tsx` -- mesma anatomia, `h1` "Gasto com pessoal"
-- [ ] `pessoal-regime-section.tsx`, `proventos-distribution-chart.tsx` -- títulos em pergunta; vínculos reclassificados como item recolhido com deep link
-- [ ] `docs/glossario-cidadao.md`, `apps/web/llms/*.template.txt`, `DESIGN.md`/`EXPERIENCE.md` se mudar papel -- termos novos e `llms:generate`
-- [ ] Specs (page, sem-provedor, regime, paridade home x página) -- cobrir a matriz
-- [ ] `_bmad-output/implementation-artifacts/deferred-work.md` -- registrar o que ficar fora (ex.: imagem OG de `/pessoal`)
+- [x] `apps/web/lib/situacao-cidade.ts` (+ spec) -- helper único de manchete do RGF, usado pela home e pela página -- paridade (regra 2)
+- [x] `pessoal/loader.ts`, `pessoal/view-model.ts` -- frescor da fonte e `seloFonte`; títulos em pergunta com `pickTense`
+- [x] `pessoal/page.tsx` -- `PageHeader`, Resposta, 3 blocos com Fonte, `ParaFiscalizarSection`
+- [x] `pessoal/pessoal-sem-provedor.tsx` -- mesma anatomia, `h1` "Gasto com pessoal"
+- [x] `pessoal-regime-section.tsx`, `proventos-distribution-chart.tsx` -- títulos em pergunta; vínculos reclassificados como item recolhido com deep link
+- [x] `docs/glossario-cidadao.md`, `apps/web/llms/*.template.txt`, `DESIGN.md`/`EXPERIENCE.md` se mudar papel -- termos novos e `llms:generate`
+- [x] Specs (page, sem-provedor, regime, paridade home x página) -- cobrir a matriz
+- [x] `_bmad-output/implementation-artifacts/deferred-work.md` -- registrar o que ficar fora (ex.: imagem OG de `/pessoal`)
 
 **Acceptance Criteria:**
 - Given `/pessoal` com RGF, when a página carrega, then o primeiro `h2` é a pergunta do limite, o percentual é idêntico ao do card da home e nada de tabela longa aparece fora de "Para fiscalizar".

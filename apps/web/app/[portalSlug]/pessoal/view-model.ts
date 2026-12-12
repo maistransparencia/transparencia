@@ -1,13 +1,18 @@
-import { getPartialYearPeriod } from "@transparencia/ui";
+import { fmtPercent, getPartialYearPeriod } from "@transparencia/ui";
 import { CATEGORIA_REGIME_LABELS } from "@/lib/constants/pessoal";
 import {
   contarPeriodosOcultos,
   TEXTOS_DADO_A_CONFERIR,
   TEXTOS_PERIODO_OCULTO,
 } from "@/lib/dado-a-conferir";
+import { pickTense } from "@/lib/escopo-bloco";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { mancheteLrfPessoal } from "@/lib/situacao-cidade";
 import type { loadPessoalData } from "./loader";
 
 type PessoalRawData = Awaited<ReturnType<typeof loadPessoalData>>;
+
+const FONTE_FOLHA_PESSOAL = "portal_municipal";
 
 const numeroPtBr = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
@@ -259,9 +264,28 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
           exibirMarcadores: true,
         };
 
+  const perguntaLimite = isEntidadeFiltrada
+    ? "Quanto a folha deste órgão pesa na receita do município?"
+    : pickTense(
+        raw.context.isCurrentYear,
+        "A Prefeitura respeita o limite de gasto com pessoal?",
+        `A Prefeitura respeitou o limite de gasto com pessoal em ${selectedYear}?`,
+      );
+  const mancheteLimite = (() => {
+    if (rgf) return mancheteLrfPessoal(rgf);
+    return fmtPercent(percentualExibido, 2);
+  })();
+
   return {
     selectedYear,
     previousYear,
+    perguntaLimite,
+    mancheteLimite,
+    seloFonte: buildSourceSeal(
+      raw.frescorFontes ?? [],
+      FONTE_FOLHA_PESSOAL,
+      raw.portalSlug,
+    ),
     isCurrentYear: raw.context.isCurrentYear,
     isEntidadeFiltrada,
     headerDescription,

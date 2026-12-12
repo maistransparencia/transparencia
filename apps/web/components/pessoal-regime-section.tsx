@@ -1,28 +1,18 @@
 "use client";
 
-import type {
-  PessoalRegimeMetricsDTO,
-  ServidorDivergenciaCadastralDTO,
-} from "@transparencia/db";
+import type { PessoalRegimeMetricsDTO } from "@transparencia/db";
 import {
-  AlertBox,
   Badge,
   type BadgeVariant,
-  type Column,
   cn,
-  DenseTable,
   fmtCompact,
   fmtCurrency,
   fmtNumber,
   fmtPercent,
-  ModalDialog,
   SectionHeader,
   Tooltip,
 } from "@transparencia/ui";
-import { ExternalLink } from "lucide-react";
-import { useMemo, useState } from "react";
-import { urlLegislacao } from "@/lib/constants/legislacao";
-import { CATEGORIA_REGIME_LABELS } from "@/lib/constants/pessoal";
+import type { ReactNode } from "react";
 import { ShowYourWorkButton } from "./show-your-work-button";
 
 export interface PessoalRegimeItem extends PessoalRegimeMetricsDTO {
@@ -35,8 +25,10 @@ export interface PessoalRegimeSectionProps {
   data: PessoalRegimeItem[];
   ano: number;
   portalSlug?: string;
-  totalDivergencias?: number;
-  servidoresDivergentes?: ServidorDivergenciaCadastralDTO[];
+  /** Indicadores de servidores logo abaixo da pergunta. */
+  abertura?: ReactNode;
+  /** Linha de fonte no fim do bloco. */
+  rodape?: ReactNode;
   className?: string;
 }
 
@@ -47,7 +39,7 @@ interface RegimeStyle {
   description: string;
 }
 
-function getRegimeStyle(categoria: string): RegimeStyle {
+export function getRegimeStyle(categoria: string): RegimeStyle {
   switch (categoria) {
     case "efetivo_concurso":
       return {
@@ -121,12 +113,10 @@ export function PessoalRegimeSection({
   data,
   ano,
   portalSlug,
-  totalDivergencias,
-  servidoresDivergentes = [],
+  abertura,
+  rodape,
   className = "",
 }: PessoalRegimeSectionProps) {
-  const [isDivergenciasModalOpen, setIsDivergenciasModalOpen] = useState(false);
-
   const mesTexto = (() => {
     const mesRef = data?.[0]?.mesReferencia;
     if (mesRef && MESES_NOME[mesRef]) {
@@ -135,128 +125,19 @@ export function PessoalRegimeSection({
     return `exercício de ${ano}`;
   })();
 
-  const divergenciasColumns: Column<ServidorDivergenciaCadastralDTO>[] =
-    useMemo(
-      () => [
-        {
-          header: "Matrícula",
-          accessorKey: "matricula",
-          sortable: true,
-          className: "whitespace-nowrap text-xs text-mute2",
-          renderCell: (row) => row.matricula || "—",
-        },
-        {
-          header: "Cargo / Função",
-          accessorKey: "cargo",
-          sortable: true,
-          className: "min-w-[160px] font-semibold text-ink",
-          renderCell: (row) => row.cargo || "—",
-        },
-        {
-          header: "Órgão",
-          accessorKey: "orgaoNome",
-          sortable: true,
-          className: "min-w-[140px] text-mute",
-          renderCell: (row) => row.orgaoNome || "—",
-        },
-        {
-          header: "Vínculo Declarado",
-          accessorKey: "vinculo",
-          sortable: true,
-          className: "whitespace-nowrap",
-          renderCell: (row) => (
-            <Badge>
-              {row.vinculo || row.categoriaFuncional || "Não especificado"}
-            </Badge>
-          ),
-        },
-        {
-          header: "Regime nesta tela",
-          accessorKey: "categoriaRegime",
-          sortable: true,
-          className: "whitespace-nowrap",
-          renderCell: (row) => {
-            const style = getRegimeStyle(row.categoriaRegime);
-            const rotulo =
-              CATEGORIA_REGIME_LABELS[
-                row.categoriaRegime as keyof typeof CATEGORIA_REGIME_LABELS
-              ] ?? row.categoriaRegime;
-            return <Badge variant={style.badgeVariant}>{rotulo}</Badge>;
-          },
-        },
-        {
-          header: "Proventos",
-          accessorKey: "proventos",
-          sortable: true,
-          align: "right",
-          isSerifNumeric: true,
-          renderCell: (row) => (
-            <span className="numeric text-ink">
-              {fmtCurrency(row.proventos)}
-            </span>
-          ),
-        },
-      ],
-      [],
-    );
-
-  const renderDivergenciaMobileRow = (row: ServidorDivergenciaCadastralDTO) => {
-    const style = getRegimeStyle(row.categoriaRegime);
-    const rotulo =
-      CATEGORIA_REGIME_LABELS[
-        row.categoriaRegime as keyof typeof CATEGORIA_REGIME_LABELS
-      ] ?? row.categoriaRegime;
-    return {
-      resumo: (
-        <div className="space-y-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="text-ink min-w-0 text-sm font-semibold">
-              {row.cargo || "Cargo não informado"}
-            </span>
-            <span className="numeric text-ink shrink-0 text-sm">
-              {fmtCurrency(row.proventos)}
-            </span>
-          </div>
-          <div className="text-mute2 flex items-center justify-between gap-3 text-xs">
-            <span className="min-w-0">
-              {row.orgaoNome || "Órgão não informado"}
-            </span>
-            <Badge variant={style.badgeVariant} className="shrink-0">
-              {rotulo}
-            </Badge>
-          </div>
-        </div>
-      ),
-      detalhes: (
-        <dl className="text-mute2 space-y-1">
-          {row.matricula ? (
-            <div className="flex justify-between gap-3">
-              <dt>Matrícula</dt>
-              <dd className="numeric text-ink">{row.matricula}</dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between gap-3">
-            <dt>Vínculo na origem</dt>
-            <dd className="text-ink text-right">
-              {row.vinculo || row.categoriaFuncional || "Não especificado"}
-            </dd>
-          </div>
-        </dl>
-      ),
-    };
-  };
-
   if (!data || data.length === 0) {
     return (
       <section
-        aria-label="Quadro e Folha por Regime Jurídico"
+        aria-label="Quantos servidores a Prefeitura tem e de que tipo?"
         className={cn("space-y-4", className)}
       >
         <SectionHeader
-          title="Quadro e Folha por Regime Jurídico"
+          title="Quantos servidores a Prefeitura tem e de que tipo?"
           eyebrow="Consolidado Municipal"
           description={`Sem dados de regime funcional disponíveis para o exercício de ${ano}.`}
         />
+        {abertura}
+        {rodape}
       </section>
     );
   }
@@ -270,12 +151,12 @@ export function PessoalRegimeSection({
   return (
     <section
       id="regime"
-      aria-label="Quadro e Folha por Regime Jurídico"
+      aria-label="Quantos servidores a Prefeitura tem e de que tipo?"
       className={cn("space-y-6", className)}
     >
       <SectionHeader
         eyebrow="Consolidado Municipal"
-        title="Quadro e Folha por Regime Jurídico"
+        title="Quantos servidores a Prefeitura tem e de que tipo?"
         action={
           portalSlug ? (
             <ShowYourWorkButton
@@ -288,6 +169,8 @@ export function PessoalRegimeSection({
         }
         description={`Como os ${fmtNumber(totalProfissionais)} servidores se dividem por tipo de vínculo com a prefeitura e quanto cada grupo recebe. A folha de ${mesTexto} soma ${fmtCompact(totalFolha)}.`}
       />
+
+      {abertura}
 
       {/* Barra de Distribuição Visual Proporcional do Quadro */}
       <div className="space-y-1">
@@ -466,95 +349,7 @@ export function PessoalRegimeSection({
         })}
       </div>
 
-      {/* Nota de Auditoria Cívica: 100% data-driven, exibida estritamente quando há divergências registradas */}
-      {typeof totalDivergencias === "number" && totalDivergencias > 0 ? (
-        <AlertBox type="info" title="Vínculos reclassificados">
-          <div className="space-y-2 text-xs leading-relaxed">
-            <p>
-              Em {ano},{" "}
-              <strong className="text-ink font-semibold">
-                {fmtNumber(totalDivergencias)}{" "}
-                {totalDivergencias === 1
-                  ? "servidor aparece"
-                  : "servidores aparecem"}
-              </strong>{" "}
-              no portal da prefeitura com o vínculo registrado de forma
-              diferente da função que exercem (por exemplo, cargo em comissão
-              cadastrado em outra categoria). É um problema de cadastro, não
-              indica irregularidade. Aqui, cada vínculo foi classificado pela
-              forma real de ingresso, conforme o{" "}
-              <a
-                href={urlLegislacao("constituicao", "art37")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-text inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
-              >
-                <span>Art. 37 da Constituição Federal</span>
-                <ExternalLink className="h-3 w-3 shrink-0" />
-              </a>
-              .
-            </p>
-            {servidoresDivergentes && servidoresDivergentes.length > 0 && (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setIsDivergenciasModalOpen(true)}
-                  className="text-brand-text inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-2"
-                >
-                  Ver detalhes ({servidoresDivergentes.length})
-                </button>
-              </div>
-            )}
-          </div>
-        </AlertBox>
-      ) : null}
-
-      {/* Modal de Auditoria Nominal de Inconsistências de Vínculos */}
-      <ModalDialog
-        isOpen={isDivergenciasModalOpen}
-        onClose={() => setIsDivergenciasModalOpen(false)}
-        title={`Servidores com vínculo reclassificado — ${ano}`}
-        subtitle={`Dos ${fmtNumber(totalProfissionais)} servidores do município, ${fmtNumber(servidoresDivergentes.length)} ${servidoresDivergentes.length === 1 ? "teve" : "tiveram"} o vínculo reclassificado em ${ano}. A tabela mostra o tipo cadastrado na origem e o regime usado nesta tela.`}
-        maxWidth="5xl"
-        footer={
-          <div className="text-mute2 flex w-full items-center justify-between text-xs">
-            <span>
-              {fmtNumber(servidoresDivergentes.length)} de{" "}
-              {fmtNumber(totalProfissionais)} servidores do município
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsDivergenciasModalOpen(false)}
-              className="bg-line2 text-ink hover:bg-line min-h-11 rounded-md px-3 py-1.5 font-medium"
-            >
-              Fechar
-            </button>
-          </div>
-        }
-      >
-        <DenseTable
-          data={servidoresDivergentes}
-          columns={divergenciasColumns}
-          renderMobileRow={renderDivergenciaMobileRow}
-          searchPlaceholder="Buscar por matrícula, cargo ou órgão..."
-          searchableKeys={[
-            "matricula",
-            "cargo",
-            "orgaoNome",
-            "vinculo",
-            "categoriaFuncional",
-            "categoriaRegime",
-          ]}
-          pageSize={10}
-          sortable={true}
-          defaultSortKey="proventos"
-          defaultSortDir="desc"
-          enableExportCsv={true}
-          exportFilename={`divergencias_cadastrais_pessoal_${ano}.csv`}
-          recordLabel="servidores"
-          rowKey="matricula"
-        />
-      </ModalDialog>
+      {rodape}
     </section>
   );
 }

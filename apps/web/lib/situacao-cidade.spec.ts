@@ -9,6 +9,7 @@ import {
   type BuildSituacaoCidadeParams,
   buildSituacaoCidadeCards,
   type LrfPessoalEntrada,
+  mancheteLrfPessoal,
   montarCardRemedios,
 } from "./situacao-cidade";
 
@@ -308,6 +309,26 @@ describe("gasto com pessoal (LRF)", () => {
       lrfPessoal: { ...lrfPessoal, ...parcial },
       lrfDetailUrl: "/p/pessoal",
     });
+
+  it.each([
+    ["número oficial", {}],
+    ["período a conferir", { dadoAConferir: true }],
+    ["período oculto", { ocultoPorAnoAnterior: true }],
+  ])(
+    "a manchete do card é a do helper compartilhado com a página (%s)",
+    (_, parcial) => {
+      const entrada = { ...lrfPessoal, ...parcial };
+      expect(card(comLrf(parcial), "lrf")?.manchete).toBe(
+        mancheteLrfPessoal(entrada),
+      );
+    },
+  );
+
+  it("a manchete usa 2 casas, a precisão da régua do limite", () => {
+    expect(
+      mancheteLrfPessoal({ ...lrfPessoal, percentualDespesaPessoal: 53.87 }),
+    ).toBe("53,87%");
+  });
 
   it("sem RGF ou sem link de detalhe, o card não existe", () => {
     expect(card(base(), "lrf")).toBeUndefined();

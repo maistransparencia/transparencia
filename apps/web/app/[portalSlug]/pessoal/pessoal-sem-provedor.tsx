@@ -7,13 +7,13 @@ import {
   CardRodape,
   fmtCompact,
   fmtPercent,
+  SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
-import { ExternalLink } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AvisoRgfAusente } from "@/components/aviso-rgf-ausente";
 import { LeiLink } from "@/components/lei-e-fonte";
-import { PageEyebrow } from "@/components/page-eyebrow";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import {
   SecaoIndisponivel,
   SecaoSemDadoNoAno,
@@ -29,7 +29,9 @@ import {
   TEXTOS_DADO_A_CONFERIR,
   TEXTOS_PERIODO_OCULTO,
 } from "@/lib/dado-a-conferir";
+import { pickTense } from "@/lib/escopo-bloco";
 import { utcReferenceDate } from "@/lib/frescor-fontes";
+import { mancheteLrfPessoal } from "@/lib/situacao-cidade";
 
 export interface PessoalSemProvedorProps {
   portalSlug: string;
@@ -90,40 +92,44 @@ export async function PessoalSemProvedor({
 
   const periodo = `${rgf.periodo}º ${rgf.periodicidade === "semestral" ? "semestre" : "quadrimestre"} de ${selectedYear}`;
 
+  const perguntaLimite = pickTense(
+    selectedYear === new Date().getFullYear(),
+    "A Prefeitura respeita o limite de gasto com pessoal?",
+    `A Prefeitura respeitou o limite de gasto com pessoal em ${selectedYear}?`,
+  );
+
   return (
     <div className="space-y-8 pb-10">
-      <div className="space-y-2">
-        <PageEyebrow>Administrativo · Exercício {selectedYear}</PageEyebrow>
-        <h1>A Prefeitura respeita o limite de gasto com pessoal?</h1>
-        <p>
-          A{" "}
-          <a
-            href={urlLegislacao("lrf", "art20")}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Lei de Responsabilidade Fiscal
-          </a>
-          <ExternalLink aria-hidden="true" className="inline h-3 w-3" /> limita
-          quanto da receita a Prefeitura pode gastar com pessoal.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={formatExercisePeriod(selectedYear, false)}
+        title="Gasto com pessoal"
+        lede={
+          <>
+            A{" "}
+            <LeiLink
+              label="Lei de Responsabilidade Fiscal"
+              url={urlLegislacao("lrf", "art20")}
+            />{" "}
+            limita quanto da receita a Prefeitura pode gastar com pessoal.
+          </>
+        }
+      />
 
       <AvisoRgfAusente texto={avisoRgfAusente} />
 
-      <section className="space-y-3" data-testid="pessoal-lrf-destaque">
+      <section
+        className="space-y-3"
+        id="limite-pessoal"
+        data-testid="pessoal-lrf-destaque"
+      >
+        <SectionHeader title={perguntaLimite} />
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-1">
             <p className="eyebrow">Gasto com pessoal sobre a receita</p>
             <p
               className={`stat-value-lg ${rgf.dadoAConferir ? "" : "text-brand-text"}`}
             >
-              {(() => {
-                if (rgf.ocultoPorAnoAnterior)
-                  return TEXTOS_PERIODO_OCULTO.manchete;
-                if (rgf.dadoAConferir) return TEXTOS_DADO_A_CONFERIR.manchete;
-                return fmtPercent(rgf.percentualDespesaPessoal);
-              })()}
+              {mancheteLrfPessoal(rgf)}
             </p>
             {limites && !rgf.dadoAConferir ? (
               <p className="caption">
@@ -156,7 +162,7 @@ export async function PessoalSemProvedor({
               { from: limites.prudencial, tone: "danger" },
             ]}
             label="Gasto com pessoal sobre a receita"
-            valueText={`${fmtPercent(rgf.percentualDespesaPessoal)} da receita; teto de ${fmtPercent(limites.maximo)}`}
+            valueText={`${fmtPercent(rgf.percentualDespesaPessoal, 2)} da receita; teto de ${fmtPercent(limites.maximo)}`}
           />
         ) : null}
         {rgf.ocultoPorAnoAnterior ? (

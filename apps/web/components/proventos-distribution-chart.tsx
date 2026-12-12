@@ -1,4 +1,5 @@
-import { SectionHeader } from "@transparencia/ui";
+export const DESCRICAO_DISTRIBUICAO_PROVENTOS =
+  "Dados consolidados de todos os servidores do município (a folha analítica individual não é segregada por entidade no portal de origem). O gráfico utiliza os proventos (remuneração bruta) como aproximação.";
 
 export interface SalaryBinItem {
   faixa: string;
@@ -19,12 +20,6 @@ export function ProventosDistributionChart({
 
   return (
     <section className="space-y-4">
-      <SectionHeader
-        title="Distribuição dos Proventos Brutos"
-        eyebrow="Consolidado Municipal"
-        description="Dados consolidados de todos os servidores do município (a folha analítica individual não é segregada por entidade no portal de origem). O gráfico utiliza os proventos (remuneração bruta) como aproximação."
-      />
-
       {totalServidores === 0 ? (
         <div className="border-line text-mute2 flex h-44 items-center justify-center border-y px-4 text-center text-xs sm:text-sm">
           Nenhum registro de proventos individuais disponível para os filtros
