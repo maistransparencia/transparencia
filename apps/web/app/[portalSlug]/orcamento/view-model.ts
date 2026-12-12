@@ -43,7 +43,8 @@ export function buildOrcamentoViewModel(raw: OrcamentoRawData) {
     },
     {
       name: "Reservado (empenhado)",
-      description: "separado para pagar contratos e compras",
+      description:
+        "valor reservado para uma despesa, como contrato, compra ou folha",
       value: totalEmpenhado,
       formattedValue: fmtCompact(totalEmpenhado),
     },
@@ -55,7 +56,7 @@ export function buildOrcamentoViewModel(raw: OrcamentoRawData) {
     },
     {
       name: "Pago",
-      description: "dinheiro que já saiu do caixa para o fornecedor",
+      description: "dinheiro que já saiu do caixa",
       value: totalPago,
       formattedValue: fmtCompact(totalPago),
     },
