@@ -2,7 +2,7 @@
 title: 'Receitas: emendas parlamentares com o número certo'
 type: 'feature'
 created: '2026-12-12'
-status: 'in-review'
+status: 'done'
 baseline_commit: '5f8e684273b72a3ca2ef81d0b686f2b71f22c7ea'
 route: 'dispatch'
 review_loop_iteration: 0
