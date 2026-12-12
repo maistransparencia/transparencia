@@ -43,7 +43,7 @@ export function CarrosChefeArrecadacao({
   return (
     <section className={cn("space-y-4", className)}>
       <SectionHeader
-        title="As 3 maiores fontes de dinheiro"
+        title="Quais são as 3 maiores fontes de dinheiro?"
         description="De onde vem a maior parte do dinheiro, sem os códigos contábeis."
       />
 

@@ -24,6 +24,7 @@ import type {
   EmendasResumoEntrada,
   LrfPessoalEntrada,
 } from "@/lib/situacao-cidade";
+import { respostaArrecadacao } from "@/lib/situacao-cidade";
 import {
   buildRankingTrend,
   isDestaqueEvolucaoIdeb,
@@ -327,8 +328,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
   // Arrecadado e previsto vêm da mesma fonte: previsão de receita, nunca dotação de despesa.
   const totalArrecadado = fonte?.totalArrecadado ?? 0;
   const previstoTotal = fonte?.totalPrevisto ?? 0;
-  const realizationPct =
-    previstoTotal > 0 ? Math.round((totalArrecadado / previstoTotal) * 100) : 0;
 
   // Mesma conta do destaque de /orcamento: pago sobre o orçamento autorizado.
   const execucaoPaga = {
@@ -567,9 +566,13 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     ...shortcut,
     title: summary ?? shortcut.title,
   }));
-  const arrecadadoTitle = isCurrentYear
-    ? "Arrecadado no ano até agora"
-    : "Arrecadado no exercício";
+  const respostaDeArrecadacao = respostaArrecadacao({
+    totalArrecadado,
+    totalPrevisto: previstoTotal,
+    isCurrentYear,
+    selectedYear,
+    partialPeriod,
+  });
   const pagoTitle = isCurrentYear
     ? "Pago no ano até agora"
     : "Pago no exercício";
@@ -617,9 +620,8 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     periodLabel,
     detailShortcuts,
     periodText,
-    arrecadadoTitle,
     selectedYear,
-    realizationPercent: realizationPct,
+    respostaArrecadacao: respostaDeArrecadacao,
     totalArrecadado,
     previstoTotal,
     pagoTitle,
@@ -664,7 +666,10 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       ),
       arrecadacao:
         totalArrecadado > 0
-          ? { totalArrecadado, percentualPrevisto: realizationPct }
+          ? {
+              totalArrecadado,
+              percentualPrevisto: respostaDeArrecadacao.percentual,
+            }
           : null,
       despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
       caixa: buildCaixaDoResumo(raw.posicaoFinanceira, hasEntityFilter),

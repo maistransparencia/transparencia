@@ -53,7 +53,7 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
 }
 
 describe("buildReceitasViewModel", () => {
-  it("repassa a origem das entradas fora do orçamento à linha correspondente", () => {
+  it("separa as entradas fora do orçamento das origens com previsão", () => {
     const origem = [
       {
         categoria: "imposto_renda_retido",
@@ -62,8 +62,27 @@ describe("buildReceitasViewModel", () => {
       },
     ];
     const vm = buildReceitasViewModel(makeRaw({ origemExtra: origem }));
-    const linha = vm.origensData.find((item) => item.semPrevisao);
-    expect(linha?.origem).toEqual(origem);
+    expect(vm.origensData.map((item) => item.fonte)).toEqual([
+      "Transferências da União",
+      "Transferências do Estado",
+      "Receita própria",
+    ]);
+    expect(vm.entradasForaOrcamento?.origem).toEqual(origem);
+  });
+
+  it("sem entradas fora do orçamento não há item de fiscalização", () => {
+    const vm = buildReceitasViewModel(
+      makeRaw({
+        fonte: { ...makeRaw().fonte, receitaExtraOrcamentariaArrecadado: 0 },
+      }),
+    );
+    expect(vm.entradasForaOrcamento).toBeNull();
+  });
+
+  it("monta a resposta com pergunta no passado e percentual com 1 casa", () => {
+    const { resposta } = buildReceitasViewModel(makeRaw());
+    expect(resposta.pergunta).toBe("Quanto dinheiro entrou em 2024?");
+    expect(resposta.percentualTexto).toBe("86,1%");
   });
 
   it("usa valores zerados quando não há fonte de receita disponível", () => {

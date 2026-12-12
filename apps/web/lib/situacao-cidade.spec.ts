@@ -11,6 +11,7 @@ import {
   type LrfPessoalEntrada,
   mancheteLrfPessoal,
   montarCardRemedios,
+  respostaArrecadacao,
 } from "./situacao-cidade";
 
 const minimo = (
@@ -503,5 +504,49 @@ describe("licitações e contratos", () => {
       rotuloDetalhe: "Ver licitações e contratos",
       ancora: "licitacoes",
     });
+  });
+});
+
+describe("respostaArrecadacao", () => {
+  const base = {
+    totalArrecadado: 1309,
+    totalPrevisto: 1562,
+    isCurrentYear: false,
+    selectedYear: 2024,
+  };
+
+  it("ano fechado: pergunta no passado e percentual com 1 casa", () => {
+    const resposta = respostaArrecadacao(base);
+    expect(resposta.pergunta).toBe("Quanto dinheiro entrou em 2024?");
+    expect(resposta.percentualTexto).toBe("83,8%");
+    expect(resposta.periodo).toBe("exercício 2024");
+  });
+
+  it("ano em andamento: pergunta no presente e período parcial", () => {
+    const resposta = respostaArrecadacao({
+      ...base,
+      isCurrentYear: true,
+      partialPeriod: "jan–nov",
+    });
+    expect(resposta.pergunta).toBe("Quanto dinheiro entrou?");
+    expect(resposta.periodo).toBe("arrecadado no período (jan–nov)");
+  });
+
+  it("sem previsão: só o total e o aviso, sem barra", () => {
+    const resposta = respostaArrecadacao({ ...base, totalPrevisto: 0 });
+    expect(resposta.temPrevisao).toBe(false);
+    expect(resposta.contexto).toBe("Previsão do ano não informada.");
+  });
+
+  it("acima do previsto: barra cheia e percentual com 1 casa", () => {
+    const resposta = respostaArrecadacao({
+      ...base,
+      totalArrecadado: 1034,
+      totalPrevisto: 1000,
+    });
+    expect(resposta.percentualTexto).toBe("103,4%");
+    expect(resposta.larguraBarra).toBe(100);
+    expect(resposta.acimaDoPrevisto).toBe(true);
+    expect(resposta.contexto).toMatch(/acima dos/);
   });
 });

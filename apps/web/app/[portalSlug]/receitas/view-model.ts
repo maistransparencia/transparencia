@@ -1,5 +1,6 @@
 import { getPartialYearPeriod } from "@transparencia/ui";
 import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { respostaArrecadacao } from "@/lib/situacao-cidade";
 import { buildRadarCivicoCards } from "../view-model";
 import type { loadReceitasData } from "./loader";
 
@@ -40,7 +41,6 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
 
   const totalArr = rec.totalArrecadado;
   const totalPrev = rec.totalPrevisto;
-  const pctArrecadadoAnual = (rec.pctArrecadado || 0) * 100;
 
   const origensData = [
     {
@@ -74,16 +74,20 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
           ? (rec.receitaPropriaArrecadado / rec.receitaPropriaPrevisto) * 100
           : 0,
     },
-    {
-      // A receita extra-orçamentária não tem valor previsto: a UI não exibe percentual
-      fonte: "Entradas fora do orçamento",
-      semPrevisao: true,
-      previsto: rec.receitaExtraOrcamentariaArrecadado,
-      arrecadado: rec.receitaExtraOrcamentariaArrecadado,
-      pctRealizado: 100,
-      origem: raw.origemExtra,
-    },
   ];
+
+  // Dinheiro que passa pelo caixa sem ser da Prefeitura: não tem previsão e vai para "Para fiscalizar".
+  const entradasForaOrcamento =
+    rec.receitaExtraOrcamentariaArrecadado > 0
+      ? {
+          fonte: "Entradas fora do orçamento",
+          semPrevisao: true,
+          previsto: rec.receitaExtraOrcamentariaArrecadado,
+          arrecadado: rec.receitaExtraOrcamentariaArrecadado,
+          pctRealizado: 100,
+          origem: raw.origemExtra,
+        }
+      : null;
 
   // Ano em andamento acumula só parte dos meses; contra o ano anterior inteiro a variação sairia falsa.
   const comparacaoArrecadacao = ((): {
@@ -114,6 +118,17 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     };
   })();
 
+  const partialPeriod = getPartialYearPeriod(
+    raw.portalConfig?.dataExtracaoDate ?? raw.portalConfig?.dataExtracao,
+  );
+  const resposta = respostaArrecadacao({
+    totalArrecadado: totalArr,
+    totalPrevisto: totalPrev,
+    isCurrentYear: raw.context.isCurrentYear,
+    selectedYear: raw.context.selectedYear,
+    partialPeriod,
+  });
+
   const radarCards = buildRadarCivicoCards(raw.radarAlertas, raw.portalSlug, {
     portalName: raw.portalConfig?.displayName,
     anoContexto: raw.context.selectedYear,
@@ -126,14 +141,13 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
   return {
     selectedYear: raw.context.selectedYear,
     isCurrentYear: raw.context.isCurrentYear,
-    partialPeriod: getPartialYearPeriod(
-      raw.portalConfig?.dataExtracaoDate ?? raw.portalConfig?.dataExtracao,
-    ),
+    partialPeriod,
+    resposta,
     rec,
     totalArr,
     totalPrev,
-    pctArrecadadoAnual,
     origensData,
+    entradasForaOrcamento,
     totalExtraOrcamentario: rec.receitaExtraOrcamentariaArrecadado,
     comparacaoArrecadacao,
     cardDependencia,

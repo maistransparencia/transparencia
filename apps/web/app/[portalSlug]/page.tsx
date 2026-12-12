@@ -108,10 +108,7 @@ export default async function VisaoGeralPage({
           ) : null}
 
           <DinheiroPublicoSection
-            arrecadadoTitle={viewModel.arrecadadoTitle}
-            totalArrecadado={viewModel.totalArrecadado}
-            previstoTotal={viewModel.previstoTotal}
-            percentualPrevisto={viewModel.realizationPercent}
+            resposta={viewModel.respostaArrecadacao}
             receitasDetailUrl={viewModel.receitasDetailUrl}
           />
 

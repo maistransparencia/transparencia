@@ -20,6 +20,7 @@ import {
   TEXTOS_DIVIDA,
 } from "@/lib/divida-lrf";
 import { temEducacaoDestaque } from "@/lib/educacao-destaque";
+import { pickTense } from "@/lib/escopo-bloco";
 import type { LicitacoesHomeModel } from "@/lib/licitacoes-home";
 import type { ResumoCidadeLinha } from "@/lib/resumo-cidade";
 
@@ -537,6 +538,64 @@ const textoSituacaoLrf = (lrf: LrfPessoalEntrada): string | null => {
     return `Acima do limite de alerta (${fmtPercent(limites.alerta)}); o limite legal é ${maximo}.`;
   if (statusLrf === "normal") return `Dentro do limite legal de ${maximo}.`;
   return null;
+};
+
+export interface ArrecadacaoEntrada {
+  totalArrecadado: number;
+  totalPrevisto: number;
+  isCurrentYear: boolean;
+  selectedYear: number;
+  partialPeriod?: string | null;
+}
+
+export interface RespostaArrecadacao {
+  pergunta: string;
+  periodo: string;
+  totalTexto: string;
+  temPrevisao: boolean;
+  percentual: number;
+  percentualTexto: string;
+  larguraBarra: number;
+  acimaDoPrevisto: boolean;
+  previstoTexto: string;
+  contexto: string;
+}
+
+/** Resposta de "Quanto dinheiro entrou?", igual na home e em `/receitas`: 1 casa no percentual, por não ser limite legal. */
+export const respostaArrecadacao = (
+  entrada: ArrecadacaoEntrada,
+): RespostaArrecadacao => {
+  const { totalArrecadado, totalPrevisto, isCurrentYear, selectedYear } =
+    entrada;
+  const temPrevisao = totalPrevisto > 0;
+  const percentual = temPrevisao ? (totalArrecadado / totalPrevisto) * 100 : 0;
+  const percentualTexto = fmtPercent(percentual, 1);
+  const previstoTexto = fmtCompact(totalPrevisto);
+  const acimaDoPrevisto = temPrevisao && totalArrecadado > totalPrevisto;
+  const contexto = (() => {
+    if (!temPrevisao) return "Previsão do ano não informada.";
+    if (acimaDoPrevisto)
+      return `${fmtCompact(totalArrecadado)} arrecadados, acima dos ${previstoTexto} previstos na Lei Orçamentária Anual (LOA) de ${selectedYear}.`;
+    return `${percentualTexto} da receita prevista de ${previstoTexto} para o exercício.`;
+  })();
+  return {
+    pergunta: pickTense(
+      isCurrentYear,
+      "Quanto dinheiro entrou?",
+      `Quanto dinheiro entrou em ${selectedYear}?`,
+    ),
+    periodo: isCurrentYear
+      ? `arrecadado no período (${entrada.partialPeriod || "até agora"})`
+      : `exercício ${selectedYear}`,
+    totalTexto: fmtCompact(totalArrecadado),
+    temPrevisao,
+    percentual,
+    percentualTexto,
+    larguraBarra: Math.min(100, Math.max(0, percentual)),
+    acimaDoPrevisto,
+    previstoTexto,
+    contexto,
+  };
 };
 
 const periodoLrf = (lrf: {

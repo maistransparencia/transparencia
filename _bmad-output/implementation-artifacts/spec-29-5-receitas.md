@@ -2,7 +2,7 @@
 title: 'Receitas: quanto dinheiro entrou e de onde, primeiro'
 type: 'feature'
 created: '2026-12-11'
-status: 'draft'
+status: 'in-review'
 baseline_commit: 'a29f5f61b088a0f90757f40742fe11f6845d0da3'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -66,14 +66,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `apps/web/lib/situacao-cidade.ts` (+ spec) -- helper único de arrecadação (período, total, percentual 1 casa, frase) -- paridade home x página
-- [ ] `app/[portalSlug]/view-model.tsx`, `dinheiro-publico-section.tsx`, `lib/resumo-cidade.ts` -- usar o helper; 1 casa -- card e resumo iguais à página
-- [ ] `receitas/view-model.ts` -- origens com previsão x entradas fora do orçamento; títulos com `pickTense`
-- [ ] `receitas/page.tsx` -- `PageHeader`, Resposta, 4 blocos com Fonte, `ParaFiscalizarSection`
-- [ ] `previsto-vs-arrecadado.tsx`, `carros-chefe-arrecadacao.tsx`, `emendas-card.tsx`, `radar-anomalia-card.tsx` -- títulos em pergunta; nota de estimativa da receita própria
-- [ ] `docs/glossario-cidadao.md`, `apps/web/llms/*.template.txt` + `llms:generate`, `DESIGN.md`/`EXPERIENCE.md` só se mudar papel
-- [ ] Specs -- cobrir a matriz e o teste do aviso de fonte
-- [ ] `_bmad-output/implementation-artifacts/deferred-work.md` -- registrar o que ficar fora (imagem OG de `/receitas`; prints manuais)
+- [x] `apps/web/lib/situacao-cidade.ts` (+ spec) -- helper único de arrecadação (período, total, percentual 1 casa, frase) -- paridade home x página
+- [x] `app/[portalSlug]/view-model.tsx`, `dinheiro-publico-section.tsx`, `lib/resumo-cidade.ts` -- usar o helper; 1 casa -- card e resumo iguais à página
+- [x] `receitas/view-model.ts` -- origens com previsão x entradas fora do orçamento; títulos com `pickTense`
+- [x] `receitas/page.tsx` -- `PageHeader`, Resposta, 4 blocos com Fonte, `ParaFiscalizarSection`
+- [x] `previsto-vs-arrecadado.tsx`, `carros-chefe-arrecadacao.tsx`, `emendas-card.tsx`, `radar-anomalia-card.tsx` -- títulos em pergunta; nota de estimativa da receita própria
+- [x] `docs/glossario-cidadao.md`, `apps/web/llms/*.template.txt` + `llms:generate`, `DESIGN.md`/`EXPERIENCE.md` só se mudar papel
+- [x] Specs -- cobrir a matriz e o teste do aviso de fonte
+- [x] `_bmad-output/implementation-artifacts/deferred-work.md` -- registrar o que ficar fora (imagem OG de `/receitas`; prints manuais)
 
 **Acceptance Criteria:**
 - Given `/receitas` com fonte, when carrega, then o primeiro `h2` é a pergunta da Resposta e total e percentual são idênticos aos do card da home (mesmo ano e portal).

@@ -79,8 +79,21 @@ describe("ReceitasPage", () => {
     const element = await ReceitasPage(props);
     render(element);
 
-    expect(screen.getByText("Fontes de Receita")).toBeInTheDocument();
-    expect(screen.getByText("Total arrecadado")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Receitas" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Quanto dinheiro entrou em 2024?",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("nota-receita-propria")).toHaveTextContent(
+      "Receita própria é estimativa do portal",
+    );
+    expect(
+      screen.getByText("Que dinheiro passou pelo caixa sem ser da Prefeitura?"),
+    ).toBeInTheDocument();
   });
 
   it("mostra a barra com o previsto na régua e a comparação com o ano anterior", async () => {
@@ -177,7 +190,9 @@ describe("ReceitasPage", () => {
     const element = await ReceitasPage(props);
     render(element);
 
-    expect(screen.getByText("Fontes de Receita")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Receitas" }),
+    ).toBeInTheDocument();
   });
 
   it("mostra o selo da fonte em cada seção, com o aviso só na primeira", async () => {
@@ -195,8 +210,8 @@ describe("ReceitasPage", () => {
       }),
     );
     render(await ReceitasPage(props));
-    expect(screen.getAllByTestId("card-rodape")).toHaveLength(2);
-    expect(screen.getAllByText(/verificado em 01\/10\/2026/)).toHaveLength(2);
+    expect(screen.getAllByTestId("card-rodape")).toHaveLength(5);
+    expect(screen.getAllByText(/verificado em 01\/10\/2026/)).toHaveLength(5);
     expect(
       screen.getAllByText(/Não conseguimos verificar esta fonte desde/),
     ).toHaveLength(1);

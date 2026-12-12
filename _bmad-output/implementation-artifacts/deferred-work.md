@@ -741,3 +741,6 @@ status: open
 - `PessoalRegimeSection` ainda tem eyebrow "Consolidado Municipal" e cards de regime com o layout anterior; revisão visual dos cards fica fora desta story.
 - Sem prints antes/depois (390px e desktop) de `/pessoal`: a conferência visual é manual.
 
+
+- Imagem OG de `/receitas` (`opengraph-image.tsx`) segue com o desenho antigo (total arrecadado e origens); alinhar à nova Resposta fica para uma story própria.
+- Sem prints antes/depois (390px e desktop) de `/receitas` em Porciúncula e em cidade sem provedor, ano fechado e em andamento: a conferência visual é manual.

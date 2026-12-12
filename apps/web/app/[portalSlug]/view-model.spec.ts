@@ -1115,13 +1115,13 @@ describe("buildVisaoGeralViewModel - arrecadado e previsão de receita", () => {
     );
     expect(vm.totalArrecadado).toBe(1309);
     expect(vm.previstoTotal).toBe(1562);
-    expect(vm.realizationPercent).toBe(84);
+    expect(vm.respostaArrecadacao.percentualTexto).toBe("83,8%");
   });
 
   it("sem previsão de receita o percentual fica zerado", () => {
     const vm = buildVisaoGeralViewModel(makeRawVisaoGeral({ fonte: null }));
     expect(vm.previstoTotal).toBe(0);
-    expect(vm.realizationPercent).toBe(0);
+    expect(vm.respostaArrecadacao.temPrevisao).toBe(false);
   });
 
   it("calcula o pago sobre o orçamento autorizado e a régua do ano anterior", () => {

@@ -283,7 +283,7 @@ const montarLinha = (
           ...base,
           titulo: "Arrecadação",
           href: "#dinheiro-publico",
-          veredito: `${fmtPercent(entrada.arrecadacao.percentualPrevisto, 0)} da previsão do ano`,
+          veredito: `${fmtPercent(entrada.arrecadacao.percentualPrevisto, 1)} da previsão do ano`,
           valor: fmtCompact(entrada.arrecadacao.totalArrecadado),
         }
       );

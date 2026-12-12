@@ -39,7 +39,7 @@ const comPortal: ResumoCidadeEntrada = {
     quantidadeEmendas: 20,
     quantidadeChegou: 17,
   },
-  arrecadacao: { totalArrecadado: 139_900_000, percentualPrevisto: 90 },
+  arrecadacao: { totalArrecadado: 139_900_000, percentualPrevisto: 89.6 },
   despesa: {
     totalPago: 131_600_000,
     totalDotacao: 200_000_000,
@@ -188,7 +188,7 @@ describe("buildResumoCidade", () => {
     const porTema = (tema: string) =>
       linhas.find((linha) => linha.tema === tema);
     expect(porTema("arrecadacao")).toMatchObject({
-      veredito: "90% da previsão do ano",
+      veredito: "89,6% da previsão do ano",
       href: "#dinheiro-publico",
     });
     expect(porTema("despesa")).toMatchObject({
