@@ -2,7 +2,7 @@
 title: 'Execução orçamentária: quanto do orçamento a Prefeitura já pagou, primeiro'
 type: 'feature'
 created: '2026-12-12'
-status: 'in-review'
+status: 'done'
 baseline_commit: '3242cdad5c417f942989ee0c37166709d6887893'
 route: 'dispatch'
 review_loop_iteration: 0
