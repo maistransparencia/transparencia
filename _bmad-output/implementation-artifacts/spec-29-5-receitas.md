@@ -2,7 +2,7 @@
 title: 'Receitas: quanto dinheiro entrou e de onde, primeiro'
 type: 'feature'
 created: '2026-12-11'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'a29f5f61b088a0f90757f40742fe11f6845d0da3'
 route: 'dispatch'
 review_loop_iteration: 0
