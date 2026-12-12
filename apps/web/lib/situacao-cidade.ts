@@ -654,9 +654,12 @@ export const respostaExecucaoOrcamento = (
     temOrcamento,
     totalPagoTexto: temOrcamento ? fmtCompact(totalPago) : "—",
     totalDotacaoTexto: fmtCompact(totalDotacao),
-    rotuloPago: isCurrentYear
-      ? `pago no ano até agora (${partialPeriod || "até agora"})`
-      : "pago no exercício",
+    rotuloPago: (() => {
+      if (!isCurrentYear) return "pago no exercício";
+      return partialPeriod
+        ? `pago no ano até agora (${partialPeriod})`
+        : "pago no ano até agora";
+    })(),
     percentual,
     percentualTexto,
     larguraBarra: Math.min(100, Math.max(0, percentual)),

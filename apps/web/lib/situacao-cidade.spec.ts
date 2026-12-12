@@ -596,6 +596,15 @@ describe("respostaExecucaoOrcamento", () => {
     expect(resposta.contexto).toContain("se acumulam até dezembro");
   });
 
+  it("ano em andamento sem período: rótulo sem parênteses repetidos", () => {
+    const resposta = respostaExecucaoOrcamento({
+      ...base,
+      isCurrentYear: true,
+      partialPeriod: "",
+    });
+    expect(resposta.rotuloPago).toBe("pago no ano até agora");
+  });
+
   it("sem orçamento autorizado: travessão e frase de ausência", () => {
     const resposta = respostaExecucaoOrcamento({
       ...base,
