@@ -11,6 +11,7 @@ import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { CarrosChefeArrecadacao } from "@/components/carros-chefe-arrecadacao";
 import { EmendasCard } from "@/components/emendas-card";
 import { EmendasFederaisTable } from "@/components/emendas-federais-table";
+import { EmendasSection } from "@/components/emendas-section";
 import { LeiLink } from "@/components/lei-e-fonte";
 import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
@@ -74,10 +75,20 @@ export default async function ReceitasPage({
     origensData,
     entradasForaOrcamento,
     emendasFederais,
+    emendasReceitas,
+    emendasCadastro,
+    emendasEstaduais,
+    comparacaoReceitaEstadual,
+    fontesEmendas,
     comparacaoArrecadacao,
     cardDependencia,
     seloFonte,
   } = viewModel;
+
+  const temEmendasCadastradas =
+    emendasCadastro.lista.length > 0 ||
+    emendasEstaduais.situacao === "com_emendas";
+  const resumoEmendasCadastradas = `${emendasCadastro.lista.length} ${emendasCadastro.lista.length === 1 ? "emenda" : "emendas"} · ${fmtCompact(emendasCadastro.totalAutorizado)} programados${emendasEstaduais.emendas.length > 0 ? ` · ${emendasEstaduais.emendas.length} do Estado` : ""}`;
 
   const rodape = <CardRodape {...sourceLineProps(seloFonte)} />;
 
@@ -166,15 +177,7 @@ export default async function ReceitasPage({
         id="emendas-parlamentares"
         title="Quanto veio de emendas parlamentares?"
       >
-        <EmendasCard
-          totalEmendas={rec.emendasTotalArrecadado || 0}
-          pctDoArrecadado={
-            totalArr > 0 ? (rec.emendasTotalArrecadado / totalArr) * 100 : 0
-          }
-          emendasPix={rec.emendasPixArrecadado || 0}
-          emendasIndividuais={rec.emendasIndividuaisArrecadado || 0}
-          emendasTotalEmpenhado={rec.emendasTotalEmpenhado || 0}
-        />
+        {emendasReceitas && <EmendasCard emendas={emendasReceitas} />}
         {emendasFederais && (
           <p className="text-sm">
             <a href="#emendas-federais-receitas" className="underline">
@@ -198,7 +201,7 @@ export default async function ReceitasPage({
         </SectionWithHeader>
       )}
 
-      {(entradasForaOrcamento || emendasFederais) && (
+      {(entradasForaOrcamento || emendasFederais || temEmendasCadastradas) && (
         <ParaFiscalizarSection description="Para conferir caso a caso: as emendas federais recebidas e o dinheiro que passou pelo caixa sem ser da Prefeitura.">
           {emendasFederais && (
             <SectionWithHeader
@@ -235,6 +238,22 @@ export default async function ReceitasPage({
                 }
               />
             </SectionWithHeader>
+          )}
+          {temEmendasCadastradas && (
+            <EmendasSection
+              id="emendas-cadastradas-receitas"
+              resumo={resumoEmendasCadastradas}
+              ano={selectedYear}
+              emendasStats={emendasCadastro}
+              portalSlug={portalSlug}
+              titulo="Emendas cadastradas pela Prefeitura"
+              descricao="Quais emendas parlamentares a Prefeitura registrou, de qualquer área? São valores programados: podem ainda não ter chegado ao caixa."
+              emendasEstaduais={emendasEstaduais}
+              comparacaoReceitaEstadual={comparacaoReceitaEstadual}
+              fontes={fontesEmendas}
+              tamanhoPagina={10}
+              semConferenciaNaReceita
+            />
           )}
           {entradasForaOrcamento && (
             <SectionWithHeader

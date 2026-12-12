@@ -146,25 +146,60 @@ models:
         description: "Arrecadação específica de tributos municipais (ISS/IPTU)"
         tests:
           - not_null
-      - name: emendas_pix_arrecadado
+      - name: emendas_federais_transferencia_especial_programado
         data_type: numeric(15, 2)
         constraints:
           - type: not_null
-        description: "Arrecadação de transferências especiais / Emendas Pix"
+        description: "Valor programado no cadastro da Prefeitura em emendas federais individuais de transferência especial (Emenda Pix, EC 105/2019). Programado não é recebido."
         tests:
           - not_null
-      - name: emendas_individuais_arrecadado
+      - name: emendas_federais_individuais_programado
         data_type: numeric(15, 2)
         constraints:
           - type: not_null
-        description: "Arrecadação de emendas parlamentares individuais"
+        description: "Valor programado no cadastro em emendas federais individuais que não são transferência especial"
         tests:
           - not_null
-      - name: emendas_total_arrecadado
+      - name: emendas_federais_bancada_programado
         data_type: numeric(15, 2)
         constraints:
           - type: not_null
-        description: "Somatório total de arrecadação de emendas"
+        description: "Valor programado no cadastro em emendas federais de bancada"
+        tests:
+          - not_null
+      - name: emendas_federais_comissao_programado
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        description: "Valor programado no cadastro em emendas federais de comissão"
+        tests:
+          - not_null
+      - name: emendas_federais_demais_programado
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        description: "Valor programado no cadastro em emendas federais de relator-geral e de tipo não informado"
+        tests:
+          - not_null
+      - name: emendas_estaduais_transferencia_especial_programado
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        description: "Valor programado no cadastro em emendas estaduais de transferência especial (identificada por texto com fronteira de palavra)"
+        tests:
+          - not_null
+      - name: emendas_estaduais_demais_programado
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        description: "Valor programado no cadastro nas demais emendas estaduais"
+        tests:
+          - not_null
+      - name: emendas_total_programado
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        description: "Soma do programado das emendas federais e estaduais; estágio programado, nunca somado a empenhado ou recebido"
         tests:
           - not_null
       - name: emendas_total_empenhado
@@ -190,4 +225,22 @@ unit_tests:
         rows: []
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, receita_propria_previsto: 100000.00, receita_propria_arrecadado: 80000.00, transferencias_uniao_previsto: 500000.00, transferencias_uniao_arrecadado: 450000.00, transferencias_estado_previsto: 400000.00, transferencias_estado_arrecadado: 350000.00, receita_extra_orcamentaria_arrecadado: 50000.00, total_previsto: 1000000.00, total_arrecadado: 880000.00, receita_corrente_liquida: 880000.00, pct_propria: 9.0909, alerta_dependencia: true, fpm_arrecadado: 450000.00, icms_arrecadado: 350000.00, iss_iptu_arrecadado: 880000.00, emendas_pix_arrecadado: 0.00, emendas_individuais_arrecadado: 0.00, emendas_total_arrecadado: 0.00, emendas_total_empenhado: 0.00 }
+        - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, receita_propria_previsto: 100000.00, receita_propria_arrecadado: 80000.00, transferencias_uniao_previsto: 500000.00, transferencias_uniao_arrecadado: 450000.00, transferencias_estado_previsto: 400000.00, transferencias_estado_arrecadado: 350000.00, receita_extra_orcamentaria_arrecadado: 50000.00, total_previsto: 1000000.00, total_arrecadado: 880000.00, receita_corrente_liquida: 880000.00, pct_propria: 9.0909, alerta_dependencia: true, fpm_arrecadado: 450000.00, icms_arrecadado: 350000.00, iss_iptu_arrecadado: 880000.00, emendas_federais_transferencia_especial_programado: 0.00, emendas_federais_individuais_programado: 0.00, emendas_federais_bancada_programado: 0.00, emendas_federais_comissao_programado: 0.00, emendas_federais_demais_programado: 0.00, emendas_estaduais_transferencia_especial_programado: 0.00, emendas_estaduais_demais_programado: 0.00, emendas_total_programado: 0.00, emendas_total_empenhado: 0.00 }
+
+  - name: test_fontes_receita_metricas_emendas_classificadas_pela_fonte
+    description: "Atenção especializada nunca vira Pix; bancada nunca é transferência especial federal; estadual separada da federal"
+    model: fct_fontes_receita_metricas
+    given:
+      - input: ref('fct_receitas')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, tipo_receita: "orcamentaria", codigo: "1.1.1.8.01.1", descricao: "IPTU PROPRIO", previsao_atualizada: 1000.00, arrecadado: 1000.00 }
+      - input: ref('fct_emendas')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, esfera_origem: "FEDERAL", tipo_emenda: "BANCADA – apresentada coletivamente por parlamentares do mesmo Estado", resumo: "ATENÇÃO ESPECIALIZADA", destinacao: null, valor_total: 100.00, empenhado: 10.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, esfera_origem: "FEDERAL", tipo_emenda: "INDIVIDUAL – apresentada por um único parlamentar", resumo: "ATENÇÃO ESPECIALIZADA", destinacao: null, valor_total: 200.00, empenhado: 0.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, esfera_origem: "FEDERAL", tipo_emenda: "INDIVIDUAL – apresentada por um único parlamentar", resumo: "TRANSFERÊNCIA ESPECIAL", destinacao: null, valor_total: 300.00, empenhado: 0.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, esfera_origem: "ESTADUAL", tipo_emenda: "INDIVIDUAL – apresentada por um único parlamentar", resumo: "TRANSFERENCIA ESPECIAL AOS MUNICIPIOS", destinacao: null, valor_total: 400.00, empenhado: 0.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "1", ano: 2025, esfera_origem: "ESTADUAL", tipo_emenda: "BANCADA – apresentada coletivamente por parlamentares do mesmo Estado", resumo: "OBRA", destinacao: null, valor_total: 500.00, empenhado: 0.00 }
+    expect:
+      rows:
+        - { portal_slug: "porciuncula-rj", ano: 2025, emendas_federais_transferencia_especial_programado: 300.00, emendas_federais_individuais_programado: 200.00, emendas_federais_bancada_programado: 100.00, emendas_federais_comissao_programado: 0.00, emendas_federais_demais_programado: 0.00, emendas_estaduais_transferencia_especial_programado: 400.00, emendas_estaduais_demais_programado: 500.00, emendas_total_programado: 1500.00, emendas_total_empenhado: 10.00 }

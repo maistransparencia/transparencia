@@ -24,6 +24,7 @@ export * from "./queries/emendas-estaduais-receita";
 export * from "./queries/emendas-federais";
 export * from "./queries/emendas-federais-favorecidos";
 export * from "./queries/emendas-parlamentares";
+export * from "./queries/emendas-receitas";
 export * from "./queries/execucao-orcamentaria-metrics";
 export * from "./queries/export-raw-data";
 export * from "./queries/farmacia";

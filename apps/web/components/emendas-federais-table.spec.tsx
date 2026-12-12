@@ -88,6 +88,19 @@ describe("EmendasFederaisTable autor e detalhe", () => {
     expect(screen.getAllByText("Marcos Soares").length).toBeGreaterThan(0);
   });
 
+  it("sem mês de recebimento, o detalhe não mostra a linha do último repasse", () => {
+    render(
+      <EmendasFederaisTable
+        emendas={[
+          linha({ codigoEmenda: "203100000002", ultimoMesRecebimento: null }),
+        ]}
+        {...props}
+      />,
+    );
+    fireEvent.click(screen.getAllByText("203100000002")[0] as HTMLElement);
+    expect(screen.queryByText("Último repasse recebido em")).toBeNull();
+  });
+
   it("sem modal: o detalhe expande na própria linha com autor, ano, pago e a ausência de quem recebeu", () => {
     render(
       <EmendasFederaisTable
@@ -99,6 +112,10 @@ describe("EmendasFederaisTable autor e detalhe", () => {
     fireEvent.click(screen.getAllByText("203100000001")[0] as HTMLElement);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getAllByText("Ano da emenda").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("Último repasse recebido em").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText("03/2031").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Pago segundo a União").length).toBeGreaterThan(
       0,
     );

@@ -1,6 +1,13 @@
 import {
+  emendasEstaduaisVazio,
+  emendasStatsVazio,
+  getComparacaoReceitaEstadual,
+  getEmendasCadastroMunicipio,
+  getEmendasEstaduais,
   getEmendasFederais,
+  getEmendasReceitas,
   getEntidades,
+  getFontesEmendas,
   getFontesReceitaMetrics,
   getPortalConfig,
   getRadarCivicoAlertas,
@@ -101,10 +108,6 @@ function mapFontesMetricToLegacy(
     totalPrevisto: fontes.totalPrevisto,
     totalArrecadado: fontes.totalArrecadado,
     totalPctChange,
-    emendasTotalArrecadado: fontes.emendasTotalArrecadado,
-    emendasTotalEmpenhado: fontes.emendasTotalEmpenhado,
-    emendasPixArrecadado: fontes.emendasPixArrecadado,
-    emendasIndividuaisArrecadado: fontes.emendasIndividuaisArrecadado,
     fpmArrecadado: fontes.fpmArrecadado,
     icmsArrecadado: fontes.icmsArrecadado,
     issIptuArrecadado: fontes.issIptuArrecadado,
@@ -148,6 +151,34 @@ async function fetchRawReceitasData(
     ),
   ]);
 
+  // A lista de emendas do cadastro falha sozinha: a seção some, o resto da página segue.
+  const [emendasCadastro, emendasEstaduais, comparacaoReceitaEstadual] =
+    await Promise.all([
+      getEmendasCadastroMunicipio(tenantSlug, selectedYear).catch(
+        () => emendasStatsVazio,
+      ),
+      getEmendasEstaduais(tenantSlug, selectedYear).catch(
+        () => emendasEstaduaisVazio,
+      ),
+      getComparacaoReceitaEstadual(tenantSlug, selectedYear).catch(() => null),
+    ]);
+
+  // Falha sozinha: o bloco de emendas some, o resto da página segue.
+  const emendasReceitas = fonteAtual
+    ? await getEmendasReceitas({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        programado: fonteAtual,
+        estaduais: emendasEstaduais,
+        comparacaoEstadual: comparacaoReceitaEstadual,
+      }).catch(() => null)
+    : null;
+  const fontesEmendas = await getFontesEmendas(
+    tenantSlug,
+    selectedYear,
+    emendasEstaduais,
+  ).catch(() => []);
+
   const totalPctChange =
     fonteAtual && fonteAnterior && fonteAnterior.totalArrecadado > 0
       ? ((fonteAtual.totalArrecadado - fonteAnterior.totalArrecadado) /
@@ -166,6 +197,11 @@ async function fetchRawReceitasData(
     origemExtra,
     frescorFontes,
     emendasFederais,
+    emendasReceitas,
+    emendasCadastro,
+    emendasEstaduais,
+    comparacaoReceitaEstadual,
+    fontesEmendas,
   };
 }
 

@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { EmendasReceitasDTO } from "@transparencia/db";
 import { describe, expect, it, vi } from "vitest";
 import { makeEmendas } from "../emendas/fixtures";
 import type { loadReceitasData } from "./loader";
@@ -35,9 +36,6 @@ function makeFonte(overrides: Record<string, unknown> = {}) {
     pctPropria: 58,
     alertaDependencia: false,
     totalPctChange: 5,
-    emendasTotalArrecadado: 0,
-    emendasPixArrecadado: 0,
-    emendasIndividuaisArrecadado: 0,
     fpmArrecadado: 0,
     icmsArrecadado: 0,
     issIptuArrecadado: 0,
@@ -54,6 +52,30 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
       entidadesIds: undefined,
     },
     fonte: makeFonte(),
+    emendasReceitas: null,
+    emendasCadastro: {
+      totalAutorizado: 0,
+      totalEmpenhado: 0,
+      totalRecebidoFundo: 0,
+      totalReceitaPossivel: 0,
+      taxaEmpenho: 0,
+      maiorEmenda: 0,
+      lista: [],
+    },
+    emendasEstaduais: {
+      ano: null,
+      situacao: "sem_fonte",
+      fontes: [],
+      emendas: [],
+      totalChegaPrefeitura: 0,
+      totalEstadoExecuta: 0,
+      totalOrganizacao: 0,
+      totalNaoIdentificado: 0,
+      totalIndicado: 0,
+      posicaoExecucao: null,
+    },
+    comparacaoReceitaEstadual: null,
+    fontesEmendas: [],
     frescorFontes: [
       {
         fonte: "portal_municipal",
@@ -239,14 +261,158 @@ describe("ReceitasPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("diz que o valor de emendas é previsto no cadastro e estimado", async () => {
+  it("mostra o recebido da União separado do programado e sem chamar de estimativa", async () => {
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({ emendasReceitas: makeEmendasReceitas() }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText(/Segundo o Portal da Transparência da União/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Programado pela Prefeitura/)).toBeInTheDocument();
+    expect(screen.getByText("Federais de bancada")).toBeInTheDocument();
+    expect(screen.getByText("Ver como calculamos")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Separamos Pix e individuais pelo texto/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("cidade sem dado da União mostra o aviso e só o programado", async () => {
+    const base = makeEmendasReceitas();
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({
+        emendasReceitas: {
+          ...base,
+          federal: { ...base.federal, recebido: null, semDadoDaUniao: true },
+        },
+      }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText(
+        /ainda não tem os valores que a União diz ter repassado/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Segundo o Portal da Transparência da União/),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Programado pela Prefeitura/)).toBeInTheDocument();
+  });
+
+  it("só estadual: não inventa R$ 0 federal e chama de previsto pelo Estado", async () => {
+    const base = makeEmendasReceitas();
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({
+        emendasReceitas: {
+          ...base,
+          federal: {
+            ...base.federal,
+            recebido: null,
+            programado: { ...base.federal.programado, total: 0, bancada: 0 },
+          },
+        },
+      }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText(/Previsto no arquivo do Governo Estadual/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Segundo o Portal da Transparência da União/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/pago pelo Governo Estadual/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem emendas no ano o bloco não aparece", async () => {
+    loadReceitasDataMock.mockResolvedValue(makeRaw({ emendasReceitas: null }));
+    render(await ReceitasPage(props));
+    expect(
+      screen.queryByText(/Programado pela Prefeitura/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lista em Para fiscalizar todas as emendas cadastradas pela Prefeitura", async () => {
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({
+        emendasCadastro: {
+          totalAutorizado: 1769411,
+          totalEmpenhado: 0,
+          totalRecebidoFundo: 0,
+          totalReceitaPossivel: 0,
+          taxaEmpenho: 0,
+          maiorEmenda: 1769411,
+          lista: [
+            {
+              id: "a-1",
+              numero: "202511",
+              objeto: "Atenção especializada",
+              valorAutorizado: 1769411,
+              empenhado: null,
+              autor: "Bancada",
+              tipoEmenda: "BANCADA",
+              esferaOrigem: "FEDERAL",
+              atoNormativo: "",
+              destinacao: "",
+            },
+          ],
+        },
+      }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText("Emendas cadastradas pela Prefeitura em 2024"),
+    ).toBeInTheDocument();
+    // "Recebido" só vem de fonte que mede recebimento: a conferência por valor igual na receita fica de fora.
+    expect(screen.queryByText("Confirmada na receita")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("O dinheiro das emendas chegou?"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem emendas cadastradas a seção não aparece", async () => {
     loadReceitasDataMock.mockResolvedValue(makeRaw());
     render(await ReceitasPage(props));
     expect(
-      screen.getByText(/Valor previsto no cadastro da Prefeitura/),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Ver como calculamos")).toBeInTheDocument();
-    expect(screen.getByText("Emendas Pix (estimativa)")).toBeInTheDocument();
-    expect(screen.getByText(/"atenção\s+especializada"/)).toBeInTheDocument();
+      screen.queryByText("Emendas cadastradas pela Prefeitura em 2024"),
+    ).not.toBeInTheDocument();
   });
 });
+
+function makeEmendasReceitas(): EmendasReceitasDTO {
+  return {
+    ano: 2024,
+    federal: {
+      recebido: {
+        total: 500000,
+        transferenciaEspecial: 100000,
+        demais: 400000,
+        quantidadeEmendas: 3,
+        dataArquivo: "2024-12-01",
+      },
+      semDadoDaUniao: false,
+      programado: {
+        total: 1769411,
+        transferenciaEspecial: 0,
+        individuais: 0,
+        bancada: 1769411,
+        comissao: 0,
+        demais: 0,
+      },
+    },
+    estadual: {
+      transferenciaEspecial: {
+        previsto: 300000,
+        pago: null,
+        quantidadeEmendas: 2,
+        emendasSemPagoInformado: 2,
+        posicaoExecucao: null,
+        arrecadadoOutrasTransferencias: null,
+      },
+      programado: { total: 0, transferenciaEspecial: 0, demais: 0 },
+    },
+    empenhadoCadastro: 0,
+    temEmendas: true,
+  };
+}
