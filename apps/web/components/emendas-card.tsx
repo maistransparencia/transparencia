@@ -82,27 +82,6 @@ export function EmendasCard({
             </span>
           </p>
         </div>
-
-        <DetalhesRecolhiveis rotulo="Ver como calculamos">
-          <p className="caption">
-            Somamos as emendas federais e estaduais que a Prefeitura cadastrou.
-          </p>
-          <p className="caption">
-            Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
-          </p>
-          <p className="caption">
-            Separamos Pix e individuais pelo texto do cadastro. É uma
-            estimativa.
-          </p>
-          <p className="caption">
-            A transferência especial estadual é parecida com a Emenda Pix
-            federal.
-          </p>
-          <p className="caption">
-            Nem tudo que o cadastro chama de "especial" é Pix. "Atenção
-            especializada", por exemplo, é saúde.
-          </p>
-        </DetalhesRecolhiveis>
       </div>
 
       <div className="lg:border-line space-y-4 lg:col-span-6 lg:border-l lg:pl-6">
@@ -118,6 +97,31 @@ export function EmendasCard({
           percentual={percentualPix}
           corBarra="bg-ok-fill"
         />
+      </div>
+      <div className="lg:col-span-12 lg:pt-6">
+        <DetalhesRecolhiveis rotulo="Ver como calculamos">
+          <ul className="caption space-y-1">
+            <li>
+              Somamos as emendas federais e estaduais que a Prefeitura
+              cadastrou.
+            </li>
+            <li>
+              Não entram o FPM e o ICMS, repasses que chegam todo mês por lei.
+            </li>
+            <li>
+              Separamos Pix e individuais pelo texto do cadastro. É uma
+              estimativa.
+            </li>
+            <li>
+              A transferência especial estadual é parecida com a Emenda Pix
+              federal.
+            </li>
+            <li>
+              Nem tudo que o cadastro chama de "especial" é Pix. "Atenção
+              especializada", por exemplo, é saúde.
+            </li>
+          </ul>
+        </DetalhesRecolhiveis>
       </div>
     </section>
   );
