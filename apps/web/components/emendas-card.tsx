@@ -47,9 +47,9 @@ function notaEstadual(
   >,
 ): string {
   const partes = [
-    "Previsto pelo Estado, segundo o arquivo do Estado (pode diferir do programado no cadastro). Não é o que já entrou no caixa.",
+    "Previsto no arquivo do Governo Estadual (pode diferir do programado no cadastro). Não é o que já entrou no caixa.",
     especial.pago !== null &&
-      `Já pago pelo Estado${especial.posicaoExecucao ? ` até ${especial.posicaoExecucao}` : ""}: ${fmtCompact(especial.pago)}.`,
+      `Já pago pelo Governo Estadual${especial.posicaoExecucao ? ` até ${especial.posicaoExecucao}` : ""}: ${fmtCompact(especial.pago)}.`,
     especial.emendasSemPagoInformado > 0 &&
       `${especial.emendasSemPagoInformado} sem valor pago informado.`,
   ];
@@ -133,13 +133,13 @@ export function EmendasCard({ emendas, className }: EmendasCardProps) {
           "Recebido" vem do arquivo da União e só conta o que chegou à
           Prefeitura e aos fundos municipais no ano. "Programado" é o valor que
           a Prefeitura cadastrou: ele pode ainda não ter chegado, e nunca se
-          soma ao recebido. O valor estadual previsto vem do arquivo do Estado,
-          por isso pode diferir do programado no cadastro, e a transferência
-          especial estadual é identificada pelo texto do cadastro. O tipo de
-          cada emenda (individual, bancada ou comissão) vem do cadastro. A
-          transferência especial, chamada de Emenda Pix na esfera federal, só
-          existe em emenda individual. Não entram o FPM e o ICMS, repasses que
-          chegam todo mês por lei.
+          soma ao recebido. O valor estadual previsto vem do arquivo do Governo
+          Estadual, por isso pode diferir do programado no cadastro, e a
+          transferência especial estadual é identificada pelo texto do cadastro.
+          O tipo de cada emenda (individual, bancada ou comissão) vem do
+          cadastro. A transferência especial, chamada de Emenda Pix na esfera
+          federal, só existe em emenda individual. Não entram o FPM e o ICMS,
+          repasses que chegam todo mês por lei.
         </p>
       </DetalhesRecolhiveis>
     </section>

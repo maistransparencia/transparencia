@@ -107,7 +107,7 @@ describe("Emendas do Estado dentro de EmendasSection", () => {
     fireEvent.click(gatilho as HTMLElement);
     expect(bloco.textContent).toMatch(/envia o dinheiro direto/);
     expect(bloco.textContent).toMatch(
-      /não consta no arquivo mais recente do Estado \(15\/04\/2026\)/,
+      /não consta no arquivo mais recente do Governo Estadual \(15\/04\/2026\)/,
     );
   });
 
@@ -120,37 +120,39 @@ describe("Emendas do Estado dentro de EmendasSection", () => {
     );
     expect(gatilho).not.toBeNull();
     fireEvent.click(gatilho as HTMLElement);
-    expect(bloco.textContent).not.toMatch(/Arquivo do Estado/);
+    expect(bloco.textContent).not.toMatch(/Arquivo do Governo Estadual/);
   });
 
   it("o resumo diz quanto chega à Prefeitura sem dizer que os valores não se somam", () => {
     renderizar({ ...base, totalEstadoExecuta: 50000, totalIndicado: 150000 });
     const texto = screen.getByTestId("emendas-estaduais").textContent ?? "";
     expect(texto).toMatch(
-      /indicados pelo Estado: .*são destinados à Prefeitura/,
+      /indicados pelo Governo Estadual: .*são destinados à Prefeitura/,
     );
-    expect(texto).toMatch(/o próprio Estado gasta direto/);
+    expect(texto).toMatch(/o próprio Governo Estadual gasta direto/);
     expect(texto).not.toMatch(/não se somam/);
   });
 
   it("sem emendas no ano, a subseção inteira (título incluído) some", () => {
     renderizar({ ...base, situacao: "sem_emendas", ano: 2025, emendas: [] });
     expect(screen.queryByTestId("emendas-estaduais")).toBeNull();
-    expect(screen.queryByText(/Quais emendas o Estado/)).toBeNull();
+    expect(screen.queryByText(/Quais emendas o Governo Estadual/)).toBeNull();
   });
 
   it("sem fonte configurada mostra o estado neutro, sem o título", () => {
     renderizar({ ...base, situacao: "sem_fonte", fontes: [], emendas: [] });
     expect(
-      screen.getByText(/Ainda não temos uma fonte oficial do Estado/),
+      screen.getByText(/Ainda não temos uma fonte oficial do Governo Estadual/),
     ).toBeTruthy();
-    expect(screen.queryByText(/Quais emendas o Estado/)).toBeNull();
+    expect(screen.queryByText(/Quais emendas o Governo Estadual/)).toBeNull();
   });
 
   it("falha na consulta mostra aviso de indisponível, não 'sem fonte'", () => {
     renderizar({ ...base, situacao: "indisponivel", fontes: [], emendas: [] });
     const texto = screen.getByTestId("emendas-estaduais").textContent ?? "";
-    expect(texto).toMatch(/Não conseguimos carregar as emendas do Estado/);
+    expect(texto).toMatch(
+      /Não conseguimos carregar as emendas do Governo Estadual/,
+    );
     expect(texto).not.toMatch(/Ainda não temos uma fonte oficial/);
   });
 
@@ -166,7 +168,7 @@ describe("Emendas do Estado dentro de EmendasSection", () => {
 
   it("sem relatório de execução não mostra a execução e diz que a emenda não está no cadastro", () => {
     const texto = abrirDetalhe(base);
-    expect(texto).not.toMatch(/Execução pelo Estado/);
+    expect(texto).not.toMatch(/Execução pelo Governo Estadual/);
     expect(texto).toMatch(
       /Não encontramos esta emenda no cadastro da Prefeitura/,
     );
@@ -195,7 +197,7 @@ describe("Emendas do Estado dentro de EmendasSection", () => {
     });
     expect(texto).toMatch(/posição em 08\/2026: reservado/);
     expect(texto).toMatch(
-      /relatório de execução mais recente do Estado é de 08\/2026/,
+      /relatório de execução mais recente do Governo Estadual é de 08\/2026/,
     );
     expect(texto).toMatch(
       /Consta no cadastro da Prefeitura, com o mesmo valor/,
@@ -217,10 +219,10 @@ describe("Emendas do Estado dentro de EmendasSection", () => {
       ],
     });
     expect(texto).toMatch(
-      /relatório do Estado de 08\/2026 não traz esta emenda/,
+      /relatório do Governo Estadual de 08\/2026 não traz esta emenda/,
     );
     expect(texto).toMatch(
-      /com valor de .*90\.000,00.*o Estado indica .*100\.000,00/,
+      /com valor de .*90\.000,00.*o Governo Estadual indica .*100\.000,00/,
     );
   });
 

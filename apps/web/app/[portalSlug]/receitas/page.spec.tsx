@@ -315,12 +315,14 @@ describe("ReceitasPage", () => {
     );
     render(await ReceitasPage(props));
     expect(
-      screen.getByText(/Previsto pelo Estado, segundo o arquivo/),
+      screen.getByText(/Previsto no arquivo do Governo Estadual/),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/Segundo o Portal da Transparência da União/),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/pago pelo Estado/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/pago pelo Governo Estadual/i),
+    ).not.toBeInTheDocument();
   });
 
   it("sem emendas no ano o bloco não aparece", async () => {
