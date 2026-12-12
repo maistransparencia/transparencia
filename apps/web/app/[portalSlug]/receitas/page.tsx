@@ -1,6 +1,7 @@
 import {
   CardRodape,
   fmtCompact,
+  fmtDate,
   SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
@@ -9,12 +10,15 @@ import type { Metadata } from "next";
 import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { CarrosChefeArrecadacao } from "@/components/carros-chefe-arrecadacao";
 import { EmendasCard } from "@/components/emendas-card";
+import { EmendasFederaisTable } from "@/components/emendas-federais-table";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { PrevistoVsArrecadadoOrigem } from "@/components/previsto-vs-arrecadado";
 import { RadarAnomaliaCard } from "@/components/radar-anomalia-card";
 import { secaoIndisponivelSemProvedor } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createSecaoMunicipalMetadata } from "@/lib/metadata";
 import { loadReceitasData } from "./loader";
 import { buildReceitasViewModel } from "./view-model";
@@ -69,6 +73,7 @@ export default async function ReceitasPage({
     resposta,
     origensData,
     entradasForaOrcamento,
+    emendasFederais,
     comparacaoArrecadacao,
     cardDependencia,
     seloFonte,
@@ -170,6 +175,13 @@ export default async function ReceitasPage({
           emendasIndividuais={rec.emendasIndividuaisArrecadado || 0}
           emendasTotalEmpenhado={rec.emendasTotalEmpenhado || 0}
         />
+        {emendasFederais && (
+          <p className="text-sm">
+            <a href="#emendas-federais-receitas" className="underline">
+              Ver emendas, uma a uma
+            </a>
+          </p>
+        )}
         {rodape}
       </SectionWithHeader>
 
@@ -186,16 +198,54 @@ export default async function ReceitasPage({
         </SectionWithHeader>
       )}
 
-      {entradasForaOrcamento && (
-        <ParaFiscalizarSection description="Para conferir caso a caso: o dinheiro que passou pelo caixa sem ser da Prefeitura.">
-          <SectionWithHeader
-            id="entradas-fora-do-orcamento"
-            title="Que dinheiro passou pelo caixa sem ser da Prefeitura?"
-            summary={`${fmtCompact(entradasForaOrcamento.arrecadado)} retidos e repassados a terceiros, com a origem de cada parte`}
-          >
-            <PrevistoVsArrecadadoOrigem items={[entradasForaOrcamento]} />
-            {rodape}
-          </SectionWithHeader>
+      {(entradasForaOrcamento || emendasFederais) && (
+        <ParaFiscalizarSection description="Para conferir caso a caso: as emendas federais recebidas e o dinheiro que passou pelo caixa sem ser da Prefeitura.">
+          {emendasFederais && (
+            <SectionWithHeader
+              id="emendas-federais-receitas"
+              title={`Que emendas federais chegaram à cidade em ${selectedYear}?`}
+              summary={`${emendasFederais.emendas.totais.quantidadeEmendas} ${emendasFederais.emendas.totais.quantidadeEmendas === 1 ? "emenda" : "emendas"} · ${fmtCompact(emendasFederais.emendas.totais.recebidoFavorecido)} recebidos pela Prefeitura e pelos fundos`}
+            >
+              <EmendasFederaisTable
+                emendas={emendasFederais.linhas}
+                rotuloRecebido={
+                  emendasFederais.emendas.rotulos.recebidoFavorecido
+                }
+                rotuloPago={emendasFederais.emendas.rotulos.pagoEmenda}
+                rotuloNaoInformado={
+                  emendasFederais.emendas.rotulos.naoInformadoPorMunicipio
+                }
+              />
+              <p className="caption">
+                A tabela mostra só emendas federais, segundo o Portal da
+                Transparência da União. As emendas estaduais ficam de fora: o
+                valor mostrado acima junta federais e estaduais.
+              </p>
+              <CardRodape
+                source={
+                  <LeiLink
+                    label={FONTES_OFICIAIS.cguEmendas.nome}
+                    url={FONTES_OFICIAIS.cguEmendas.url}
+                  />
+                }
+                dataUntil={
+                  emendasFederais.emendas.dataArquivo
+                    ? fmtDate(emendasFederais.emendas.dataArquivo)
+                    : null
+                }
+              />
+            </SectionWithHeader>
+          )}
+          {entradasForaOrcamento && (
+            <SectionWithHeader
+              id="entradas-fora-do-orcamento"
+              title="Que dinheiro passou pelo caixa sem ser da Prefeitura?"
+              summary={`${fmtCompact(entradasForaOrcamento.arrecadado)} retidos e repassados a terceiros, com a origem de cada parte`}
+            >
+              <PrevistoVsArrecadadoOrigem items={[entradasForaOrcamento]} />
+              {rodape}
+            </SectionWithHeader>
+          )}
         </ParaFiscalizarSection>
       )}
     </div>

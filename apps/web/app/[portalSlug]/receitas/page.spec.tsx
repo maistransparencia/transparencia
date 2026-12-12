@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { makeEmendas } from "../emendas/fixtures";
 import type { loadReceitasData } from "./loader";
 
 // Sem banco nos testes de página: nenhuma cidade fica sem provedor municipal.
@@ -215,5 +216,36 @@ describe("ReceitasPage", () => {
     expect(
       screen.getAllByText(/Não conseguimos verificar esta fonte desde/),
     ).toHaveLength(1);
+  });
+
+  it("lista as emendas federais em Para fiscalizar e liga o bloco a elas", async () => {
+    loadReceitasDataMock.mockResolvedValue(
+      makeRaw({ emendasFederais: makeEmendas() }),
+    );
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText("Que emendas federais chegaram à cidade em 2024?"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ver emendas, uma a uma" }),
+    ).toHaveAttribute("href", "#emendas-federais-receitas");
+    expect(screen.getByText(/mostra só emendas federais/)).toBeInTheDocument();
+  });
+
+  it("sem emendas federais não há tabela nem link", async () => {
+    loadReceitasDataMock.mockResolvedValue(makeRaw({ emendasFederais: null }));
+    render(await ReceitasPage(props));
+    expect(
+      screen.queryByRole("link", { name: "Ver emendas, uma a uma" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("diz que o valor de emendas é previsto no cadastro e estimado", async () => {
+    loadReceitasDataMock.mockResolvedValue(makeRaw());
+    render(await ReceitasPage(props));
+    expect(
+      screen.getByText(/previstos nas emendas cadastradas pela Prefeitura/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/atenção especializada/)).toBeInTheDocument();
   });
 });

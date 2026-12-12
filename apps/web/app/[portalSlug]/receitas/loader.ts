@@ -1,4 +1,5 @@
 import {
+  getEmendasFederais,
   getEntidades,
   getFontesReceitaMetrics,
   getPortalConfig,
@@ -135,6 +136,7 @@ async function fetchRawReceitasData(
     radarAlertas,
     origemExtra,
     frescorFontes,
+    emendasFederais,
   ] = await Promise.all([
     getFontesReceitaMetrics(tenantSlug, selectedYear, empresaIds),
     getFontesReceitaMetrics(tenantSlug, selectedYear - 1, empresaIds),
@@ -146,6 +148,10 @@ async function fetchRawReceitasData(
       empresaIds,
     ).catch(() => []),
     loadSourceFreshnessOrEmpty(tenantSlug),
+    // Falha sozinha: a tabela de emendas some, o resto da página segue.
+    getEmendasFederais({ portalSlug: tenantSlug, ano: selectedYear }).catch(
+      () => null,
+    ),
   ]);
 
   const totalPctChange =
@@ -165,6 +171,7 @@ async function fetchRawReceitasData(
     radarAlertas,
     origemExtra,
     frescorFontes,
+    emendasFederais,
   };
 }
 

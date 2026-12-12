@@ -1,6 +1,7 @@
 import { getPartialYearPeriod } from "@transparencia/ui";
 import { buildSourceSeal } from "@/lib/frescor-fontes";
 import { respostaArrecadacao } from "@/lib/situacao-cidade";
+import { buildEmendasFederaisViewModel } from "../emendas/view-model";
 import { buildRadarCivicoCards } from "../view-model";
 import type { loadReceitasData } from "./loader";
 
@@ -129,6 +130,16 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     partialPeriod,
   });
 
+  const emendasFederaisModelo =
+    raw.emendasFederais && raw.emendasFederais.totais.quantidadeEmendas > 0
+      ? buildEmendasFederaisViewModel({
+          portalSlug: raw.portalSlug,
+          selectedYear: raw.context.selectedYear,
+          emendas: raw.emendasFederais,
+          favorecidos: null,
+        })
+      : null;
+
   const radarCards = buildRadarCivicoCards(raw.radarAlertas, raw.portalSlug, {
     portalName: raw.portalConfig?.displayName,
     anoContexto: raw.context.selectedYear,
@@ -143,6 +154,7 @@ export function buildReceitasViewModel(raw: ReceitasRawData) {
     isCurrentYear: raw.context.isCurrentYear,
     partialPeriod,
     resposta,
+    emendasFederais: emendasFederaisModelo,
     rec,
     totalArr,
     totalPrev,

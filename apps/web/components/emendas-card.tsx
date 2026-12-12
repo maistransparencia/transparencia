@@ -64,12 +64,15 @@ export function EmendasCard({
       )}
     >
       <div className="space-y-3 lg:col-span-6 lg:pr-6">
-        <p className="eyebrow">Recebido por emendas parlamentares</p>
+        <p className="eyebrow">
+          Emendas parlamentares cadastradas pela Prefeitura
+        </p>
 
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="stat-value">{fmtCompact(totalEmendas)}</span>
           <span className="caption font-medium">
-            recebidos. Já reservados (empenhados) para gastos:
+            previstos nas emendas cadastradas pela Prefeitura. Já reservados
+            (empenhados) para gastos:
           </span>
           <span className="text-mute2 text-base font-semibold">
             {fmtCompact(emendasTotalEmpenhado)}
@@ -77,21 +80,28 @@ export function EmendasCard({
         </div>
 
         <p className="text-mute text-xs leading-relaxed">
-          Dinheiro enviado por deputados e senadores para obras e serviços do
-          município. É diferente dos repasses que chegam todo mês por lei (FPM e
-          ICMS).
+          Dinheiro indicado por parlamentares para obras e serviços do
+          município, de emendas federais e estaduais. É o valor previsto no
+          cadastro, não o que já entrou no caixa. É diferente dos repasses que
+          chegam todo mês por lei (FPM e ICMS).
+        </p>
+        <p className="text-mute text-xs leading-relaxed">
+          A divisão entre Pix e individuais é uma estimativa feita pelo texto do
+          cadastro. A transferência especial estadual é parecida com a Emenda
+          Pix federal. Nem tudo que o cadastro marca como "especial" é Pix: por
+          exemplo, "atenção especializada" é saúde.
         </p>
       </div>
 
       <div className="lg:border-line space-y-4 lg:col-span-6 lg:border-l lg:pl-6">
         <LinhaEmenda
-          rotulo="Emendas individuais ou de bancada"
+          rotulo="Emendas individuais, de bancada ou de comissão (estimativa)"
           valor={emendasIndividuais}
           percentual={percentualIndividuais}
           corBarra="bg-brand-fill"
         />
         <LinhaEmenda
-          rotulo="Emendas Pix (transferências especiais, sem destino fixado)"
+          rotulo="Emendas Pix e transferências especiais (estimativa, sem destino fixado)"
           valor={emendasPix}
           percentual={percentualPix}
           corBarra="bg-ok-fill"
