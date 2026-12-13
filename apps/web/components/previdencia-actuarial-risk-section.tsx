@@ -1,7 +1,13 @@
 "use client";
 
-import { DenseTable, SectionHeader } from "@transparencia/ui";
+import {
+  DenseTable,
+  fmtCurrency,
+  fmtDate,
+  SectionHeader,
+} from "@transparencia/ui";
 import type { ReactNode } from "react";
+import { toSentenceCase } from "@/lib/sentence-case";
 
 export interface CadprevParcelamentoItem {
   numeroCadprev: string;
@@ -66,6 +72,33 @@ export function PrevidenciaActuarialRiskSection({
             columns={COLUNAS_CADPREV}
             searchableKeys={["numeroCadprev", "descricao"]}
             exportFilename={`cadprev-parcelamentos-${ano}.csv`}
+            hideCsvOnMobile
+            renderMobileRow={(item) => ({
+              resumo: (
+                <div className="space-y-0.5">
+                  <strong>Registro {item.numeroCadprev}</strong>
+                  <span className="block">
+                    {toSentenceCase(item.descricao)}
+                  </span>
+                  <span className="caption numeric block">
+                    Reservado {fmtCurrency(item.empenhado)} · Pago{" "}
+                    {fmtCurrency(item.pago)}
+                  </span>
+                </div>
+              ),
+              detalhes: (
+                <div className="space-y-1 pr-6">
+                  {item.elemento ? (
+                    <p className="caption">Elemento: {item.elemento}</p>
+                  ) : null}
+                  {item.dataEmpenho ? (
+                    <p className="caption">
+                      Data do empenho: {fmtDate(item.dataEmpenho)}
+                    </p>
+                  ) : null}
+                </div>
+              ),
+            })}
           />
         ) : (
           <p>Nenhum acordo de parcelamento registrado em {ano}.</p>

@@ -547,8 +547,8 @@ describe("PrevidenciaPage", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Termo de Confissão Cadprev Teste"),
-    ).toBeInTheDocument();
+      screen.getAllByText("Termo de Confissão Cadprev Teste").length,
+    ).toBeGreaterThan(0);
   });
 });
 

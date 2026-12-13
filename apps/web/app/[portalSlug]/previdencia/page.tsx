@@ -1,4 +1,9 @@
-import { CardRodape, DenseTable } from "@transparencia/ui";
+import {
+  CardRodape,
+  DenseTable,
+  fmtCurrency,
+  fmtDate,
+} from "@transparencia/ui";
 import type { Metadata } from "next";
 import nextDynamic from "next/dynamic";
 import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
@@ -16,6 +21,7 @@ import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createPortalMetadata, getCachedPortalConfig } from "@/lib/metadata";
+import { toSentenceCase } from "@/lib/sentence-case";
 import { loadPrevidenciaData } from "./loader";
 import { PrevidenciaSemProvedor } from "./previdencia-sem-provedor";
 import { buildPrevidenciaViewModel } from "./view-model";
@@ -224,6 +230,30 @@ export default async function PrevidenciaPage({
                 pageSize={10}
                 sortable
                 exportFilename={`lancamentos_contabeis_${safeSigla}_${selectedYear}.csv`}
+                hideCsvOnMobile
+                renderMobileRow={(item) => ({
+                  resumo: (
+                    <div className="space-y-0.5">
+                      <strong>{item.destino}</strong>
+                      <span className="caption block">
+                        {item.dataEmpenho ? fmtDate(item.dataEmpenho) : "—"}
+                      </span>
+                      <span className="numeric block">
+                        Pago {fmtCurrency(item.pago)}
+                      </span>
+                    </div>
+                  ),
+                  detalhes: (
+                    <div className="space-y-1 pr-6">
+                      <p className="caption">
+                        {toSentenceCase(item.descricao)}
+                      </p>
+                      <p className="caption numeric">
+                        Empenhado: {fmtCurrency(item.empenhado)}
+                      </p>
+                    </div>
+                  ),
+                })}
               />
               {rodapePortal()}
             </div>

@@ -45,10 +45,10 @@ describe("PrevidenciaActuarialRiskSection", () => {
 
     expect(screen.getByText("00123/2023")).toBeInTheDocument();
     expect(
-      screen.getByText(
+      screen.getAllByText(
         "Termo de Confissão e Parcelamento Previdenciário Ordinário",
-      ),
-    ).toBeInTheDocument();
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it("diz que não há acordo no ano, sem sumir com o bloco", () => {
@@ -72,5 +72,25 @@ describe("PrevidenciaActuarialRiskSection", () => {
       screen.getByText(/acordos formais com o NATPREVI/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Cobertura Atuarial/)).not.toBeInTheDocument();
+  });
+
+  it("no celular mostra cartões em frase normal e sem botão de baixar CSV", () => {
+    render(
+      <PrevidenciaActuarialRiskSection
+        ano={2024}
+        cadprev={[
+          { ...mockCadprev[0], descricao: "PARCELAMENTO DE DEBITOS DO RPPS" },
+        ]}
+      />,
+    );
+    const cartao = document.querySelector("details");
+    expect(cartao).not.toBeNull();
+    expect(cartao?.textContent).toContain("Parcelamento de debitos do RPPS");
+    expect(cartao?.textContent).toContain("Registro 00123/2023");
+    // O CSV só existe no desktop: nenhum botão visível no celular.
+    const csv = screen.getAllByRole("button", { name: /csv/i, hidden: true });
+    for (const botao of csv) {
+      expect(botao).toHaveClass("hidden", "sm:inline-flex");
+    }
   });
 });
