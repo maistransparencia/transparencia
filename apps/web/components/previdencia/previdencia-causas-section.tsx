@@ -1,16 +1,11 @@
-import {
-  CardRodape,
-  DenseTable,
-  fmtCompact,
-  fmtCurrency,
-  fmtPercent,
-} from "@transparencia/ui";
+import { CardRodape, fmtCompact, fmtPercent } from "@transparencia/ui";
 import type { ReactNode } from "react";
 import type { PrevidenciaPatrimonioHistoricoDiagnostico } from "@/app/[portalSlug]/previdencia/view-model";
 import { LEGISLACAO, urlLegislacao } from "@/lib/constants/legislacao";
 import { pickTense } from "@/lib/escopo-bloco";
 import { percentualRepassadoTexto } from "@/lib/situacao-cidade";
 import { SectionWithHeader } from "../section-with-header";
+import { PrevidenciaSerieAporteTabela } from "./previdencia-serie-aporte-tabela";
 
 export interface AnnualActuarialTrend {
   ano: number;
@@ -30,34 +25,6 @@ export interface PrevidenciaCausasSectionProps {
   dataUntil?: string | null;
   verifiedOn?: string | null;
 }
-
-const COLUNAS_SERIE = [
-  { header: "Exercício", accessorKey: "ano" as const },
-  {
-    header: "Aporte reservado",
-    accessorKey: "aporteExigido" as const,
-    align: "right" as const,
-    format: "currency" as const,
-  },
-  {
-    header: "Aporte repassado",
-    accessorKey: "aporteQuitado" as const,
-    align: "right" as const,
-    format: "currency" as const,
-  },
-  {
-    header: "Parte repassada",
-    accessorKey: "taxaAdimplencia" as const,
-    align: "right" as const,
-    format: "percent" as const,
-  },
-  {
-    header: "Dívida amortizada",
-    accessorKey: "amortizacaoDivida" as const,
-    align: "right" as const,
-    format: "currency" as const,
-  },
-];
 
 const leiCf = {
   label: "Constituição, art. 40",
@@ -150,32 +117,7 @@ export function PrevidenciaCausasSection({
           {trend.length > 0 ? (
             <div className="space-y-2">
               {intervaloDaSerie ? <h3>{intervaloDaSerie}</h3> : null}
-              <DenseTable
-                data={trend}
-                columns={COLUNAS_SERIE}
-                enableExportCsv={false}
-                renderMobileRow={(item) => ({
-                  resumo: (
-                    <div className="space-y-0.5">
-                      <strong>{item.ano}</strong>
-                      <span className="caption numeric block">
-                        Reservado {fmtCurrency(item.aporteExigido)} · Repassado{" "}
-                        {fmtCurrency(item.aporteQuitado)}
-                      </span>
-                    </div>
-                  ),
-                  detalhes: (
-                    <div className="space-y-1 pr-6">
-                      <p className="caption">
-                        Parte repassada: {fmtPercent(item.taxaAdimplencia, 0)}
-                      </p>
-                      <p className="caption">
-                        Dívida amortizada: {fmtCurrency(item.amortizacaoDivida)}
-                      </p>
-                    </div>
-                  ),
-                })}
-              />
+              <PrevidenciaSerieAporteTabela trend={trend} />
             </div>
           ) : null}
           {rodape([leiAtuarial, leiRpps])}

@@ -1,9 +1,4 @@
-import {
-  CardRodape,
-  DenseTable,
-  fmtCurrency,
-  fmtDate,
-} from "@transparencia/ui";
+import { CardRodape } from "@transparencia/ui";
 import type { Metadata } from "next";
 import nextDynamic from "next/dynamic";
 import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
@@ -12,6 +7,7 @@ import { LeiLink } from "@/components/lei-e-fonte";
 import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { PrevidenciaCausasSection } from "@/components/previdencia/previdencia-causas-section";
+import { PrevidenciaLancamentosTabela } from "@/components/previdencia/previdencia-lancamentos-tabela";
 import { PrevidenciaRepasseSection } from "@/components/previdencia/previdencia-repasse-section";
 import { PrevidenciaResposta } from "@/components/previdencia/previdencia-resposta";
 import { PrevidenciaActuarialRiskSection } from "@/components/previdencia-actuarial-risk-section";
@@ -21,7 +17,6 @@ import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createPortalMetadata, getCachedPortalConfig } from "@/lib/metadata";
-import { toSentenceCase } from "@/lib/sentence-case";
 import { loadPrevidenciaData } from "./loader";
 import { PrevidenciaSemProvedor } from "./previdencia-sem-provedor";
 import { buildPrevidenciaViewModel } from "./view-model";
@@ -220,40 +215,10 @@ export default async function PrevidenciaPage({
             summary="Tabela com cada registro contábil do ano"
           >
             <div className="space-y-4">
-              <DenseTable
-                data={previdencia.natureza.map((item) => ({
-                  ...item,
-                  descricao: `${item.elemento} - ${item.descricao}`,
-                }))}
+              <PrevidenciaLancamentosTabela
+                data={previdencia.natureza}
                 columns={naturezaCols}
-                searchableKeys={["descricao", "elemento", "destino"]}
-                pageSize={10}
-                sortable
                 exportFilename={`lancamentos_contabeis_${safeSigla}_${selectedYear}.csv`}
-                hideCsvOnMobile
-                renderMobileRow={(item) => ({
-                  resumo: (
-                    <div className="space-y-0.5">
-                      <strong>{item.destino}</strong>
-                      <span className="caption block">
-                        {item.dataEmpenho ? fmtDate(item.dataEmpenho) : "—"}
-                      </span>
-                      <span className="numeric block">
-                        Pago {fmtCurrency(item.pago)}
-                      </span>
-                    </div>
-                  ),
-                  detalhes: (
-                    <div className="space-y-1 pr-6">
-                      <p className="caption">
-                        {toSentenceCase(item.descricao)}
-                      </p>
-                      <p className="caption numeric">
-                        Empenhado: {fmtCurrency(item.empenhado)}
-                      </p>
-                    </div>
-                  ),
-                })}
               />
               {rodapePortal()}
             </div>
