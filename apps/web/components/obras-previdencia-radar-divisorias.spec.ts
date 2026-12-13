@@ -19,7 +19,9 @@ const CAMINHOS = [
   "components/obras/obras-mapa-interativo.tsx",
   "components/previdencia-actuarial-risk-section.tsx",
   "components/previdencia-entidades-donut.tsx",
-  "components/previdencia-hero-section.tsx",
+  "components/previdencia/previdencia-causas-section.tsx",
+  "components/previdencia/previdencia-repasse-section.tsx",
+  "components/previdencia/previdencia-resposta.tsx",
   "components/previdencia-patrimonio-historico-section.tsx",
   "components/previdencia-saldo-caixa-card.tsx",
   "components/radar-anomalia-card.tsx",
@@ -89,9 +91,10 @@ describe("Obras, Previdência e Radar no padrão Divisórias", () => {
   );
 
   it("as páginas usam SectionHeader", () => {
-    const [obras, previdencia] = ARQUIVOS.map((a) => a.fonte);
-    expect(previdencia).toMatch(/\bSectionHeader\b/);
-    expect(obras).toBeDefined();
+    const resposta = ARQUIVOS.find(
+      ({ nome }) => nome === "components/previdencia/previdencia-resposta.tsx",
+    );
+    expect(resposta?.fonte).toMatch(/\bSectionHeader\b/);
   });
 
   it("o mapa de obras acompanha o tema escuro", () => {
