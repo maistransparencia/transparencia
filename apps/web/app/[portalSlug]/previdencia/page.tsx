@@ -1,13 +1,20 @@
-import { DenseTable, fmtCurrency, SectionHeader } from "@transparencia/ui";
-import { Landmark } from "lucide-react";
+import { CardRodape, DenseTable } from "@transparencia/ui";
 import type { Metadata } from "next";
 import nextDynamic from "next/dynamic";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { BarChartH } from "@/components/bar-chart-h";
+import { LeiLink } from "@/components/lei-e-fonte";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
+import { PrevidenciaCausasSection } from "@/components/previdencia/previdencia-causas-section";
+import { PrevidenciaRepasseSection } from "@/components/previdencia/previdencia-repasse-section";
+import { PrevidenciaResposta } from "@/components/previdencia/previdencia-resposta";
 import { PrevidenciaActuarialRiskSection } from "@/components/previdencia-actuarial-risk-section";
-import { PrevidenciaHeroSection } from "@/components/previdencia-hero-section";
 import { PrevidenciaPatrimonioHistoricoSection } from "@/components/previdencia-patrimonio-historico-section";
 import { PrevidenciaSaldoCaixaCard } from "@/components/previdencia-saldo-caixa-card";
 import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
+import { SectionWithHeader } from "@/components/section-with-header";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createPortalMetadata, getCachedPortalConfig } from "@/lib/metadata";
 import { loadPrevidenciaData } from "./loader";
 import { PrevidenciaSemProvedor } from "./previdencia-sem-provedor";
@@ -49,7 +56,7 @@ export async function generateMetadata({
   }
 
   return createPortalMetadata(`${sigla}`, portalSlug, {
-    description: `Prestação de contas e saúde atuarial do fundo previdenciário municipal (${sigla} - ${nome}), contribuições patronais e dos servidores.`,
+    description: `Quanto a Prefeitura reservou e repassou ao fundo previdenciário municipal (${sigla} - ${nome}), contribuições patronais e dos servidores.`,
     path: "/previdencia",
     keywords: [
       sigla,
@@ -57,7 +64,7 @@ export async function generateMetadata({
       "previdência municipal",
       "fundo previdenciário",
       "contribuição previdenciária",
-      "saúde atuarial",
+      "aporte atuarial",
       "RPPS",
     ],
   });
@@ -79,139 +86,157 @@ export default async function PrevidenciaPage({
   const {
     selectedYear,
     isCurrentYear,
+    partialPeriod,
     previdencia,
     naturezaCols,
     naturezaChartData,
     previdenciaSigla,
     previdenciaNome,
     portalConfig,
+    seloFonte,
+    seloCaixa,
+    resposta,
   } = viewModel;
+  const eyebrow = formatExercisePeriod(
+    selectedYear,
+    isCurrentYear,
+    partialPeriod,
+  );
 
   if (
     portalConfig?.previdencia &&
     portalConfig.previdencia.habilitado === false
   ) {
     return (
-      <div className="space-y-6 pb-12">
-        <SectionHeader
-          title={`Previdência Municipal (${previdenciaSigla})`}
-          description="Informações sobre o regime previdenciário municipal."
+      <div className="space-y-8 pb-12">
+        <PageHeader
+          eyebrow={eyebrow}
+          title="Previdência"
+          lede="Como a Prefeitura cuida da aposentadoria dos servidores."
         />
-        <div className="border-line border-y py-8 text-center">
-          <Landmark
-            className="text-mute mx-auto h-10 w-10"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-          <h3 className="mt-4">
-            Este município não tem fundo próprio de aposentadoria dos servidores
-          </h3>
-          <p className="text-mute mx-auto mt-2 max-w-lg">
-            Os servidores contribuem para o INSS (Regime Geral de Previdência
-            Social), que é federal. Por isso não há um fundo municipal para
-            acompanhar nesta página.
+        <section className="panel space-y-2">
+          <h2>Este município não tem instituto próprio de aposentadoria</h2>
+          <p>
+            Os servidores contribuem, em regra, para o INSS (Regime Geral de
+            Previdência Social), que é federal. Por isso não há um instituto
+            municipal para acompanhar nesta página.
           </p>
-        </div>
+        </section>
       </div>
     );
   }
 
   const safeSigla = previdenciaSigla.toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+  const temDados = previdencia.totalPago > 0 || previdencia.totalLiquidado > 0;
+  const rodapePortal = (laws: { label: string; url: string }[] = []) => (
+    <CardRodape {...sourceLineProps(seloFonte)} laws={laws} />
+  );
+  const rodapeCaixa = (
+    <CardRodape
+      {...sourceLineProps(seloCaixa)}
+      source={
+        <LeiLink
+          label={FONTES_OFICIAIS.siconfi.nome}
+          url={FONTES_OFICIAIS.siconfi.url}
+        />
+      }
+    />
+  );
 
   return (
-    <div className="space-y-12 pb-12">
-      {/* Seção 1: Hero Especializado do Tema */}
-      <PrevidenciaHeroSection
-        ano={selectedYear}
-        isCurrentYear={isCurrentYear}
-        totalEmpenhado={previdencia.totalEmpenhado}
-        totalLiquidado={previdencia.totalLiquidado}
-        totalPago={previdencia.totalPago}
-        taxaExecucao={previdencia.taxaExecucao}
-        totalAporteAtuarial={previdencia.totalAporteAtuarial}
-        totalDividaResgatada={previdencia.totalDividaResgatada}
-        previdenciaSigla={previdenciaSigla}
-        previdenciaNome={previdenciaNome}
-        dataExtracao={
-          viewModel.portalConfig?.dataExtracaoDate ??
-          viewModel.portalConfig?.dataExtracao
-        }
-      />
+    <div className="space-y-8 pb-12">
+      <PageHeader
+        eyebrow={eyebrow}
+        title="Previdência"
+        lede={`Quanto a Prefeitura repassa ao ${previdenciaNome} (${previdenciaSigla}) e quanto dinheiro o instituto tem guardado para pagar aposentadorias.`}
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
 
-      {previdencia.entidades.length > 0 && (
-        <section>
-          <PrevidenciaEntidadesDonut
-            data={previdencia.entidades}
-            ano={selectedYear}
-            previdenciaSigla={previdenciaSigla}
-          />
-        </section>
-      )}
+      <PrevidenciaResposta resposta={resposta} rodape={rodapePortal()} />
 
-      {/* Seção de Disponibilidade em Caixa e Aplicações do RPPS (SICONFI / STN) */}
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={viewModel.posicaoFinanceira}
         ano={selectedYear}
         isCurrentYear={isCurrentYear}
         portalSlug={portalSlug}
         previdenciaSigla={previdenciaSigla}
+        rodape={rodapeCaixa}
       />
 
-      {/* Seção: Trajetória do Patrimônio Financeiro da Previdência */}
-      {viewModel.patrimonioHistoricoResumo && (
+      {viewModel.patrimonioHistoricoResumo.serie.length > 0 && (
         <PrevidenciaPatrimonioHistoricoSection
           resumo={viewModel.patrimonioHistoricoResumo}
           selectedYear={selectedYear}
           previdenciaSigla={previdenciaSigla}
+          rodape={rodapeCaixa}
         />
       )}
 
-      {/* Seção: Acordos de Parcelamento e Dívidas Previdenciárias (CADPREV / Ministério da Previdência) */}
-      <PrevidenciaActuarialRiskSection
-        ano={selectedYear}
-        trend={previdencia.actuarialTrend}
-        cadprev={previdencia.cadprevParcelamentos}
-        previdenciaSigla={previdenciaSigla}
-      />
-
-      {/* Seção 5: Composição Contábil dos Repasses (Gráfico Barras + Tabela Paginada) */}
-      {previdencia.natureza.length > 0 && (
-        <section className="space-y-6">
-          <SectionHeader
-            title={`Para onde foi o dinheiro repassado à previdência em ${selectedYear}?`}
-            description="Detalhamento das obrigações por elemento de despesa (Contribuições patronais ordinárias, aportes de equilíbrio atuarial, amortização de dívidas e previdência)"
-          />
-
+      {temDados && (
+        <PrevidenciaRepasseSection
+          ano={selectedYear}
+          isCurrentYear={isCurrentYear}
+          totalLiquidado={previdencia.totalLiquidado}
+          totalPago={previdencia.totalPago}
+          rodape={rodapePortal()}
+        >
+          {previdencia.entidades.length > 0 && (
+            <PrevidenciaEntidadesDonut
+              data={previdencia.entidades}
+              ano={selectedYear}
+              previdenciaSigla={previdenciaSigla}
+            />
+          )}
           {naturezaChartData.length > 0 && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h4>
-                  Distribuição por Destino Contábil e Regime ({selectedYear})
-                </h4>
-                <span className="caption">
-                  Total repassado: {fmtCurrency(previdencia.totalPago)}
-                </span>
-              </div>
+            <div className="space-y-2">
+              <h3>Para onde foi o dinheiro</h3>
               <BarChartH data={naturezaChartData} />
             </div>
           )}
-
-          <div className="space-y-3">
-            <h4>Detalhamento de Lançamentos Contábeis (Paginado)</h4>
-            <DenseTable
-              data={previdencia.natureza.map((item) => ({
-                ...item,
-                descricao: `${item.elemento} - ${item.descricao}`,
-              }))}
-              columns={naturezaCols}
-              searchableKeys={["descricao", "elemento", "destino"]}
-              pageSize={10}
-              sortable
-              exportFilename={`lancamentos_contabeis_${safeSigla}_${selectedYear}.csv`}
-            />
-          </div>
-        </section>
+        </PrevidenciaRepasseSection>
       )}
+
+      <PrevidenciaActuarialRiskSection
+        ano={selectedYear}
+        cadprev={previdencia.cadprevParcelamentos}
+        previdenciaSigla={previdenciaSigla}
+        rodape={rodapePortal()}
+      />
+
+      <ParaFiscalizarSection description="Para conferir os números do instituto e cobrar quem cuida deles.">
+        {previdencia.natureza.length > 0 && (
+          <SectionWithHeader
+            id="lancamentos"
+            title="Onde foi cada lançamento do dinheiro repassado?"
+            summary="Tabela com cada registro contábil do ano"
+          >
+            <div className="space-y-4">
+              <DenseTable
+                data={previdencia.natureza.map((item) => ({
+                  ...item,
+                  descricao: `${item.elemento} - ${item.descricao}`,
+                }))}
+                columns={naturezaCols}
+                searchableKeys={["descricao", "elemento", "destino"]}
+                pageSize={10}
+                sortable
+                exportFilename={`lancamentos_contabeis_${safeSigla}_${selectedYear}.csv`}
+              />
+              {rodapePortal()}
+            </div>
+          </SectionWithHeader>
+        )}
+        <PrevidenciaCausasSection
+          ano={selectedYear}
+          isCurrentYear={isCurrentYear}
+          diagnostico={viewModel.patrimonioHistoricoResumo.diagnostico}
+          trend={previdencia.actuarialTrend}
+          fonte={seloFonte?.descricao}
+          dataUntil={seloFonte?.dadosAte}
+          verifiedOn={seloFonte?.dataVerificacao}
+        />
+      </ParaFiscalizarSection>
     </div>
   );
 }

@@ -796,3 +796,26 @@ status: open
 - O link "Ver no mapa" do bloco de obras paradas leva a `?ano=&status=paralisada` e descarta a busca (`?busca=`) ativa.
 - A imagem OG de `/obras` ainda usa "Em Execução" e "Paralisadas" (fora do escopo da 29.8); alinhar aos nomes "Em andamento" e "Paradas" quando a OG for revista.
 
+
+## Deferred from: implementation of spec-29-9-previdencia.md (2026-12-13)
+
+- Ramo morto `scope="previdencia"` de `SaldoCaixaEntidadesSection` (`isPrevidencia`, menu `ShowYourWorkButton`): nenhum uso (`/orcamento` só usa o escopo executivo). Mantido para não tocar `/orcamento` (D4); remover em limpeza própria.
+- A home não tem card de previdência (D2). Se vier, `montarCardPrevidencia` compartilha `respostaPrevidencia` e leva teste de paridade home x página.
+- O portal não tem avaliação atuarial nem folha de benefícios: não responde "o instituto consegue pagar as aposentadorias?". A página não promete isso.
+- Barra "livres x vinculados" do caixa do RPPS removida (todo o recurso do instituto é vinculado aos benefícios, Lei 9.717/1998, art. 1º, III); o campo `saldoRecursosLivres` segue na query, sem uso na tela.
+- A citação antiga "CF art. 167, XI" para o caixa do RPPS estava errada (o inciso trata de contribuições sociais do RGPS); trocada por Lei 9.717/1998, art. 1º, III. Conferir se `docs`/llms/metodologia repetem a citação.
+- `PrevidenciaCausasSection` fala em "contribuição patronal conferida (liquidada) x paga"; a tela não distingue o que é pago no mês seguinte do que está de fato atrasado. Indício, não prova (texto diz).
+- Prints antes/depois de `/previdencia` (390px e desktop; ano fechado, em andamento, sem aporte; cidade sem portal; município sem RPPS), abrir `#patronal` e `#atuarial` por link direto e `/pessoal` com o CSV em link são manuais.
+- Imagem OG de `/previdencia` (`opengraph-image.tsx`) fica como está.
+
+## Deferred from: review of spec-29-9-previdencia.md (2026-12-13)
+
+- Legado `caprem`/`buildCapremViewModel` (aliases de compatibilidade em `view-model.ts` e nos componentes de previdência) segue como está; remover em limpeza própria.
+- Radar: `#patrimonio` sem série não tem destino no Radar (o bloco some sem série); aceitável.
+- `totalPago` de `fct_previdencia_historia_metricas` soma elementos 13, 71 e 97 e também INSS e plano de saúde dos servidores, não só o que vai ao instituto; a tela diz "com previdência e encargos". Se quiser "repassado ao instituto", é preciso um total só do RPPS no dbt (`packages/db` e dbt, fora desta story).
+- O "aporte pedido" é o `empenhado_liquido` do elemento 97 (o que a Prefeitura reservou no orçamento), não o resultado do cálculo atuarial; a tela e o glossário dizem que é estimativa. O "repassado" é o `pago` do elemento 97.
+- As citações legais da página (Lei 9.717/1998 art. 1º caput e III, LRF art. 69, CF art. 40) foram conferidas lendo o texto do Planalto, não por advogado: confirmar com um jurista antes de publicar. CF art. 249 (fundos para aposentadorias) é uma citação possível que a tela não usa.
+
+## Revisão jurídica das citações da Previdência (risco aceito, 2026-12-13)
+- As citações da tela de /previdencia (Lei 9.717/1998 art. 1º, III; LRF art. 69; CF art. 40) foram conferidas por leitura do texto oficial e passaram pelo jurista-fiscal, sem parecer de advogado. Risco aceito pelo critério de não depender de revisão humana.
+- Ajuste de texto do Radar (aporte atuarial "exigido" que é empenho do elemento 97) entrou nos ajustes finais da 29.12.

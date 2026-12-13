@@ -8,6 +8,14 @@ import {
   getSiconfiPosicaoFinanceira,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
+import {
+  buildSourceSeal,
+  loadSourceFreshnessOrEmpty,
+} from "@/lib/frescor-fontes";
+import { respostaPrevidencia } from "@/lib/situacao-cidade";
+
+export const FONTE_PREVIDENCIA = "portal_municipal";
+export const FONTE_CAIXA_PREVIDENCIA = "siconfi_msc";
 
 export interface PrevidenciaSearchParams {
   ano?: string;
@@ -56,6 +64,7 @@ async function fetchRawPrevidenciaData(
     cadprevParcelamentos,
     portalConfig,
     posicaoFinanceira,
+    frescorFontes,
   ] = await Promise.all([
     getHistoriaPrevidenciaMetrics(tenantSlug, context.selectedYear),
     getPrevidenciaEntidadesMetrics(tenantSlug, context.selectedYear),
@@ -64,6 +73,7 @@ async function fetchRawPrevidenciaData(
     getPrevidenciaCadprevMetrics(tenantSlug, context.selectedYear),
     getPortalConfig(tenantSlug),
     getSiconfiPosicaoFinanceira(tenantSlug, context.selectedYear),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const totalEmpenhado = previdenciaMetrics?.totalEmpenhado ?? 0;
@@ -153,12 +163,31 @@ async function fetchRawPrevidenciaData(
     },
   };
 
+  const siglaInstituto = portalConfig?.previdencia?.sigla?.trim() || "RPPS";
+
   return {
     context,
     portalConfig,
     previdencia,
     caprem: previdencia,
     posicaoFinanceira,
+    /** Calculada aqui, no servidor: o view-model é importado por componente de cliente. */
+    resposta: respostaPrevidencia({
+      escopo: "aporte",
+      selectedYear: context.selectedYear,
+      isCurrentYear: context.isCurrentYear,
+      siglaInstituto,
+      totalAporteExigido,
+      totalAporteQuitado,
+      totalPago,
+    }),
+    seloFonte: buildSourceSeal(frescorFontes, FONTE_PREVIDENCIA, tenantSlug),
+    seloCaixa: buildSourceSeal(
+      frescorFontes,
+      FONTE_CAIXA_PREVIDENCIA,
+      tenantSlug,
+    ),
+    portalSlug: tenantSlug,
   };
 }
 

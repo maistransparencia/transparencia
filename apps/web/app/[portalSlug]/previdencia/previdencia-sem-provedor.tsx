@@ -3,7 +3,11 @@ import {
   getPrevidenciaPatrimonioHistoricoMetrics,
   getSiconfiPosicaoFinanceira,
 } from "@transparencia/db";
+import { CardRodape } from "@transparencia/ui";
 import { redirect } from "next/navigation";
+import { LeiLink } from "@/components/lei-e-fonte";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { PrevidenciaResposta } from "@/components/previdencia/previdencia-resposta";
 import { PrevidenciaPatrimonioHistoricoSection } from "@/components/previdencia-patrimonio-historico-section";
 import { PrevidenciaSaldoCaixaCard } from "@/components/previdencia-saldo-caixa-card";
 import {
@@ -15,6 +19,8 @@ import {
   TEXTOS_SEM_DADO_NO_ANO,
   urlDaSecaoNoAno,
 } from "@/lib/ano-padrao-secao";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
+import { respostaPrevidencia } from "@/lib/situacao-cidade";
 import { buildPatrimonioHistoricoBase } from "./view-model";
 
 export interface PrevidenciaSemProvedorProps {
@@ -69,19 +75,40 @@ export async function PrevidenciaSemProvedor({
     return <SecaoIndisponivel portalSlug={portalSlug} titulo="Previdência" />;
   }
 
+  const saldoCaixa =
+    posicaoFinanceira.previdencia[0]?.saldoCaixaBancos ??
+    posicaoFinanceira.totalCaixaPrevidencia;
+  const resposta = respostaPrevidencia({
+    escopo: "caixa",
+    selectedYear,
+    isCurrentYear,
+    saldoCaixa,
+  });
+  const rodape = (
+    <CardRodape
+      source={
+        <LeiLink
+          label={FONTES_OFICIAIS.siconfi.nome}
+          url={FONTES_OFICIAIS.siconfi.url}
+        />
+      }
+    />
+  );
+
   return (
     <div className="space-y-8 pb-12">
-      <div className="space-y-2">
-        <h1>
-          Quanto dinheiro o instituto de aposentadoria dos servidores tem em
-          caixa?
-        </h1>
-      </div>
+      <PageHeader
+        eyebrow={formatExercisePeriod(selectedYear, isCurrentYear)}
+        title="Previdência"
+        lede="Quanto dinheiro o instituto de aposentadoria dos servidores tem guardado."
+      />
+      <PrevidenciaResposta resposta={resposta} rodape={rodape} />
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={posicaoFinanceira}
         ano={selectedYear}
         isCurrentYear={isCurrentYear}
         portalSlug={portalSlug}
+        rodape={rodape}
       />
       {patrimonioHistorico.length > 0 ? (
         <PrevidenciaPatrimonioHistoricoSection
@@ -96,12 +123,9 @@ export async function PrevidenciaSemProvedor({
             selectedYear,
           )}
           selectedYear={selectedYear}
+          rodape={rodape}
         />
       ) : null}
-      <p className="caption">
-        Os dados atuariais do instituto vêm do portal da cidade e ainda não
-        estão aqui.
-      </p>
     </div>
   );
 }

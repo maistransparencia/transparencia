@@ -157,16 +157,6 @@ export function PessoalRegimeSection({
       <SectionHeader
         eyebrow="Consolidado Municipal"
         title="Quantos servidores a Prefeitura tem e de que tipo?"
-        action={
-          portalSlug ? (
-            <ShowYourWorkButton
-              portalSlug={portalSlug}
-              ano={ano}
-              tipo="pessoal_regime"
-              tituloContexto="Regimes e Vínculos Funcionais"
-            />
-          ) : null
-        }
         description={`Como os ${fmtNumber(totalProfissionais)} servidores se dividem por tipo de vínculo com a prefeitura e quanto cada grupo recebe. A folha de ${mesTexto} soma ${fmtCompact(totalFolha)}.`}
       />
 
@@ -349,6 +339,17 @@ export function PessoalRegimeSection({
         })}
       </div>
 
+      {portalSlug ? (
+        <ShowYourWorkButton
+          variante="link"
+          rotulo={`Baixar servidores por tipo de vínculo de ${ano} (planilha CSV)`}
+          legenda="Traz, para cada tipo de vínculo, o número de servidores e quanto a folha paga."
+          portalSlug={portalSlug}
+          ano={ano}
+          tipo="pessoal_regime"
+          tituloContexto="Regimes e Vínculos Funcionais"
+        />
+      ) : null}
       {rodape}
     </section>
   );

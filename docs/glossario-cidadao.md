@@ -143,6 +143,11 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Valor estimado somado | Soma do valor estimado das compras que aparecem com os filtros escolhidos. Não é o que a Prefeitura gastou | "Total gasto" |
 | Modalidade não informada | Compra cuja modalidade a Prefeitura não registrou no PNCP. Não é irregularidade, é campo em branco na fonte | "Compra sem licitação", "irregular" |
 | ComprasGov | Sistema de compras do governo federal, onde parte das Prefeituras publica as suas compras (que chegam ao PNCP). Nas cidades sem portal próprio, o portal mostra só as compras publicadas por ele, então a lista pode estar incompleta | "Todas as compras da Prefeitura", "a Prefeitura não comprou" |
+| Instituto de aposentadoria | Fundo que paga aposentadorias e pensões dos servidores efetivos da cidade (regime próprio de previdência, RPPS). Quem não tem instituto próprio contribui para o INSS | "Fundo de previdência" sem explicar, "Autarquia" |
+| Aporte atuarial | Dinheiro extra que a Prefeitura repassa ao instituto para cobrir o que falta para pagar as aposentadorias futuras. No portal, o valor "reservado" é o que a Prefeitura previu no orçamento para o aporte (elemento 97); ele é o ponto de partida e não substitui o cálculo atuarial do instituto. "Repassado" é o que foi pago. Falta repassar = reservado menos repassado | "Rombo", "Déficit" como fato; "Elemento 97", "exigido", "pedido", "quitado", "devido", "o cálculo pede" |
+| Cota patronal | A parte da contribuição que a Prefeitura paga ao instituto como empregadora, além do que os servidores descontam | "Retenção", "Calote", "Elemento 71" |
+| Acordo de parcelamento (CADPREV) | Acordo em que a Prefeitura se comprometeu a pagar em parcelas valores que devia ao instituto. Fica registrado no CADPREV, do Ministério da Previdência | "Confissão de dívida" sem explicar, "Dívida em atraso" |
+| Liquidado (repasse ao instituto) | Valor que a Prefeitura já conferiu como devido ao instituto, mesmo que ainda não tenha pago. Quando ainda não foi pago, é motivo para perguntar, não prova de atraso | "Atraso", "Retenção" |
 
 ## Como acrescentar um termo
 1. Definir o texto ao cidadão em até uma frase, sem sigla não explicada.

@@ -1005,3 +1005,120 @@ export function buildSituacaoCidadeCards(
     montarCardLicitacoes(params),
   ].filter((card): card is SituacaoCidadeCardModel => card !== null);
 }
+
+export type EstadoRespostaPrevidencia =
+  | "aporte"
+  | "repasse_total"
+  | "sem_repasse"
+  | "caixa";
+
+export type PrevidenciaRespostaEntrada =
+  | {
+      escopo: "aporte";
+      selectedYear: number;
+      isCurrentYear: boolean;
+      siglaInstituto: string;
+      totalAporteExigido: number;
+      totalAporteQuitado: number;
+      totalPago: number;
+    }
+  | {
+      escopo: "caixa";
+      selectedYear: number;
+      isCurrentYear: boolean;
+      saldoCaixa: number;
+    };
+
+export interface RespostaPrevidencia {
+  estado: EstadoRespostaPrevidencia;
+  pergunta: string;
+  frase: string;
+  /** Aporte devido x repassado; vazia fora do estado "aporte". */
+  segmentos: BarraSegmento[];
+  /** Nota de que o valor reservado é o ponto de partida, não o cálculo do instituto; só quando o número aparece. */
+  nota: string | null;
+}
+
+const NOTA_APORTE_ESTIMADO =
+  "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.";
+
+/** Percentual do aporte já repassado: abaixo de 100 nunca arredonda para "100%". */
+export const percentualRepassadoTexto = (percentual: number): string =>
+  percentual >= 99.5
+    ? fmtPercent(Math.floor(percentual * 10) / 10, 1)
+    : fmtPercent(percentual, 0);
+
+/** Resposta de `/previdencia`: aporte atuarial reservado x repassado, ou o caixa quando a cidade não tem portal municipal. Não há card na home. */
+export const respostaPrevidencia = (
+  entrada: PrevidenciaRespostaEntrada,
+): RespostaPrevidencia => {
+  const { selectedYear, isCurrentYear } = entrada;
+  if (entrada.escopo === "caixa") {
+    return {
+      estado: "caixa",
+      pergunta: pickTense(
+        isCurrentYear,
+        "Quanto dinheiro o instituto de aposentadoria tem em caixa?",
+        `Quanto dinheiro o instituto de aposentadoria tinha em caixa em ${selectedYear}?`,
+      ),
+      frase: `${fmtCompact(entrada.saldoCaixa)} em caixa e aplicações, segundo o que a Prefeitura enviou ao Tesouro Nacional (Siconfi).`,
+      segmentos: [],
+      nota: "Os dados atuariais do instituto vêm do portal da cidade e ainda não estão aqui.",
+    };
+  }
+  const { siglaInstituto, totalAporteExigido, totalPago } = entrada;
+  const totalAporteQuitado = Math.max(0, entrada.totalAporteQuitado);
+  if (totalAporteExigido > 0) {
+    const repassado = Math.min(totalAporteQuitado, totalAporteExigido);
+    const frase = (() => {
+      if (totalAporteQuitado <= 0) {
+        return `A Prefeitura reservou ${fmtCompact(totalAporteExigido)} no orçamento para o aporte atuarial em ${selectedYear}, e o portal não registra repasse de aporte no ano.`;
+      }
+      if (totalAporteQuitado > totalAporteExigido) {
+        return `A Prefeitura repassou ${fmtCompact(totalAporteQuitado)}, mais do que os ${fmtCompact(totalAporteExigido)} que reservou no orçamento para o aporte atuarial.`;
+      }
+      return `Dos ${fmtCompact(totalAporteExigido)} que a Prefeitura reservou no orçamento para o aporte atuarial, ela repassou ${fmtCompact(totalAporteQuitado)} (${percentualRepassadoTexto((totalAporteQuitado / totalAporteExigido) * 100)}).`;
+    })();
+    return {
+      estado: "aporte",
+      pergunta: pickTense(
+        isCurrentYear,
+        "A Prefeitura está repassando o aporte que reservou no orçamento?",
+        `A Prefeitura repassou o aporte que reservou no orçamento em ${selectedYear}?`,
+      ),
+      frase,
+      segmentos: [
+        {
+          rotulo: "Repassado",
+          quantidade: repassado,
+          quantidadeTexto: fmtCompact(repassado),
+          tom: "ok",
+        },
+        {
+          rotulo: "Falta repassar",
+          quantidade: totalAporteExigido - repassado,
+          quantidadeTexto: fmtCompact(totalAporteExigido - repassado),
+          tom: "warn",
+        },
+      ],
+      nota: NOTA_APORTE_ESTIMADO,
+    };
+  }
+  const pergunta = `Quanto a Prefeitura pagou com previdência em ${selectedYear}?`;
+  if (totalPago > 0) {
+    return {
+      estado: "repasse_total",
+      pergunta,
+      frase: `${fmtCompact(totalPago)} pagos com previdência e encargos em ${selectedYear}. O portal não registra aporte atuarial a cobrar no ano.`,
+      segmentos: [],
+      nota: null,
+    };
+  }
+  return {
+    estado: "sem_repasse",
+    pergunta,
+    frase: `O portal não tem pagamentos com previdência para o ${siglaInstituto} em ${selectedYear}.`,
+    segmentos: [],
+    nota: null,
+  };
+};
