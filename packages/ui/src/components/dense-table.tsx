@@ -59,6 +59,8 @@ export interface DenseTableProps<T> {
   enableExportCsv?: boolean;
   exportFilename?: string;
   csvButtonLabel?: string;
+  /** Leva o CSV da barra de busca para um link no fim da tabela. */
+  csvAtEnd?: boolean;
   recordLabel?: string;
   renderMobileCard?: (row: T) => React.ReactNode;
   renderMobileRow?: (row: T) => {
@@ -126,6 +128,7 @@ export function DenseTable<T extends Record<string, any>>({
   enableExportCsv = true,
   exportFilename = "lancamentos.csv",
   csvButtonLabel = "Baixar CSV",
+  csvAtEnd = false,
   recordLabel = "registros",
   renderMobileCard,
   renderMobileRow,
@@ -439,7 +442,8 @@ export function DenseTable<T extends Record<string, any>>({
         className,
       )}
     >
-      {((searchableKeys !== undefined && !hideSearch) || enableExportCsv) && (
+      {((searchableKeys !== undefined && !hideSearch) ||
+        (enableExportCsv && !csvAtEnd)) && (
         <div
           className={cn(
             "border-line items-center justify-between gap-2 border-b py-3",
@@ -467,7 +471,7 @@ export function DenseTable<T extends Record<string, any>>({
             <div />
           )}
 
-          {enableExportCsv && (
+          {enableExportCsv && !csvAtEnd && (
             <>
               {!hideCsvOnMobile && (
                 <button
@@ -886,6 +890,18 @@ export function DenseTable<T extends Record<string, any>>({
             </div>
           )}
         </div>
+      )}
+
+      {enableExportCsv && csvAtEnd && (
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={sortedData.length === 0}
+          className="text-ink inline-flex min-h-11 items-center gap-2 text-sm underline disabled:opacity-40"
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          {csvButtonLabel}
+        </button>
       )}
     </div>
   );
