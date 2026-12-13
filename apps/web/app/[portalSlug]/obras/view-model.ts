@@ -59,7 +59,7 @@ export function getSituacaoVisual(situacao: string): SituacaoVisual {
   switch (situacao) {
     case "em_execucao":
       return {
-        label: "Em Execução",
+        label: "Em andamento",
         corPreenchimento: "var(--brand-fill)",
         badgeVariant: "accent",
         bgClass: "bg-brand-fill",
@@ -67,7 +67,7 @@ export function getSituacaoVisual(situacao: string): SituacaoVisual {
       };
     case "paralisada":
       return {
-        label: "Paralisada",
+        label: "Parada",
         corPreenchimento: "var(--danger-fill)",
         badgeVariant: "danger",
         bgClass: "bg-danger-fill",

@@ -8,7 +8,7 @@ const mockObraExecucao: ObraItemViewModel = {
   portalSlug: "porciuncula-rj",
   nomeObra: "Construção de UBS Central",
   situacao: "em_execucao",
-  situacaoLabel: "Em Execução",
+  situacaoLabel: "Em andamento",
   situacaoCorPreenchimento: "#2563eb",
   situacaoBadgeVariant: "accent" as const,
   orgaoResponsavel: "Secretaria de Obras",
@@ -35,7 +35,7 @@ const mockObraParalisada: ObraItemViewModel = {
   idProjeto: "OBR-002",
   nomeObra: "Reforma de Creche",
   situacao: "paralisada",
-  situacaoLabel: "Paralisada",
+  situacaoLabel: "Parada",
   situacaoCorPreenchimento: "#dc2626",
   situacaoBadgeVariant: "danger" as const,
   motivoParalisacao: "Rescisão unilateral de contrato por abandono da empresa",
@@ -55,7 +55,7 @@ describe("ObrasDetalheModal Component", () => {
 
     expect(screen.getByText("Construção de UBS Central")).toBeInTheDocument();
     expect(screen.getByText("Secretaria de Obras")).toBeInTheDocument();
-    expect(screen.getByText("Em Execução")).toBeInTheDocument();
+    expect(screen.getByText("Em andamento")).toBeInTheDocument();
     expect(screen.getByText("R$ 1.200.000,00")).toBeInTheDocument();
     expect(screen.getByText("55,00%")).toBeInTheDocument();
   });

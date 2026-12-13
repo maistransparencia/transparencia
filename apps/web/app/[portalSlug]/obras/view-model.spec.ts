@@ -19,16 +19,16 @@ import {
 
 describe("obras/view-model", () => {
   describe("getSituacaoVisual", () => {
-    it("mapeia 'em_execucao' para estilo azul e rótulo 'Em Execução'", () => {
+    it("mapeia 'em_execucao' para estilo azul e rótulo 'Em andamento'", () => {
       const visual = getSituacaoVisual("em_execucao");
-      expect(visual.label).toBe("Em Execução");
+      expect(visual.label).toBe("Em andamento");
       expect(visual.corPreenchimento).toBe("var(--brand-fill)");
       expect(visual.badgeVariant).toBe("accent");
     });
 
-    it("mapeia 'paralisada' para estilo vermelho e rótulo 'Paralisada'", () => {
+    it("mapeia 'paralisada' para estilo vermelho e rótulo 'Parada'", () => {
       const visual = getSituacaoVisual("paralisada");
-      expect(visual.label).toBe("Paralisada");
+      expect(visual.label).toBe("Parada");
       expect(visual.corPreenchimento).toBe("var(--danger-fill)");
       expect(visual.badgeVariant).toBe("danger");
     });
@@ -64,7 +64,7 @@ describe("obras/view-model", () => {
           idProjeto: "1",
           nomeObra: "Obra 1",
           situacao: "em_execucao",
-          situacaoLabel: "Em Execução",
+          situacaoLabel: "Em andamento",
           situacaoCorPreenchimento: "var(--brand-fill)",
           latitude: -20.0,
           longitude: -40.0,
@@ -239,7 +239,7 @@ describe("obras/view-model", () => {
       expect(vm.portalSlug).toBe("porciuncula-rj");
       expect(vm.nomeObra).toBe("Reforma da Unidade Básica de Saúde");
       expect(vm.situacao).toBe("em_execucao");
-      expect(vm.situacaoVisual.label).toBe("Em Execução");
+      expect(vm.situacaoVisual.label).toBe("Em andamento");
       expect(vm.orgaoResponsavel).toBe("Secretaria Municipal de Saúde");
       expect(vm.valorInvestimentoPrevisto).toBe(350000);
       expect(vm.percentualExecucaoFisica).toBe(50);
@@ -300,7 +300,7 @@ describe("obras/view-model", () => {
       expect(vm.idProjeto).toBe("51239.33-15");
       expect(vm.nomeObra).toBe("CENTRO CIRÚRGICO MUNICIPAL");
       expect(vm.situacao).toBe("em_execucao");
-      expect(vm.situacaoVisual.label).toBe("Em Execução");
+      expect(vm.situacaoVisual.label).toBe("Em andamento");
       expect(vm.valorInvestimentoFormatado).toContain("1.450.000,50");
       expect(vm.percentualFisicoFormatado).toBe("78,40%");
       expect(vm.dataUltimaMedicaoFormatada).toBe("15/05/2024");

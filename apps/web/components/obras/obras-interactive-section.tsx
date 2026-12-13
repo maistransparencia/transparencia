@@ -104,31 +104,31 @@ const FILTRO_POR_SITUACAO: Record<
 > = {
   em_execucao: {
     id: "em_execucao",
-    label: "Em execução",
+    label: "Em andamento",
     dotColor: "bg-brand-fill",
     countKey: "emExecucao",
   },
   paralisada: {
     id: "paralisada",
-    label: "Paralisada",
+    label: "Paradas",
     dotColor: "bg-danger-fill",
     countKey: "paralisadas",
   },
   concluida: {
     id: "concluida",
-    label: "Concluída",
+    label: "Concluídas",
     dotColor: "bg-ok-fill",
     countKey: "concluidas",
   },
   cadastrada: {
     id: "cadastrada",
-    label: "Cadastrada",
+    label: "Não iniciadas",
     dotColor: "bg-mute3",
     countKey: "cadastradas",
   },
   cancelada: {
     id: "cancelada",
-    label: "Cancelada",
+    label: "Canceladas",
     dotColor: "bg-mute3",
     countKey: "canceladas",
   },

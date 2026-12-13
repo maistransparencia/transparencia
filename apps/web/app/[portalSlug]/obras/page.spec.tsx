@@ -161,6 +161,30 @@ describe("ObrasPage Component", () => {
     ).toBeInTheDocument();
   });
 
+  it("usa o mesmo nome para cada situação na barra e nos filtros da lista", async () => {
+    loadObrasDataMock.mockResolvedValue(makeRawObrasData());
+
+    const page = await ObrasPage({
+      params: Promise.resolve({ portalSlug: "porciuncula-rj" }),
+      searchParams: Promise.resolve({ ano: "2026" }),
+    });
+
+    render(page);
+
+    const rotulosDaBarra = respostaObras({
+      resumoObras: resumoPadrao,
+      selo: null,
+    }).segmentos.map((segmento) => segmento.rotulo);
+    const filtros = screen.getByRole("tablist", {
+      name: "Filtro por situação da obra",
+    });
+    rotulosDaBarra.forEach((rotulo) => {
+      expect(
+        within(filtros).getByRole("tab", { name: new RegExp(`^${rotulo}`) }),
+      ).toBeInTheDocument();
+    });
+  });
+
   it("com obra parada, mostra a contagem, o link ao mapa filtrado e o texto de indício", async () => {
     loadObrasDataMock.mockResolvedValue(makeRawObrasData());
 
