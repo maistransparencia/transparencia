@@ -114,7 +114,7 @@ describe("PessoalRegimeSection Component", () => {
     expect(screen.getByText("500 servidores")).toBeInTheDocument();
   });
 
-  it("renderiza botão ShowYourWorkButton quando portalSlug é fornecido", () => {
+  it("renderiza o CSV como link no fim da seção quando portalSlug é fornecido", () => {
     render(
       <PessoalRegimeSection
         data={mockData}
@@ -124,19 +124,20 @@ describe("PessoalRegimeSection Component", () => {
     );
 
     expect(
-      screen.getAllByRole("button", {
-        name: /opções de auditoria/i,
-      }).length,
-    ).toBeGreaterThan(0);
+      screen.getByRole("button", {
+        name: "Baixar servidores por tipo de vínculo de 2025 (planilha CSV)",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /opções de auditoria/i }),
+    ).not.toBeInTheDocument();
   });
 
-  it("não renderiza ShowYourWorkButton quando portalSlug não é fornecido", () => {
+  it("não renderiza o CSV quando portalSlug não é fornecido", () => {
     render(<PessoalRegimeSection data={mockData} ano={2025} />);
 
     expect(
-      screen.queryByRole("button", {
-        name: /opções de auditoria/i,
-      }),
+      screen.queryByRole("button", { name: /Baixar servidores/ }),
     ).not.toBeInTheDocument();
   });
 
