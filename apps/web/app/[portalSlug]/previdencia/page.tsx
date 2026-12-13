@@ -111,7 +111,6 @@ export default async function PrevidenciaPage({
     return (
       <div className="space-y-8 pb-12">
         <PageHeader
-          eyebrow={eyebrow}
           title="Previdência"
           lede="Como a Prefeitura cuida da aposentadoria dos servidores."
         />
