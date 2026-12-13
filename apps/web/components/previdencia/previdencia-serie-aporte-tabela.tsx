@@ -31,6 +31,9 @@ const COLUNAS_SERIE = [
   },
 ];
 
+const valorOuSemRegistro = (valor: number) =>
+  valor > 0 ? fmtCurrency(valor) : "Sem registro";
+
 /** Tabela da evolução anual do aporte: client porque `renderMobileRow` é função e não cruza a fronteira do servidor. */
 export function PrevidenciaSerieAporteTabela({
   trend,
@@ -46,10 +49,20 @@ export function PrevidenciaSerieAporteTabela({
         resumo: (
           <div className="space-y-0.5">
             <strong>{item.ano}</strong>
-            <span className="caption numeric block">
-              Reservado {fmtCurrency(item.aporteExigido)} · Repassado{" "}
-              {fmtCurrency(item.aporteQuitado)}
-            </span>
+            <dl className="grid grid-cols-2 gap-3">
+              <div>
+                <dt className="caption">Reservado</dt>
+                <dd className="numeric">
+                  {valorOuSemRegistro(item.aporteExigido)}
+                </dd>
+              </div>
+              <div>
+                <dt className="caption">Repassado</dt>
+                <dd className="numeric">
+                  {valorOuSemRegistro(item.aporteQuitado)}
+                </dd>
+              </div>
+            </dl>
           </div>
         ),
         detalhes: (

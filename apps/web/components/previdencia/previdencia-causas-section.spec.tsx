@@ -187,5 +187,6 @@ describe("PrevidenciaCausasSection", () => {
       /^2027Reservado.*Repassado/.test(cartao.textContent ?? ""),
     );
     expect(doAno).toHaveLength(1);
+    expect(doAno[0]?.textContent).not.toMatch(/R\$\s?0,00/);
   });
 });
