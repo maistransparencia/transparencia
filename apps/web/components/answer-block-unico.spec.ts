@@ -3,6 +3,11 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const RAIZ_WEB = join(__dirname, "..");
+const RAIZ_UI = join(RAIZ_WEB, "..", "..", "packages", "ui", "src");
+
+/** Único dono do `stat-value-lg` fora das exceções: o `AnswerBlock`. */
+const DONO_DO_STAT_VALUE_LG =
+  "../../packages/ui/src/components/answer-block.tsx";
 
 /**
  * Exceções justificadas ao "um `stat-value-lg` por página, dentro do AnswerBlock".
@@ -25,8 +30,12 @@ const listarFontes = (pasta: string): string[] =>
       : [];
   });
 
-const comStatValueLg = ["app", "components"]
-  .flatMap((pasta) => listarFontes(join(RAIZ_WEB, pasta)))
+const comStatValueLg = [
+  ...["app", "components"].flatMap((pasta) =>
+    listarFontes(join(RAIZ_WEB, pasta)),
+  ),
+  ...listarFontes(RAIZ_UI),
+]
   .filter((arquivo) => readFileSync(arquivo, "utf8").includes("stat-value-lg"))
   .map((arquivo) => relative(RAIZ_WEB, arquivo))
   .sort();
@@ -34,9 +43,18 @@ const comStatValueLg = ["app", "components"]
 describe("um stat-value-lg por página, dentro do AnswerBlock", () => {
   it("nenhuma página nova escreve stat-value-lg à mão", () => {
     const novos = comStatValueLg.filter(
-      (arquivo) => !EXCECOES_JUSTIFICADAS.includes(arquivo),
+      (arquivo) =>
+        arquivo !== DONO_DO_STAT_VALUE_LG &&
+        !EXCECOES_JUSTIFICADAS.includes(arquivo),
     );
     expect(novos).toEqual([]);
+  });
+
+  it("o AnswerBlock é o dono do stat-value-lg em packages/ui", () => {
+    expect(comStatValueLg).toContain(DONO_DO_STAT_VALUE_LG);
+    expect(
+      comStatValueLg.filter((arquivo) => arquivo.startsWith("../../packages")),
+    ).toEqual([DONO_DO_STAT_VALUE_LG]);
   });
 
   it("a lista de exceções só tem arquivos que ainda usam stat-value-lg", () => {
