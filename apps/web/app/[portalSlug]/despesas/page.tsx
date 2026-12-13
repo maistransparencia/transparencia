@@ -1,4 +1,5 @@
 import {
+  AnswerBlock,
   CardRodape,
   fmtCompact,
   fmtPercent,
@@ -86,11 +87,6 @@ export default async function DespesasPage({
     <div className="space-y-10">
       {/* Header Principal */}
       <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
         title="Despesas"
         lede={`Quanto a Prefeitura pagou em ${selectedYear}, para onde foi o dinheiro e quem recebeu.`}
       >
@@ -99,32 +95,33 @@ export default async function DespesasPage({
 
       {/* 1. Resumo: reservado, entregue, pago */}
       <section className="space-y-6" data-testid="despesas-resumo">
-        <div className="space-y-2" data-testid="despesas-resumo-destaque">
-          <h2>
-            {pickTense(
-              isCurrentYear,
-              `Quanto a Prefeitura já pagou em ${selectedYear}?`,
-              `Quanto a Prefeitura pagou em ${selectedYear}?`,
-            )}
-          </h2>
-          <p className="stat-value-lg text-brand-text">
-            {fmtCompact(metricasGerais.pago)}
-          </p>
-          <p className="caption">
-            Valor que já saiu do caixa e foi pago a quem prestou o serviço ou
-            vendeu o produto.
-            {metricasGerais.empenhado > 0 && (
+        <AnswerBlock
+          testId="despesas-resumo-destaque"
+          eyebrow={formatExercisePeriod(
+            selectedYear,
+            isCurrentYear,
+            partialPeriod,
+          )}
+          question={pickTense(
+            isCurrentYear,
+            `Quanto a Prefeitura já pagou em ${selectedYear}?`,
+            `Quanto a Prefeitura pagou em ${selectedYear}?`,
+          )}
+          value={fmtCompact(metricasGerais.pago)}
+          measure="Valor que já saiu do caixa e foi pago a quem prestou o serviço ou vendeu o produto."
+          finding={
+            metricasGerais.empenhado > 0 ? (
               <>
-                {" "}
                 Isso é{" "}
                 <strong>{fmtPercent(metricasGerais.taxaPagamento, 1)}</strong>{" "}
                 do que estava reservado ({fmtCompact(metricasGerais.empenhado)}
                 ). O restante não é, necessariamente, dívida: pode ser serviço
                 em andamento ou pagamento previsto para os próximos meses.
               </>
-            )}
-          </p>
-        </div>
+            ) : undefined
+          }
+          footer={<CardRodape {...sourceLineProps(seloFonte)} />}
+        />
 
         <IndicatorPanel>
           <Indicator
@@ -161,7 +158,6 @@ export default async function DespesasPage({
             </p>
           </div>
         </details>
-        <CardRodape {...sourceLineProps(seloFonte)} />
       </section>
 
       {/* 2. Para quais áreas o dinheiro foi */}
