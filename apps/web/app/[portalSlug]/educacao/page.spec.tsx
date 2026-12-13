@@ -1027,7 +1027,7 @@ describe("EducacaoPage: Resposta e Para fiscalizar", () => {
     await renderizar({ resumo: null });
     const resposta = screen.getByTestId("educacao-destaque");
     expect(within(resposta).getByText("—")).toBeInTheDocument();
-    expect(within(resposta).getByText(/ainda não foi publicado/)).toBeTruthy();
+    expect(within(resposta).getByText(/ainda não foi publicada/)).toBeTruthy();
   });
 
   it("Para fiscalizar recolhe os itens, com pergunta e resumo", async () => {

@@ -545,7 +545,7 @@ export const respostaEducacao = (
       rankingFrase: null,
       apoio,
       semNotaCausa:
-        "O Ideb dos anos iniciais ainda não foi publicado para esta cidade.",
+        "A nota do Ideb do 1º ao 5º ano ainda não foi publicada para esta cidade.",
     };
   }
   return {

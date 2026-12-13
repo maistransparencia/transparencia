@@ -71,7 +71,7 @@ export interface EmendasSectionProps {
   portalSlug?: string;
   /** Título sem pontuação final; o componente acrescenta o ano e, se pedido, o "?". */
   titulo?: string;
-  /** Título é uma pergunta: o "?" vem depois do ano ("... em 2026?"). */
+  /** Título é uma pergunta: o "?" vem depois do ano ("... em <ano>?"). */
   tituloEhPergunta?: boolean;
   descricao?: string;
   /** Âncora e resumo: com `resumo`, a seção nasce recolhida. */

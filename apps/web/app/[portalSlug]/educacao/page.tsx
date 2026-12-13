@@ -212,7 +212,7 @@ export default async function EducacaoPage({
       >
         <SectionHeader
           title="A Prefeitura aplica o mínimo exigido em educação?"
-          description="A Constituição manda aplicar um mínimo da receita de impostos em ensino e destinar parte do Fundeb aos salários dos profissionais da educação. O mínimo vale para o que a Prefeitura aplica, não para o que recebe."
+          description="A Constituição manda aplicar um mínimo da receita de impostos em ensino e destinar parte do Fundeb aos salários dos profissionais da educação. O mínimo é medido sobre o que a Prefeitura aplica, não sobre o que recebe."
         />
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <DestaqueMinimo view={minimosLegais} kind="mde" />

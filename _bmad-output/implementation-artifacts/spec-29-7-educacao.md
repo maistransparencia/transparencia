@@ -111,6 +111,10 @@ D1, D2 e D3: aprovadas como recomendadas. D4 sem resposta explícita: seguir a r
 
 ## Implementation Notes
 
+- **editor-cidadao (rodado na correção da review):** textos novos conferidos contra o glossário. Mudaram: (1) sem nota, "O Ideb dos anos iniciais ainda não foi publicado" virou "A nota do Ideb do 1º ao 5º ano ainda não foi publicada" (jargão "anos iniciais"); (2) "O mínimo vale para o que a Prefeitura aplica, não para o que recebe" virou "O mínimo é medido sobre o que a Prefeitura aplica, não sobre o que recebe" (ambíguo). Sem mudança: pergunta da Resposta, "Ideb, era X" e "ciclo anterior" (batem com o glossário), frase do mínimo por área ("Sim/Em andamento/Ainda não"), título e descrição do bloco do Ideb, texto curto do Fundeb (sem "cumpriu/irregular").
+- **Paridade de ano:** home e página usam o mesmo padrão (ano corrente sem `?ano`); `targetAno` do loader da página passou a ser obrigatório. Sem divergência na camada de dados.
+- **Mobile das emendas estaduais:** o cartão abre o mesmo `Detalhes` do desktop (via `renderExpandedRow`); o `detalhes: null` não é lido. Coberto por teste.
+
 ## Spec Change Log
 
 ## Review Triage Log
