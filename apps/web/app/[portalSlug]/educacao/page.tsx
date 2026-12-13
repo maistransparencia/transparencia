@@ -283,7 +283,8 @@ export default async function EducacaoPage({
               ano={selectedYear}
               emendasStats={emendas}
               portalSlug={viewModel.portalSlug}
-              titulo="Quais emendas chegaram para a educação?"
+              titulo="Quais emendas chegaram para a educação"
+              tituloEhPergunta
               descricao="Recursos que deputados e senadores destinaram à educação do município."
               emendasEstaduais={emendasEstaduais}
               fontes={fontesEmendas}
