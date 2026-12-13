@@ -1,8 +1,8 @@
 import {
+  AnswerBlock,
   CardRodape,
   fmtCompact,
   fmtDate,
-  SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -95,59 +95,58 @@ export default async function ReceitasPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
         title="Receitas"
         lede="Quanto dinheiro entrou nos cofres da Prefeitura e de onde ele veio, comparado com o que estava previsto na Lei Orçamentária Anual (LOA)."
       >
         <AvisoFonte selo={seloFonte} />
       </PageHeader>
 
-      <section className="space-y-4" data-testid="receitas-destaque">
-        <SectionHeader title={resposta.pergunta} />
-        <div className="space-y-2">
-          <p className="stat-value-lg text-brand-text">{resposta.totalTexto}</p>
-          <p className="caption space-y-0.5">
-            <span className="block">{resposta.periodo}</span>
-            {comparacaoArrecadacao && (
-              <span className="flex items-center gap-1">
-                {comparacaoArrecadacao.direcao === "alta" && (
-                  <ArrowUp
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-                {comparacaoArrecadacao.direcao === "queda" && (
-                  <ArrowDown
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-                {comparacaoArrecadacao.texto}
-              </span>
-            )}
-          </p>
-        </div>
-
-        {resposta.temPrevisao && (
-          <div className="space-y-2">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-              <span>Já arrecadado: {resposta.percentualTexto} do previsto</span>
-              <span>Previsto para o ano: {resposta.previstoTexto}</span>
-            </p>
-            <ThresholdMeter
-              value={resposta.larguraBarra}
-              label="Quanto da previsão já foi arrecadado"
-              valueText={`${resposta.percentualTexto} da previsão arrecadados`}
-            />
-          </div>
+      <AnswerBlock
+        testId="receitas-destaque"
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
         )}
-        <p className="caption">{resposta.contexto}</p>
-        {rodape}
-      </section>
+        question={resposta.pergunta}
+        value={resposta.totalTexto}
+        measure={resposta.periodo}
+        finding={
+          comparacaoArrecadacao ? (
+            <span className="flex items-center gap-1">
+              {comparacaoArrecadacao.direcao === "alta" && (
+                <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              {comparacaoArrecadacao.direcao === "queda" && (
+                <ArrowDown
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              {comparacaoArrecadacao.texto}
+            </span>
+          ) : undefined
+        }
+        gauge={
+          resposta.temPrevisao ? (
+            <div className="space-y-2">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
+                <span>
+                  Já arrecadado: {resposta.percentualTexto} do previsto
+                </span>
+                <span>Previsto para o ano: {resposta.previstoTexto}</span>
+              </p>
+              <ThresholdMeter
+                value={resposta.larguraBarra}
+                label="Quanto da previsão já foi arrecadado"
+                valueText={`${resposta.percentualTexto} da previsão arrecadados`}
+              />
+            </div>
+          ) : undefined
+        }
+        notes={[resposta.contexto]}
+        footer={rodape}
+      />
 
       <SectionWithHeader
         id="origem-do-dinheiro"
