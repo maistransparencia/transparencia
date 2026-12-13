@@ -5,20 +5,12 @@ import { describe, expect, it } from "vitest";
 const RAIZ_WEB = join(__dirname, "..");
 
 /**
- * Páginas ainda não migradas para o `AnswerBlock`. Cada migração remove a sua
- * linha; ao fim da story a lista fica vazia e nenhum `stat-value-lg` sobra fora
- * de `packages/ui`.
+ * Exceções justificadas ao "um `stat-value-lg` por página, dentro do AnswerBlock".
+ * `hero-dois-valores.tsx` só é usado por `emendas-federais-section.tsx` (/emendas),
+ * que a story 29.10 redesenha; migrar aqui seria refazer o trabalho. A 29.10
+ * remove esta linha (e o componente).
  */
-const AINDA_NAO_MIGRADOS = [
-  "app/[portalSlug]/despesas/page.tsx",
-  "app/[portalSlug]/receitas/page.tsx",
-  "app/[portalSlug]/orcamento/page.tsx",
-  "app/[portalSlug]/pessoal/pessoal-sem-provedor.tsx",
-  "app/[portalSlug]/pessoal/page.tsx",
-  "components/hero-dois-valores.tsx",
-  "components/saude/saude-minimo-destaque.tsx",
-  "components/saude/saude-destaques.tsx",
-];
+const EXCECOES_JUSTIFICADAS = ["components/hero-dois-valores.tsx"];
 
 const listarFontes = (pasta: string): string[] =>
   readdirSync(pasta, { withFileTypes: true }).flatMap((entrada) => {
@@ -42,13 +34,13 @@ const comStatValueLg = ["app", "components"]
 describe("um stat-value-lg por página, dentro do AnswerBlock", () => {
   it("nenhuma página nova escreve stat-value-lg à mão", () => {
     const novos = comStatValueLg.filter(
-      (arquivo) => !AINDA_NAO_MIGRADOS.includes(arquivo),
+      (arquivo) => !EXCECOES_JUSTIFICADAS.includes(arquivo),
     );
     expect(novos).toEqual([]);
   });
 
-  it("a lista de pendentes só tem arquivos que ainda usam stat-value-lg", () => {
-    const jaMigrados = AINDA_NAO_MIGRADOS.filter(
+  it("a lista de exceções só tem arquivos que ainda usam stat-value-lg", () => {
+    const jaMigrados = EXCECOES_JUSTIFICADAS.filter(
       (arquivo) => !comStatValueLg.includes(arquivo),
     );
     expect(jaMigrados).toEqual([]);

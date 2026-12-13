@@ -254,3 +254,14 @@ D1 a D8 aprovadas como recomendadas.
 - **editor-cidadao (invocado):** textos mantidos ("do aporte reservado no orçamento foi repassado", "Repassado X de Y reservados. Faltam Z.", "No ano anterior foram X.", "pagos com previdência e encargos"); "Quitado", "devido" e "em atraso" ficam fora (glossário). Entradas novas no glossário: "Estimativa (selo)" e "Repassado / falta repassar".
 - **contador-publico (invocado):** o percentual é pago do elemento 97 sobre o empenhado líquido do elemento 97, ambos do mesmo ano, então pago <= reservado só por construção do dado (repasse acima do reservado limita a barra e diz que passou). O selo "Estimativa" é aceitável porque a nota ao lado diz que o reservado não substitui o cálculo do instituto; o risco de ler "Estimativa" como previsão atuarial é residual e fica registrado no deferred-work. A régua do ano anterior compara com o ano inteiro; no ano em andamento a nota diz isso.
 - Tom do selo: neutro (`Badge` padrão), sem cor de veredito.
+
+## Implementation Notes (2026-12-13, Ondas 2, 3 e 4 do orquestrador: Obras/Educação/Licitações, Despesas/Receitas/Orçamento/Pessoal, Saúde e fechamento)
+
+- **D4 ajustada (Licitações):** o segundo valor (contratos vigentes) fica em `stat-value` no sub-bloco dentro do `footer` do `AnswerBlock`, acima da linha de Fonte; sem slot novo no `AnswerBlock`. Aprovado pelo Julio.
+- **D6 ajustada:** o CSV de /orcamento e /pessoal fica como estava, sem legenda na linha de Fonte. Aprovado pelo Julio.
+- **Despesas, Receitas, Orçamento:** heróis inline viram `AnswerBlock` (exercício dentro do bloco, `PageHeader` sem `eyebrow`), com `testId` e `data-testid` das notas (`orcamento-ano-anterior`, `orcamento-restos-pagos`) preservados. Textos inalterados, só movidos de lugar.
+- **Pessoal:** `corDaManchete` virou `valueTone`. O "período a conferir" não tem veredito, então ganhou o tom novo `ink` no `AnswerBlock` (número em tinta, sem azul nem aviso). O painel de valores e os detalhes do RGF seguem dentro do `footer`, antes da linha de Fonte, para manter a ordem da página. Pessoal sem portal: limite no `AnswerBlock`; gasto em 12 meses em `stat-value` no sub-bloco do `footer`.
+- **Saúde (D5):** só o mínimo constitucional no `AnswerBlock` (o título passa de h3 para h2, specs ajustados); a origem do dinheiro ("R$ x de cada R$ 100") em `stat-value`. O resto da 29.12 não muda.
+- **/emendas (`HeroDoisValores`):** fica como exceção justificada do teste de varredura, com comentário apontando a 29.10, que redesenha a página; migrar agora seria refazer o trabalho. É a única exceção da lista.
+- **editor-cidadao / contador-publico:** não invocados; nenhum texto novo, apenas textos existentes realocados. Glossário sem entradas novas. `llms:generate` não rodou: nenhuma rota, indicador ou template mudou.
+
