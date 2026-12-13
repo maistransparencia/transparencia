@@ -65,6 +65,7 @@ async function fetchRawPrevidenciaData(
     portalConfig,
     posicaoFinanceira,
     frescorFontes,
+    previdenciaAnoAnterior,
   ] = await Promise.all([
     getHistoriaPrevidenciaMetrics(tenantSlug, context.selectedYear),
     getPrevidenciaEntidadesMetrics(tenantSlug, context.selectedYear),
@@ -74,6 +75,7 @@ async function fetchRawPrevidenciaData(
     getPortalConfig(tenantSlug),
     getSiconfiPosicaoFinanceira(tenantSlug, context.selectedYear),
     loadSourceFreshnessOrEmpty(tenantSlug),
+    getHistoriaPrevidenciaMetrics(tenantSlug, context.selectedYear - 1),
   ]);
 
   const totalEmpenhado = previdenciaMetrics?.totalEmpenhado ?? 0;
@@ -180,6 +182,10 @@ async function fetchRawPrevidenciaData(
       totalAporteExigido,
       totalAporteQuitado,
       totalPago,
+      totalPagoAnoAnterior:
+        (previdenciaAnoAnterior?.totalPago ?? 0) > 0
+          ? (previdenciaAnoAnterior?.totalPago ?? null)
+          : null,
     }),
     seloFonte: buildSourceSeal(frescorFontes, FONTE_PREVIDENCIA, tenantSlug),
     seloCaixa: buildSourceSeal(
