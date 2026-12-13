@@ -140,7 +140,7 @@ describe("SaudePage", () => {
       "Tem o meu remédio na Farmácia SUS hoje?",
     ].forEach((pergunta) => {
       expect(
-        screen.getByRole("heading", { level: 3, name: pergunta }),
+        screen.getByRole("heading", { level: 2, name: pergunta }),
       ).toBeInTheDocument();
     });
     expect(screen.getAllByText("Origem").length).toBeGreaterThan(0);
@@ -519,7 +519,7 @@ describe("SaudePage", () => {
     ).toBeInTheDocument();
     expect(
       within(retrato).getByRole("heading", {
-        level: 3,
+        level: 2,
         name: "Quantos leitos e profissionais o SUS tem hoje?",
       }),
     ).toBeInTheDocument();

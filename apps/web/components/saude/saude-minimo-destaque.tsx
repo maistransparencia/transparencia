@@ -11,7 +11,7 @@ import {
   ModalDialog,
   ThresholdMeter,
 } from "@transparencia/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { VerDetalhesLink } from "@/components/educacao/ver-detalhes-link";
 import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
@@ -20,6 +20,8 @@ import { TEXTOS_PERIODO_OCULTO } from "@/lib/dado-a-conferir";
 export interface SaudeMinimoDestaqueProps {
   minimoSaude: SaudeMinimoConstitucionalDTO;
   isCurrentYear?: boolean;
+  /** Exercício do dado, dentro da Resposta. */
+  eyebrow?: ReactNode;
 }
 
 const formatarLimite = (limite: number) =>
@@ -84,6 +86,7 @@ function tituloDoAlerta({
 export function SaudeMinimoDestaque({
   minimoSaude,
   isCurrentYear = true,
+  eyebrow,
 }: SaudeMinimoDestaqueProps) {
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
   const { ano, atual, minimo, serie, anoInicial, anoFinal } = minimoSaude;
@@ -112,208 +115,209 @@ export function SaudeMinimoDestaque({
       : `em ${ano}`;
 
   return (
-    <AnswerBlock
-      testId="saude-minimo-destaque"
-      question={`A Prefeitura ${isCurrentYear ? "aplica" : "aplicou"} o mínimo em saúde em ${ano}?`}
-      value={temValor ? fmtPercent(percentualAplicado, 1) : "—"}
-      valueTone={abaixo ? "warn" : "brand"}
-      measure={
-        temValor
-          ? `Receita de impostos aplicada em saúde ${periodoTexto}.${
-              limite !== null
-                ? ` A lei exige no mínimo ${formatarLimite(limite)}.`
-                : ""
-            }`
-          : "Receita de impostos aplicada em saúde"
-      }
-      gauge={
-        comBarra ? (
-          <div className="space-y-2">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-              <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
-              <span>Exigido por lei: {formatarLimite(limite)}</span>
-            </p>
-            <ThresholdMeter
-              value={percentualAplicado}
-              threshold={limite}
-              tone={abaixo ? "warn" : "brand"}
-              label="Aplicado em saúde"
-              valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
-            />
-          </div>
-        ) : undefined
-      }
-      notes={mensagem && !alerta ? [mensagem] : []}
-      footer={
-        <div className="space-y-3">
-          {mensagem && alerta && resultado !== "parcial" && (
-            <AlertBox
-              type={alerta.tipo}
-              title={tituloDoAlerta({
-                resultado,
-                ano,
-                limite,
-                tituloPadrao: alerta.titulo,
-              })}
-            >
-              {mensagem}
-            </AlertBox>
-          )}
-          {atual && (
-            <VerDetalhesLink
-              onClick={() => setDetalhesAbertos(true)}
-              context="mínimo da saúde"
-              testId="saude-minimo-ver-detalhes"
-            />
-          )}
-          {atual && (
-            <ModalDialog
-              isOpen={detalhesAbertos}
-              onClose={() => setDetalhesAbertos(false)}
-              title="Detalhes do mínimo da saúde"
-              subtitle={`Exercício ${ano}`}
-              maxWidth="2xl"
-              showShareButton={false}
-              footer={
-                <CardRodape
-                  laws={leis}
-                  source={
-                    <LeiLink
-                      label={FONTES_OFICIAIS.siops.nome}
-                      url={FONTES_OFICIAIS.siops.url}
-                    />
-                  }
+    <div className="space-y-4">
+      <AnswerBlock
+        id="saude-minimo"
+        testId="saude-minimo-destaque"
+        eyebrow={eyebrow}
+        question={`A Prefeitura ${isCurrentYear ? "aplica" : "aplicou"} o mínimo em saúde em ${ano}?`}
+        value={temValor ? fmtPercent(percentualAplicado, 1) : "—"}
+        valueTone={abaixo ? "warn" : "brand"}
+        measure={
+          temValor
+            ? `Receita de impostos aplicada em saúde ${periodoTexto}.${
+                limite !== null
+                  ? ` A lei exige no mínimo ${formatarLimite(limite)}.`
+                  : ""
+              }`
+            : "Receita de impostos aplicada em saúde"
+        }
+        gauge={
+          comBarra ? (
+            <div className="space-y-2">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
+                <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
+                <span>Exigido por lei: {formatarLimite(limite)}</span>
+              </p>
+              <ThresholdMeter
+                value={percentualAplicado}
+                threshold={limite}
+                tone={abaixo ? "warn" : "brand"}
+                label="Aplicado em saúde"
+                valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
+              />
+            </div>
+          ) : undefined
+        }
+        notes={mensagem && !alerta ? [mensagem] : []}
+        footer={
+          <CardRodape
+            laws={leis}
+            source={
+              <LeiLink
+                label={FONTES_OFICIAIS.siops.nome}
+                url={FONTES_OFICIAIS.siops.url}
+              />
+            }
+          />
+        }
+      />
+      {mensagem && alerta && resultado !== "parcial" && (
+        <AlertBox
+          type={alerta.tipo}
+          title={tituloDoAlerta({
+            resultado,
+            ano,
+            limite,
+            tituloPadrao: alerta.titulo,
+          })}
+        >
+          {mensagem}
+        </AlertBox>
+      )}
+      {atual && (
+        <VerDetalhesLink
+          onClick={() => setDetalhesAbertos(true)}
+          context="mínimo da saúde"
+          testId="saude-minimo-ver-detalhes"
+        />
+      )}
+      {atual && (
+        <ModalDialog
+          isOpen={detalhesAbertos}
+          onClose={() => setDetalhesAbertos(false)}
+          title="Detalhes do mínimo da saúde"
+          subtitle={`Exercício ${ano}`}
+          maxWidth="2xl"
+          showShareButton={false}
+          footer={
+            <CardRodape
+              laws={leis}
+              source={
+                <LeiLink
+                  label={FONTES_OFICIAIS.siops.nome}
+                  url={FONTES_OFICIAIS.siops.url}
                 />
               }
-            >
-              <div className="space-y-6">
-                <dl className="space-y-3">
-                  <LinhaDetalhe
-                    rotulo="Receita de impostos e transferências (base do cálculo)"
-                    valor={valorOuTraco(
-                      atual.receitaImpostosTransferenciasConstitucionais,
-                      fmtCurrency,
-                    )}
-                  />
-                  <LinhaDetalhe
-                    rotulo="Despesa com recursos próprios em saúde"
-                    valor={valorOuTraco(
-                      atual.despesaRecursosProprios,
-                      fmtCurrency,
-                    )}
-                  />
-                  <LinhaDetalhe
-                    rotulo="Despesa total com saúde"
-                    valor={valorOuTraco(atual.despesaTotalSaude, fmtCurrency)}
-                  />
-                  <LinhaDetalhe
-                    rotulo="Parte da despesa com saúde paga com transferências de outros governos"
-                    valor={
-                      atual.ocultoPorAnoAnterior
-                        ? TEXTOS_PERIODO_OCULTO.celula
-                        : valorOuTraco(
-                            atual.percentualTransferenciasSaude,
-                            fmtPercent,
-                          )
-                    }
-                  />
-                  <LinhaDetalhe
-                    rotulo="Despesa com saúde por habitante"
-                    valor={valorOuTraco(
-                      atual.despesaSaudePorHabitante,
-                      fmtCurrency,
-                    )}
-                  />
-                </dl>
-                {atual.ocultoPorAnoAnterior && (
-                  <p className="caption" data-testid="nota-indicador-oculto">
-                    {TEXTOS_PERIODO_OCULTO.indicadorSaude}
-                  </p>
+            />
+          }
+        >
+          <div className="space-y-6">
+            <dl className="space-y-3">
+              <LinhaDetalhe
+                rotulo="Receita de impostos e transferências (base do cálculo)"
+                valor={valorOuTraco(
+                  atual.receitaImpostosTransferenciasConstitucionais,
+                  fmtCurrency,
                 )}
-                {atual.transferenciasSaudeAcimaDaDespesaTotal &&
-                  !atual.ocultoPorAnoAnterior && (
-                    <p
-                      className="caption"
-                      data-testid="nota-transferencias-acima"
-                    >
-                      Este percentual passa de 100% porque a Prefeitura recebeu
-                      do SUS mais do que gastou em saúde no período.
-                      {atual.situacao === "parcial" &&
-                        " O ano ainda está em andamento."}
-                    </p>
-                  )}
-                {atual.divergenciaTransferenciasAcimaDoLimiar &&
-                  !atual.ocultoPorAnoAnterior &&
-                  atual.percentualTransferenciasSaude !== null &&
-                  atual.percentualTransferenciasSaudeTabnet !== null && (
-                    <p className="caption" data-testid="nota-divergencia-siops">
-                      Duas consultas ao governo federal deram números diferentes
-                      para este ano:{" "}
-                      {fmtPercent(atual.percentualTransferenciasSaudeTabnet)} e{" "}
-                      {fmtPercent(atual.percentualTransferenciasSaude)}.
-                      Mostramos o da consulta por ano. Ainda não sabemos o
-                      motivo da diferença.
-                    </p>
-                  )}
-                {atual.coletadoEm && (
-                  <p className="caption">
-                    Dados consultados no SIOPS em {fmtDate(atual.coletadoEm)}.
-                  </p>
+              />
+              <LinhaDetalhe
+                rotulo="Despesa com recursos próprios em saúde"
+                valor={valorOuTraco(atual.despesaRecursosProprios, fmtCurrency)}
+              />
+              <LinhaDetalhe
+                rotulo="Despesa total com saúde"
+                valor={valorOuTraco(atual.despesaTotalSaude, fmtCurrency)}
+              />
+              <LinhaDetalhe
+                rotulo="Parte da despesa com saúde paga com transferências de outros governos"
+                valor={
+                  atual.ocultoPorAnoAnterior
+                    ? TEXTOS_PERIODO_OCULTO.celula
+                    : valorOuTraco(
+                        atual.percentualTransferenciasSaude,
+                        fmtPercent,
+                      )
+                }
+              />
+              <LinhaDetalhe
+                rotulo="Despesa com saúde por habitante"
+                valor={valorOuTraco(
+                  atual.despesaSaudePorHabitante,
+                  fmtCurrency,
                 )}
-                <p className="caption">
-                  Como o SIOPS conta a despesa: soma o que foi reservado
-                  (empenhado) e desconta os restos a pagar sem dinheiro em caixa
-                  para cobri-los. A lei manda contar o que foi entregue e pago
-                  no ano, mais os restos a pagar até o dinheiro disponível em
-                  caixa (
-                  {urlBaseLegal ? (
-                    <LeiLink
-                      label="art. 24 da Lei Complementar 141/2012"
-                      url={`${urlBaseLegal}#art24`}
-                    />
-                  ) : (
-                    "art. 24 da Lei Complementar 141/2012"
-                  )}
-                  ).
+              />
+            </dl>
+            {atual.ocultoPorAnoAnterior && (
+              <p className="caption" data-testid="nota-indicador-oculto">
+                {TEXTOS_PERIODO_OCULTO.indicadorSaude}
+              </p>
+            )}
+            {atual.transferenciasSaudeAcimaDaDespesaTotal &&
+              !atual.ocultoPorAnoAnterior && (
+                <p className="caption" data-testid="nota-transferencias-acima">
+                  Este percentual passa de 100% porque a Prefeitura recebeu do
+                  SUS mais do que gastou em saúde no período.
+                  {atual.situacao === "parcial" &&
+                    " O ano ainda está em andamento."}
                 </p>
-                {serie.length > 0 &&
-                  anoInicial !== null &&
-                  anoFinal !== null && (
-                    <div className="space-y-2">
-                      <p className="eyebrow">
-                        Anos fechados, {anoInicial}–{anoFinal}
-                      </p>
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr>
-                            <th scope="col">Ano</th>
-                            <th scope="col" className="numeric">
-                              Aplicado em saúde
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {serie.map((item) => (
-                            <tr key={item.ano}>
-                              <td>{item.ano}</td>
-                              <td className="numeric">
-                                {valorOuTraco(
-                                  item.percentualAplicadoSaude,
-                                  fmtPercent,
-                                )}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+              )}
+            {atual.divergenciaTransferenciasAcimaDoLimiar &&
+              !atual.ocultoPorAnoAnterior &&
+              atual.percentualTransferenciasSaude !== null &&
+              atual.percentualTransferenciasSaudeTabnet !== null && (
+                <p className="caption" data-testid="nota-divergencia-siops">
+                  Duas consultas ao governo federal deram números diferentes
+                  para este ano:{" "}
+                  {fmtPercent(atual.percentualTransferenciasSaudeTabnet)} e{" "}
+                  {fmtPercent(atual.percentualTransferenciasSaude)}. Mostramos o
+                  da consulta por ano. Ainda não sabemos o motivo da diferença.
+                </p>
+              )}
+            {atual.coletadoEm && (
+              <p className="caption">
+                Dados consultados no SIOPS em {fmtDate(atual.coletadoEm)}.
+              </p>
+            )}
+            <p className="caption">
+              Como o SIOPS conta a despesa: soma o que foi reservado (empenhado)
+              e desconta os restos a pagar sem dinheiro em caixa para cobri-los.
+              A lei manda contar o que foi entregue e pago no ano, mais os
+              restos a pagar até o dinheiro disponível em caixa (
+              {urlBaseLegal ? (
+                <LeiLink
+                  label="art. 24 da Lei Complementar 141/2012"
+                  url={`${urlBaseLegal}#art24`}
+                />
+              ) : (
+                "art. 24 da Lei Complementar 141/2012"
+              )}
+              ).
+            </p>
+            {serie.length > 0 && anoInicial !== null && anoFinal !== null && (
+              <div className="space-y-2">
+                <p className="eyebrow">
+                  Anos fechados, {anoInicial}–{anoFinal}
+                </p>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ano</th>
+                      <th scope="col" className="numeric">
+                        Aplicado em saúde
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {serie.map((item) => (
+                      <tr key={item.ano}>
+                        <td>{item.ano}</td>
+                        <td className="numeric">
+                          {valorOuTraco(
+                            item.percentualAplicadoSaude,
+                            fmtPercent,
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </ModalDialog>
-          )}
-        </div>
-      }
-    />
+            )}
+          </div>
+        </ModalDialog>
+      )}
+    </div>
   );
 }
 

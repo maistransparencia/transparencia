@@ -87,11 +87,9 @@ export function SaudeHeroSection({
         data-testid="saude-resumo-destaque"
         className="space-y-4"
       >
-        <p className="eyebrow">
-          {formatExercisePeriod(ano, isCurrentYear, partialPeriod)}
-        </p>
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <SaudeMinimoDestaque
+            eyebrow={formatExercisePeriod(ano, isCurrentYear, partialPeriod)}
             minimoSaude={minimoSaude}
             isCurrentYear={isCurrentYear}
           />
