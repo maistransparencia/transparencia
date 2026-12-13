@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   ObraContratoDTO,
   ObraDTO,
@@ -113,6 +115,8 @@ describe("obras/view-model", () => {
         filtros: {
           status: "todas" as const,
         },
+        seloFonte: null,
+        resposta: null,
         resumo: {
           totalObras: 3,
           emExecucao: 1,
@@ -779,5 +783,49 @@ describe("obras/view-model", () => {
         "200.000,00",
       );
     });
+  });
+
+  const rawMinimo = () => ({
+    portalSlug: "porciuncula-rj",
+    portalConfig: null,
+    context: { selectedYear: 2026, isCurrentYear: true },
+    filtros: { status: "todas" as const },
+    seloFonte: null,
+    resposta: null,
+    obras: [],
+    resumo: {
+      totalObras: 2,
+      emExecucao: 1,
+      paralisadas: 1,
+      concluidas: 0,
+      cadastradas: 0,
+      canceladas: 0,
+      valorTotalInvestimento: 0,
+      valorEmExecucao: 0,
+      valorParalisadas: 0,
+      valorConcluidas: 0,
+      valorCadastradas: 0,
+      percentualMedioExecucaoFisica: 40,
+      obrasSemMedicaoCount: 0,
+    },
+  });
+
+  it("sem medição de avanço, mostra '—' e nunca '0,00%'", () => {
+    const base = rawMinimo();
+    const vm = buildObrasViewModel({
+      ...base,
+      resumo: { ...base.resumo, percentualMedioExecucaoFisica: null },
+    });
+    expect(vm.kpis.percentualMedioExecucaoFormatado).toBe("—");
+  });
+
+  it("não importa valor de código de servidor: o modal de cliente usa este arquivo", () => {
+    const fonte = readFileSync(join(__dirname, "view-model.ts"), "utf8");
+    const modulosComValor = [
+      ...fonte.matchAll(/^import (?!type)[^;]*?from "([^"]+)";/gm),
+    ].map((importacao) => importacao[1]);
+    expect(modulosComValor.join("\n")).not.toMatch(
+      /frescor-fontes|resumo-cidade|situacao-cidade|@transparencia\/db/,
+    );
   });
 });

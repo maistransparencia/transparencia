@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { respostaObras } from "@/lib/situacao-cidade";
 import type { loadObrasData } from "./loader";
 
 type RawData = Awaited<ReturnType<typeof loadObrasData>>;
@@ -20,6 +21,22 @@ vi.mock("next/navigation", () => ({
 
 const { default: ObrasPage } = await import("./page");
 
+const resumoPadrao = {
+  totalObras: 4,
+  emExecucao: 2,
+  paralisadas: 1,
+  concluidas: 1,
+  cadastradas: 0,
+  canceladas: 0,
+  valorTotalInvestimento: 4500000,
+  valorEmExecucao: 2800000,
+  valorParalisadas: 1200000,
+  valorConcluidas: 500000,
+  valorCadastradas: 0,
+  percentualMedioExecucaoFisica: 62.5,
+  obrasSemMedicaoCount: 0,
+};
+
 function makeRawObrasData(): RawData {
   return {
     portalSlug: "porciuncula-rj",
@@ -37,21 +54,9 @@ function makeRawObrasData(): RawData {
     filtros: {
       status: "todas",
     },
-    resumo: {
-      totalObras: 4,
-      emExecucao: 2,
-      paralisadas: 1,
-      concluidas: 1,
-      cadastradas: 0,
-      canceladas: 0,
-      valorTotalInvestimento: 4500000,
-      valorEmExecucao: 2800000,
-      valorParalisadas: 1200000,
-      valorConcluidas: 500000,
-      valorCadastradas: 0,
-      percentualMedioExecucaoFisica: 62.5,
-      obrasSemMedicaoCount: 0,
-    },
+    seloFonte: null,
+    resposta: respostaObras({ resumoObras: resumoPadrao, selo: null }),
+    resumo: resumoPadrao,
     obras: [
       {
         idProjeto: "OBR-001",
@@ -123,7 +128,7 @@ describe("ObrasPage Component", () => {
     vi.clearAllMocks();
   });
 
-  it("renderiza o Hero no padrão visual de temas com narrativa, situação das obras e 4 KPIs", async () => {
+  it("abre com a pergunta, a manchete e a barra por situação; blocos com pergunta no título", async () => {
     loadObrasDataMock.mockResolvedValue(makeRawObrasData());
 
     const page = await ObrasPage({
@@ -133,22 +138,103 @@ describe("ObrasPage Component", () => {
 
     render(page);
 
-    // Hero Header de Tema
-    expect(screen.getByText(/Dados de 2026/)).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        name: /As obras da cidade estão andando/i,
+      screen.getByRole("heading", { level: 1, name: "Obras" }),
+    ).toBeInTheDocument();
+    const resposta = screen.getByTestId("obras-resposta");
+    expect(
+      within(resposta).getByRole("heading", {
+        name: "As obras da cidade estão andando?",
       }),
     ).toBeInTheDocument();
+    expect(within(resposta).getByText("2 em andamento")).toBeInTheDocument();
+    expect(
+      within(resposta).getByRole("img", { name: /Obras por situação/i }),
+    ).toBeInTheDocument();
+    ["Alguma obra está parada?", "Onde estão as obras?"].forEach((titulo) => {
+      expect(screen.getByRole("heading", { name: titulo })).toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("heading", {
+        name: "Quanto as obras devem custar e quanto já foi feito?",
+      }),
+    ).toBeInTheDocument();
+  });
 
-    // Card de Investimento Previsto
-    expect(screen.getByText("Avanço físico médio")).toBeInTheDocument();
+  it("com obra parada, mostra a contagem, o link ao mapa filtrado e o texto de indício", async () => {
+    loadObrasDataMock.mockResolvedValue(makeRawObrasData());
 
-    // 4 KPIs
-    expect(screen.getAllByText("Em execução").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Paralisadas").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Concluídas").length).toBeGreaterThan(0);
-    expect(screen.getByText("Avanço físico médio")).toBeInTheDocument();
+    const page = await ObrasPage({
+      params: Promise.resolve({ portalSlug: "porciuncula-rj" }),
+      searchParams: Promise.resolve({ ano: "2026" }),
+    });
+
+    render(page);
+
+    const bloco = screen.getByTestId("obras-paradas");
+    expect(
+      within(bloco).getByText(/1 obra está parada no cadastro/),
+    ).toBeInTheDocument();
+    expect(
+      within(bloco).getByRole("link", { name: "Ver no mapa" }),
+    ).toHaveAttribute("href", "?ano=2026&status=paralisada#secao-mapa-obras");
+    expect(
+      within(bloco).getByText(
+        "Obra parada é motivo para perguntar, não prova de erro.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("no bloco de valores, diz que valor e avanço são informados pela Prefeitura", async () => {
+    loadObrasDataMock.mockResolvedValue(makeRawObrasData());
+
+    const page = await ObrasPage({
+      params: Promise.resolve({ portalSlug: "porciuncula-rj" }),
+      searchParams: Promise.resolve({ ano: "2026" }),
+    });
+
+    render(page);
+
+    const bloco = screen.getByTestId("obras-valores");
+    expect(
+      within(bloco).getByText(/informados pela Prefeitura no ObrasGov\.br/),
+    ).toBeInTheDocument();
+    expect(
+      within(bloco).getByText("Avanço médio informado"),
+    ).toBeInTheDocument();
+  });
+
+  it("sem nenhuma obra no ano, a resposta diz a causa e os blocos 1 a 3 não aparecem", async () => {
+    const raw = makeRawObrasData();
+    loadObrasDataMock.mockResolvedValue({
+      ...raw,
+      resumo: {
+        ...raw.resumo,
+        totalObras: 0,
+        emExecucao: 0,
+        paralisadas: 0,
+        concluidas: 0,
+        cadastradas: 0,
+        canceladas: 0,
+        valorTotalInvestimento: 0,
+        percentualMedioExecucaoFisica: null,
+      },
+      obras: [],
+      resposta: null,
+    });
+
+    const page = await ObrasPage({
+      params: Promise.resolve({ portalSlug: "porciuncula-rj" }),
+      searchParams: Promise.resolve({ ano: "2026" }),
+    });
+
+    render(page);
+
+    expect(
+      screen.getByText(/Nenhuma obra registrada no ObrasGov\.br para 2026/),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("obras-paradas")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("obras-valores")).not.toBeInTheDocument();
   });
 
   it("renderiza a seção 'Onde estão as obras' com alternância urbana/território e lista de cards", async () => {
@@ -162,7 +248,7 @@ describe("ObrasPage Component", () => {
     render(page);
 
     expect(
-      screen.getByRole("heading", { name: "Onde estão as obras" }),
+      screen.getByRole("heading", { name: "Onde estão as obras?" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Área urbana" }),
@@ -347,9 +433,7 @@ describe("ObrasPage Component", () => {
     render(page);
 
     expect(
-      screen.getByRole("heading", {
-        name: "Notou obras sem contrato ou licitação vinculados?",
-      }),
+      screen.getByText("Notou obra sem contrato ou licitação vinculados?"),
     ).toBeInTheDocument();
 
     const btnCopiar = screen.getByRole("button", {
@@ -357,14 +441,15 @@ describe("ObrasPage Component", () => {
     });
     expect(btnCopiar).toBeInTheDocument();
 
-    const disclaimerSection = screen.getByRole("region", {
-      name: /Notou obras sem contrato ou licitação vinculados\?/i,
-    });
+    const disclaimerSection = screen.getByTestId("obras-sem-vinculo-conteudo");
     expect(disclaimerSection).toBeInTheDocument();
 
-    const linkConhecerObrasGov = within(disclaimerSection).getByRole("link", {
-      name: /Conhecer o ObrasGov\.br/i,
-    });
+    const linkConhecerObrasGov = within(disclaimerSection).getAllByRole(
+      "link",
+      {
+        name: /ObrasGov\.br/i,
+      },
+    )[0];
     expect(linkConhecerObrasGov).toHaveAttribute(
       "href",
       "https://dd-publico.serpro.gov.br/extensions/painel/ObrasgovbrIntervencao.html",

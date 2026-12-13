@@ -17,6 +17,8 @@ import {
 } from "@transparencia/ui";
 import { urlObraCipi } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import type { FonteDaPaginaViewModel } from "@/lib/frescor-fontes";
+import type { RespostaObras } from "@/lib/situacao-cidade";
 import type { RawObrasData } from "./loader";
 
 export interface SituacaoVisual {
@@ -306,6 +308,9 @@ export interface ObrasViewModel {
   isCurrentYear: boolean;
   partialPeriod: string;
   kpis: ObrasKpisViewModel;
+  /** Resposta de topo, igual à do card da home; nula sem nenhuma obra no ano. */
+  resposta: RespostaObras | null;
+  seloFonte: FonteDaPaginaViewModel | null;
   filtros: {
     status: SituacaoObraFiltro;
     busca?: string;
@@ -559,7 +564,7 @@ export function buildObrasViewModel(rawData: RawObrasData): ObrasViewModel {
     percentualMedioExecucaoFormatado:
       resumo.percentualMedioExecucaoFisica !== null
         ? fmtPercent(resumo.percentualMedioExecucaoFisica)
-        : "0,00%",
+        : "—",
     obrasSemMedicaoCount: resumo.obrasSemMedicaoCount,
   };
 
@@ -578,6 +583,8 @@ export function buildObrasViewModel(rawData: RawObrasData): ObrasViewModel {
     isCurrentYear: context.isCurrentYear,
     partialPeriod,
     kpis,
+    resposta: rawData.resposta,
+    seloFonte: rawData.seloFonte,
     filtros,
     obras: obrasViewModels,
     markers,

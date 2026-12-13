@@ -21,20 +21,10 @@ describe("ObrasCivicDisclaimer Component", () => {
     vi.clearAllMocks();
   });
 
-  it("renderiza o disclaimer com título e orientações sobre ObrasGov.br", () => {
+  it("renderiza as orientações sobre o ObrasGov.br", () => {
     render(
       <ObrasCivicDisclaimer municipioNome="Porciúncula" municipioUf="RJ" />,
     );
-
-    expect(
-      screen.getByRole("heading", {
-        name: "Notou obras sem contrato ou licitação vinculados?",
-      }),
-    ).toBeInTheDocument();
-
-    expect(
-      screen.getByText("Controle Social & Transparência Pública"),
-    ).toBeInTheDocument();
 
     const linkObrasGov = screen.getAllByRole("link", { name: /ObrasGov\.br/i });
     expect(linkObrasGov.length).toBeGreaterThan(0);
@@ -48,7 +38,7 @@ describe("ObrasCivicDisclaimer Component", () => {
     render(<ObrasCivicDisclaimer municipioNome="Porciúncula" />);
 
     const linkLai = screen.getByRole("link", {
-      name: /Lei nº 12\.527\/2011 \(LAI\)/i,
+      name: /Lei de Acesso à Informação/i,
     });
     expect(linkLai).toHaveAttribute(
       "href",
