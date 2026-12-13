@@ -81,11 +81,11 @@ export function PrevidenciaActuarialRiskSection({
                     {toSentenceCase(item.descricao)}
                   </span>
                   <dl className="grid grid-cols-2 gap-3">
-                    <div>
+                    <div className="text-right">
                       <dt className="caption">Reservado</dt>
                       <dd className="numeric">{fmtCurrency(item.empenhado)}</dd>
                     </div>
-                    <div>
+                    <div className="text-right">
                       <dt className="caption">Pago</dt>
                       <dd className="numeric">{fmtCurrency(item.pago)}</dd>
                     </div>

@@ -50,13 +50,13 @@ export function PrevidenciaSerieAporteTabela({
           <div className="space-y-0.5">
             <strong>{item.ano}</strong>
             <dl className="grid grid-cols-2 gap-3">
-              <div>
+              <div className="text-right">
                 <dt className="caption">Reservado</dt>
                 <dd className="numeric">
                   {valorOuSemRegistro(item.aporteExigido)}
                 </dd>
               </div>
-              <div>
+              <div className="text-right">
                 <dt className="caption">Repassado</dt>
                 <dd className="numeric">
                   {valorOuSemRegistro(item.aporteQuitado)}

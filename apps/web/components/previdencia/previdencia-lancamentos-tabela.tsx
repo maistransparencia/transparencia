@@ -50,7 +50,7 @@ export function PrevidenciaLancamentosTabela({
             <span className="caption block">
               {item.dataEmpenho ? fmtDate(item.dataEmpenho) : "—"}
             </span>
-            <dl>
+            <dl className="text-right">
               <dt className="caption">Pago</dt>
               <dd className="numeric">{fmtCurrency(item.pago)}</dd>
             </dl>
