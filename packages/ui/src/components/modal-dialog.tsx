@@ -187,6 +187,8 @@ export function ModalDialog({
         aria-labelledby={title ? titleId : undefined}
         aria-label={ariaLabel}
         tabIndex={-1}
+        // O `pb` de safe-area só tem efeito com `viewport-fit=cover`, que o layout
+        // ainda não declara (hoje o `env()` vale 0).
         className={cn(
           "border-line bg-page relative flex max-h-[85dvh] w-full flex-col overflow-hidden border transition-all duration-200 max-sm:border-x-0 max-sm:border-b-0",
           "self-end rounded-md max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",

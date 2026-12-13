@@ -59,7 +59,11 @@ export interface DenseTableProps<T> {
   enableExportCsv?: boolean;
   exportFilename?: string;
   csvButtonLabel?: string;
-  /** Leva o CSV da barra de busca para um link no fim da tabela. */
+  /**
+   * Leva o CSV da barra de busca para o fim da tabela. É um `button` estilizado
+   * como link (baixa um arquivo, não navega). Com `csvAtEnd`, `hideCsvOnMobile`
+   * é ignorado: o controle do fim aparece também no celular.
+   */
   csvAtEnd?: boolean;
   recordLabel?: string;
   renderMobileCard?: (row: T) => React.ReactNode;
