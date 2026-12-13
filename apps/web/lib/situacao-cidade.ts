@@ -1035,12 +1035,12 @@ export interface RespostaPrevidencia {
   frase: string;
   /** Aporte devido x repassado; vazia fora do estado "aporte". */
   segmentos: BarraSegmento[];
-  /** Nota de que o aporte exigido é estimativa; só quando o número aparece. */
+  /** Nota de que o valor reservado é o ponto de partida, não o cálculo do instituto; só quando o número aparece. */
   nota: string | null;
 }
 
 const NOTA_APORTE_ESTIMADO =
-  "O valor pedido é uma estimativa: o portal usa o que a Prefeitura reservou no orçamento para o aporte atuarial, não o resultado do cálculo do instituto.";
+  "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.";
 
 /** Percentual do aporte já repassado: abaixo de 100 nunca arredonda para "100%". */
 export const percentualRepassadoTexto = (percentual: number): string =>
@@ -1048,7 +1048,7 @@ export const percentualRepassadoTexto = (percentual: number): string =>
     ? fmtPercent(Math.floor(percentual * 10) / 10, 1)
     : fmtPercent(percentual, 0);
 
-/** Resposta de `/previdencia`: aporte atuarial pedido x repassado, ou o caixa quando a cidade não tem portal municipal. Não há card na home. */
+/** Resposta de `/previdencia`: aporte atuarial reservado x repassado, ou o caixa quando a cidade não tem portal municipal. Não há card na home. */
 export const respostaPrevidencia = (
   entrada: PrevidenciaRespostaEntrada,
 ): RespostaPrevidencia => {
@@ -1070,22 +1070,21 @@ export const respostaPrevidencia = (
   const totalAporteQuitado = Math.max(0, entrada.totalAporteQuitado);
   if (totalAporteExigido > 0) {
     const repassado = Math.min(totalAporteQuitado, totalAporteExigido);
-    const pede = pickTense(isCurrentYear, "pede", "pedia");
     const frase = (() => {
       if (totalAporteQuitado <= 0) {
-        return `O cálculo atuarial ${pede} ${fmtCompact(totalAporteExigido)} de aporte em ${selectedYear}, e o portal não registra repasse de aporte no ano.`;
+        return `A Prefeitura reservou ${fmtCompact(totalAporteExigido)} no orçamento para o aporte atuarial em ${selectedYear}, e o portal não registra repasse de aporte no ano.`;
       }
       if (totalAporteQuitado > totalAporteExigido) {
-        return `A Prefeitura repassou ${fmtCompact(totalAporteQuitado)}, mais do que os ${fmtCompact(totalAporteExigido)} que o cálculo atuarial ${pede}.`;
+        return `A Prefeitura repassou ${fmtCompact(totalAporteQuitado)}, mais do que os ${fmtCompact(totalAporteExigido)} que reservou no orçamento para o aporte atuarial.`;
       }
-      return `Dos ${fmtCompact(totalAporteExigido)} que o cálculo atuarial ${pede}, a Prefeitura repassou ${fmtCompact(totalAporteQuitado)} (${percentualRepassadoTexto((totalAporteQuitado / totalAporteExigido) * 100)}).`;
+      return `Dos ${fmtCompact(totalAporteExigido)} que a Prefeitura reservou no orçamento para o aporte atuarial, ela repassou ${fmtCompact(totalAporteQuitado)} (${percentualRepassadoTexto((totalAporteQuitado / totalAporteExigido) * 100)}).`;
     })();
     return {
       estado: "aporte",
       pergunta: pickTense(
         isCurrentYear,
-        "A Prefeitura está repassando ao instituto o que o cálculo atuarial pede?",
-        `A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em ${selectedYear}?`,
+        "A Prefeitura está repassando o aporte que reservou no orçamento?",
+        `A Prefeitura repassou o aporte que reservou no orçamento em ${selectedYear}?`,
       ),
       frase,
       segmentos: [

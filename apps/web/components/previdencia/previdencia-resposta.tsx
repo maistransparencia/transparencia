@@ -8,7 +8,7 @@ export interface PrevidenciaRespostaProps {
   rodape: ReactNode;
 }
 
-/** Resposta de topo de `/previdencia`: a pergunta única, a frase e, com aporte, a barra devido x repassado. Sem selo: o aporte exigido é estimativa. */
+/** Resposta de topo de `/previdencia`: a pergunta única, a frase e, com aporte, a barra reservado x repassado. Sem selo: o valor reservado não é o cálculo do instituto. */
 export function PrevidenciaResposta({
   resposta,
   rodape,
@@ -19,7 +19,7 @@ export function PrevidenciaResposta({
       <p className="lead max-w-none">{resposta.frase}</p>
       {resposta.segmentos.length > 0 ? (
         <BarraSegmentada
-          label="Aporte atuarial: o que o cálculo pede e o que a Prefeitura repassou"
+          label="Aporte atuarial: o que a Prefeitura reservou no orçamento e o que repassou"
           segmentos={resposta.segmentos}
         />
       ) : null}

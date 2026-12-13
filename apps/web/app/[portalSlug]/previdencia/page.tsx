@@ -56,7 +56,7 @@ export async function generateMetadata({
   }
 
   return createPortalMetadata(`${sigla}`, portalSlug, {
-    description: `Prestação de contas e saúde atuarial do fundo previdenciário municipal (${sigla} - ${nome}), contribuições patronais e dos servidores.`,
+    description: `Quanto a Prefeitura reservou e repassou ao fundo previdenciário municipal (${sigla} - ${nome}), contribuições patronais e dos servidores.`,
     path: "/previdencia",
     keywords: [
       sigla,
@@ -64,7 +64,7 @@ export async function generateMetadata({
       "previdência municipal",
       "fundo previdenciário",
       "contribuição previdenciária",
-      "saúde atuarial",
+      "aporte atuarial",
       "RPPS",
     ],
   });

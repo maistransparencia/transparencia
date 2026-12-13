@@ -116,13 +116,14 @@ function makeRaw(
     resposta: {
       estado: "aporte",
       pergunta:
-        "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2024?",
-      frase: "Dos R$ 500, a Prefeitura repassou R$ 400 (80%).",
+        "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
+      frase:
+        "Dos R$ 500 que a Prefeitura reservou no orçamento para o aporte atuarial, ela repassou R$ 400 (80%).",
       segmentos: [
         { rotulo: "Repassado", quantidade: 400, tom: "ok" },
         { rotulo: "Ainda falta", quantidade: 100, tom: "warn" },
       ],
-      nota: "O valor que o cálculo atuarial pede é uma estimativa do próprio instituto, não um valor medido.",
+      nota: "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.",
     },
     portalConfig: {
       portalSlug: "porciuncula-rj",
@@ -229,11 +230,11 @@ describe("PrevidenciaPage", () => {
     ).toBeInTheDocument();
     const [primeiroH2] = screen.getAllByRole("heading", { level: 2 });
     expect(primeiroH2.textContent).toBe(
-      "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2024?",
+      "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
     );
     expect(
       within(screen.getByTestId("previdencia-resposta")).getByText(
-        /é uma estimativa/,
+        /ponto de partida/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Aporte atuarial/ })).toBeVisible();
@@ -431,14 +432,14 @@ describe("PrevidenciaPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual([
-      "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2024?",
+      "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
       "O instituto tem dinheiro guardado?",
       "O dinheiro guardado está crescendo ou diminuindo?",
       "Quanto foi pago com previdência em 2030 e de onde veio o dinheiro?",
       "A Prefeitura tem dívidas parceladas com o instituto?",
       "Para fiscalizar",
       "Onde foi cada lançamento do dinheiro repassado?",
-      "Como o aporte do cálculo atuarial evoluiu ano a ano?",
+      "Como o aporte atuarial evoluiu ano a ano?",
       "A parte da Prefeitura nas contribuições foi paga em 2030?",
       "Quantos servidores contribuem para o instituto?",
     ]);

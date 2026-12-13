@@ -820,10 +820,13 @@ describe("respostaPrevidencia", () => {
     const resposta = respostaPrevidencia(base);
     expect(resposta.estado).toBe("aporte");
     expect(resposta.pergunta).toBe(
-      "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2025?",
+      "A Prefeitura repassou o aporte que reservou no orçamento em 2025?",
     );
     expect(resposta.frase).toContain("(60%)");
-    expect(resposta.frase).toContain("o cálculo atuarial pedia");
+    expect(resposta.frase).toContain(
+      "que a Prefeitura reservou no orçamento para o aporte atuarial",
+    );
+    expect(resposta.frase).not.toMatch(/cálculo atuarial (pede|pedia)/);
     expect(resposta.segmentos.map((item) => item.rotulo)).toEqual([
       "Repassado",
       "Falta repassar",
@@ -831,13 +834,13 @@ describe("respostaPrevidencia", () => {
     expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
       600_000, 400_000,
     ]);
-    expect(resposta.nota).toContain("estimativa");
+    expect(resposta.nota).toContain("ponto de partida");
   });
 
   it("ano em andamento fala no presente", () => {
     const resposta = respostaPrevidencia({ ...base, isCurrentYear: true });
     expect(resposta.pergunta).toBe(
-      "A Prefeitura está repassando ao instituto o que o cálculo atuarial pede?",
+      "A Prefeitura está repassando o aporte que reservou no orçamento?",
     );
   });
 
