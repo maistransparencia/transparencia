@@ -6,13 +6,15 @@ const CAMINHOS = [
   "app/[portalSlug]/obras/page.tsx",
   "app/[portalSlug]/previdencia/page.tsx",
   "app/[portalSlug]/radar/page.tsx",
-  "components/obras-resumo-card.tsx",
   "components/obras/obras-civic-disclaimer.tsx",
   "components/obras/obras-contratos-vinculados.tsx",
   "components/obras/obras-detalhe-modal.tsx",
   "components/obras/obras-empenhos-federais.tsx",
   "components/obras/obras-grafico-avanco-duplo.tsx",
-  "components/obras/obras-hero-section.tsx",
+  "components/situacao-cidade-section.tsx",
+  "components/obras/obras-resposta.tsx",
+  "components/obras/obras-valores-section.tsx",
+  "components/obras/barra-situacao-obras.tsx",
   "components/obras/obras-interactive-section.tsx",
   "components/obras/obras-mapa-interativo.tsx",
   "components/previdencia-actuarial-risk-section.tsx",
@@ -97,7 +99,7 @@ describe("Obras, Previdência e Radar no padrão Divisórias", () => {
       nome.endsWith("mapa-interativo.tsx"),
     );
     const resumo = ARQUIVOS.find(({ nome }) =>
-      nome.endsWith("resumo-card.tsx"),
+      nome.endsWith("situacao-cidade-section.tsx"),
     );
     expect(mapa?.fonte).toContain("mapa-tema");
     expect(resumo?.fonte).toContain("mapa-tema-imagem");

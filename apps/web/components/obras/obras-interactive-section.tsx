@@ -13,10 +13,11 @@ import {
   useState,
   useTransition,
 } from "react";
-import type {
-  ObraItemViewModel,
-  ObraMarkerItem,
-  ObrasViewModel,
+import {
+  type ObraItemViewModel,
+  type ObraMarkerItem,
+  type ObrasViewModel,
+  ORDEM_SITUACAO_OBRA,
 } from "@/app/[portalSlug]/obras/view-model";
 import { urlObraCipi } from "@/lib/constants/fontes-oficiais";
 import { ObrasDetalheModal } from "./obras-detalhe-modal";
@@ -90,43 +91,53 @@ export interface ObrasInteractiveSectionProps {
   onSelectObra?: (idProjeto: string | null) => void;
 }
 
-const STATUS_FILTROS: {
+interface StatusFiltro {
   id: SituacaoObraFiltro;
   label: string;
   dotColor: string;
   countKey?: keyof ObrasViewModel["kpis"];
-}[] = [
-  { id: "todas", label: "Todas", dotColor: "", countKey: "totalObras" },
-  {
+}
+
+const FILTRO_POR_SITUACAO: Record<
+  (typeof ORDEM_SITUACAO_OBRA)[number],
+  StatusFiltro
+> = {
+  em_execucao: {
     id: "em_execucao",
-    label: "Em execução",
+    label: "Em andamento",
     dotColor: "bg-brand-fill",
     countKey: "emExecucao",
   },
-  {
+  paralisada: {
     id: "paralisada",
-    label: "Paralisada",
+    label: "Paradas",
     dotColor: "bg-danger-fill",
     countKey: "paralisadas",
   },
-  {
+  concluida: {
     id: "concluida",
-    label: "Concluída",
+    label: "Concluídas",
     dotColor: "bg-ok-fill",
     countKey: "concluidas",
   },
-  {
+  cadastrada: {
     id: "cadastrada",
-    label: "Cadastrada",
+    label: "Não iniciadas",
     dotColor: "bg-mute3",
     countKey: "cadastradas",
   },
-  {
+  cancelada: {
     id: "cancelada",
-    label: "Cancelada",
+    label: "Canceladas",
     dotColor: "bg-mute3",
     countKey: "canceladas",
   },
+};
+
+// A ordem dos filtros vem de `ORDEM_SITUACAO_OBRA`, a mesma da lista.
+const STATUS_FILTROS: StatusFiltro[] = [
+  { id: "todas", label: "Todas", dotColor: "", countKey: "totalObras" },
+  ...ORDEM_SITUACAO_OBRA.map((situacao) => FILTRO_POR_SITUACAO[situacao]),
 ];
 
 export function ObrasInteractiveSection({
@@ -410,7 +421,7 @@ export function ObrasInteractiveSection({
       className="scroll-mt-20 space-y-4 lg:scroll-mt-4"
     >
       <SectionHeader
-        title="Onde estão as obras"
+        title="Onde estão as obras?"
         description={subtextoTerritorio}
         className="pb-1"
       />
@@ -559,7 +570,7 @@ export function ObrasInteractiveSection({
               <span className="font-medium tabular-nums">
                 {filteredObras.length} de {viewModel.obras.length} obras
               </span>
-              <span>Maior valor primeiro</span>
+              <span>Por situação, maior valor primeiro</span>
             </div>
 
             {/* Lista Scrollável de Obras */}

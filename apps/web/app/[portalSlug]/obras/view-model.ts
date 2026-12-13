@@ -17,7 +17,35 @@ import {
 } from "@transparencia/ui";
 import { urlObraCipi } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import type { FonteDaPaginaViewModel } from "@/lib/frescor-fontes";
+import type { RespostaObras } from "@/lib/situacao-cidade";
 import type { RawObrasData } from "./loader";
+
+/** Ordem das situações da obra: a mesma dos filtros e da lista em `/obras`. */
+export const ORDEM_SITUACAO_OBRA = [
+  "em_execucao",
+  "paralisada",
+  "concluida",
+  "cadastrada",
+  "cancelada",
+] as const;
+
+const posicaoDaSituacao = (situacao: string): number => {
+  const posicao = (ORDEM_SITUACAO_OBRA as readonly string[]).indexOf(situacao);
+  return posicao === -1 ? ORDEM_SITUACAO_OBRA.length : posicao;
+};
+
+/** Por situação, na ordem de `ORDEM_SITUACAO_OBRA`; dentro de cada uma, maior valor primeiro. Empate mantém a ordem recebida. */
+export const ordenarObrasPorSituacao = <
+  T extends { situacao: string; valorInvestimentoPrevisto: number },
+>(
+  obras: readonly T[],
+): T[] =>
+  obras.toSorted(
+    (a, b) =>
+      posicaoDaSituacao(a.situacao) - posicaoDaSituacao(b.situacao) ||
+      b.valorInvestimentoPrevisto - a.valorInvestimentoPrevisto,
+  );
 
 export interface SituacaoVisual {
   label: string;
@@ -31,7 +59,7 @@ export function getSituacaoVisual(situacao: string): SituacaoVisual {
   switch (situacao) {
     case "em_execucao":
       return {
-        label: "Em Execução",
+        label: "Em andamento",
         corPreenchimento: "var(--brand-fill)",
         badgeVariant: "accent",
         bgClass: "bg-brand-fill",
@@ -39,7 +67,7 @@ export function getSituacaoVisual(situacao: string): SituacaoVisual {
       };
     case "paralisada":
       return {
-        label: "Paralisada",
+        label: "Parada",
         corPreenchimento: "var(--danger-fill)",
         badgeVariant: "danger",
         bgClass: "bg-danger-fill",
@@ -306,6 +334,9 @@ export interface ObrasViewModel {
   isCurrentYear: boolean;
   partialPeriod: string;
   kpis: ObrasKpisViewModel;
+  /** Resposta de topo, igual à do card da home; nula sem nenhuma obra no ano. */
+  resposta: RespostaObras | null;
+  seloFonte: FonteDaPaginaViewModel | null;
   filtros: {
     status: SituacaoObraFiltro;
     busca?: string;
@@ -496,8 +527,8 @@ export function buildObrasViewModel(rawData: RawObrasData): ObrasViewModel {
 
   const [centerLat, centerLng] = getMedianCenter(validCoords);
 
-  const obrasViewModels = obras.map((o) =>
-    mapObraToViewModel(o, centerLat, centerLng),
+  const obrasViewModels = ordenarObrasPorSituacao(
+    obras.map((o) => mapObraToViewModel(o, centerLat, centerLng)),
   );
 
   const markers: ObraMarkerItem[] = obrasViewModels
@@ -559,7 +590,7 @@ export function buildObrasViewModel(rawData: RawObrasData): ObrasViewModel {
     percentualMedioExecucaoFormatado:
       resumo.percentualMedioExecucaoFisica !== null
         ? fmtPercent(resumo.percentualMedioExecucaoFisica)
-        : "0,00%",
+        : "—",
     obrasSemMedicaoCount: resumo.obrasSemMedicaoCount,
   };
 
@@ -578,6 +609,8 @@ export function buildObrasViewModel(rawData: RawObrasData): ObrasViewModel {
     isCurrentYear: context.isCurrentYear,
     partialPeriod,
     kpis,
+    resposta: rawData.resposta,
+    seloFonte: rawData.seloFonte,
     filtros,
     obras: obrasViewModels,
     markers,

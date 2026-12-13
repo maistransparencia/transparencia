@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, SectionHeader } from "@transparencia/ui";
-import { Check, Copy, ExternalLink, MessageSquare } from "lucide-react";
+import { Button } from "@transparencia/ui";
+import { Check, Copy } from "lucide-react";
 import { useRef, useState } from "react";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
@@ -56,96 +57,47 @@ export function ObrasCivicDisclaimer({
   };
 
   return (
-    <section
-      aria-label="Notou obras sem contrato ou licitação vinculados?"
-      className="space-y-4"
-    >
-      <SectionHeader
-        eyebrow="Controle Social & Transparência Pública"
-        title="Notou obras sem contrato ou licitação vinculados?"
-        className="pb-0"
-      />
-      <div className="gap-6 space-y-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="max-w-3xl space-y-3">
-          <p className="text-mute">
-            As intervenções desta página são obtidas diretamente do cadastro
-            oficial no{" "}
-            <a
-              href={FONTES_OFICIAIS.obrasgov.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-text inline-flex items-center gap-0.5 underline underline-offset-2"
-            >
-              <span>ObrasGov.br</span>
-              <ExternalLink className="inline h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-            . O vínculo com contratos e licitações municipais, bem como valores
-            declarados, dependem do preenchimento e da atualização constante por
-            parte dos gestores do Poder Executivo no sistema federal.
-          </p>
-
-          <p className="text-mute">
-            Se alguma obra estiver sem vinculação ou com informações
-            desatualizadas, você pode exercer sua cidadania cobrando as
-            autoridades municipais e os vereadores para que solicitem a devida
-            regularização no ObrasGov.br, em conformidade com a{" "}
-            <a
-              href={urlLegislacao("lai")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-text inline-flex items-center gap-0.5 underline underline-offset-2"
-            >
-              <span>Lei nº 12.527/2011 (LAI)</span>
-              <ExternalLink className="inline h-3 w-3" aria-hidden="true" />
-            </a>{" "}
-            e a{" "}
-            <a
-              href={urlLegislacao("lei14133")}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brand-text inline-flex items-center gap-0.5 underline underline-offset-2"
-            >
-              <span>Lei nº 14.133/2021</span>
-              <ExternalLink className="inline h-3 w-3" aria-hidden="true" />
-            </a>
-            .
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-          <Button
-            variant={copied ? "secondary" : "primary"}
-            onClick={handleCopy}
-            aria-label="Copiar mensagem para cobrar vereador ou autoridade"
-          >
-            {copied ? (
-              <>
-                <Check className="text-ok-text h-4 w-4" aria-hidden="true" />
-                <span>Mensagem copiada!</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4" aria-hidden="true" />
-                <span>Copiar texto</span>
-              </>
-            )}
-          </Button>
-
-          <a
-            href={FONTES_OFICIAIS.obrasgov.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border-line bg-page text-ink hover:bg-line2 focus-visible:outline-focus-ring inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            <MessageSquare className="text-mute2 h-4 w-4" aria-hidden="true" />
-            <span>Conhecer o ObrasGov.br</span>
-            <ExternalLink
-              className="text-mute2 h-3.5 w-3.5"
-              aria-hidden="true"
-            />
-          </a>
-        </div>
+    <div className="space-y-4" data-testid="obras-sem-vinculo-conteudo">
+      <div className="max-w-3xl space-y-1">
+        <p>
+          As obras desta página vêm do cadastro do{" "}
+          <LeiLink
+            label={FONTES_OFICIAIS.obrasgov.nome}
+            url={FONTES_OFICIAIS.obrasgov.url}
+          />
+          . O vínculo com contratos e licitações depende de a Prefeitura
+          preencher e atualizar o cadastro.
+        </p>
+        <p>
+          Se alguma obra estiver sem vínculo ou desatualizada, você pode pedir
+          ao vereador que cobre a regularização, com base na{" "}
+          <LeiLink
+            label="Lei de Acesso à Informação"
+            url={urlLegislacao("lai")}
+          />{" "}
+          e na{" "}
+          <LeiLink label="Lei nº 14.133/2021" url={urlLegislacao("lei14133")} />
+          .
+        </p>
       </div>
+
+      <Button
+        variant={copied ? "secondary" : "primary"}
+        onClick={handleCopy}
+        aria-label="Copiar mensagem para cobrar vereador ou autoridade"
+      >
+        {copied ? (
+          <>
+            <Check className="text-ok-text h-4 w-4" aria-hidden="true" />
+            <span>Mensagem copiada!</span>
+          </>
+        ) : (
+          <>
+            <Copy className="h-4 w-4" aria-hidden="true" />
+            <span>Copiar mensagem para o vereador</span>
+          </>
+        )}
+      </Button>
 
       {copied && (
         <div
@@ -158,6 +110,6 @@ export function ObrasCivicDisclaimer({
           ou à Câmara Municipal.
         </div>
       )}
-    </section>
+    </div>
   );
 }

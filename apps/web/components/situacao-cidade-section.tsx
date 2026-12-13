@@ -1,7 +1,5 @@
-import type { ResumoObrasDTO } from "@transparencia/db";
 import {
   Badge,
-  BarraSegmentada,
   fmtCurrency,
   ShareMeter,
   ThresholdMeter,
@@ -21,6 +19,7 @@ import {
   buildSituacaoCidadeCards,
   type MedidorPessoalModel,
   ROTULO_SENTIDO,
+  respostaObras,
   type SentidoVariacao,
   type SituacaoCidadeCardModel,
 } from "@/lib/situacao-cidade";
@@ -30,7 +29,7 @@ import {
   tilesAroundCenter,
 } from "@/lib/tile-calc";
 import { MedidorLimite } from "./medidor-limite";
-import type { ObraMiniMapMarker } from "./obras-resumo-card";
+import { BarraSituacaoObras } from "./obras/barra-situacao-obras";
 import { TemaCard } from "./tema-card";
 
 export interface SituacaoCidadeSectionProps extends BuildSituacaoCidadeParams {
@@ -157,6 +156,13 @@ function MiniMapaObras({
   );
 }
 
+export interface ObraMiniMapMarker {
+  id: string;
+  situacao: string;
+  latitude: number;
+  longitude: number;
+}
+
 // Mesmas cores da barra de situação, para o ponto no mapa e a legenda dizerem a mesma coisa.
 const CLASSE_COR_SITUACAO_OBRA: Record<string, string> = {
   concluida: "bg-ok-fill",
@@ -165,35 +171,6 @@ const CLASSE_COR_SITUACAO_OBRA: Record<string, string> = {
   cadastrada: "bg-faint",
   cancelada: "bg-mute3",
 };
-
-function BarraSituacaoObras({ resumo }: { resumo: ResumoObrasDTO }) {
-  // Ordem do ciclo da obra: pronta, andando, parada, sem começar.
-  const segmentos = [
-    { rotulo: "Concluídas", quantidade: resumo.concluidas, tom: "ok" as const },
-    {
-      rotulo: "Em andamento",
-      quantidade: resumo.emExecucao,
-      tom: "brand" as const,
-    },
-    { rotulo: "Paradas", quantidade: resumo.paralisadas, tom: "warn" as const },
-    {
-      rotulo: "Não iniciadas",
-      quantidade: resumo.cadastradas,
-      tom: "faint" as const,
-    },
-    // Só aparece quando existe: obra cancelada é exceção, não etapa do ciclo.
-    ...(resumo.canceladas > 0
-      ? [
-          {
-            rotulo: "Canceladas",
-            quantidade: resumo.canceladas,
-            tom: "mute" as const,
-          },
-        ]
-      : []),
-  ];
-  return <BarraSegmentada label="Obras por situação" segmentos={segmentos} />;
-}
 
 const ICONE_SENTIDO: Record<SentidoVariacao, typeof ArrowUp> = {
   subiu: ArrowUp,
@@ -351,7 +328,12 @@ function SituacaoCard({
       ) : null}
       {card.area === "obras" && props.resumoObras ? (
         <>
-          <BarraSituacaoObras resumo={props.resumoObras} />
+          <BarraSituacaoObras
+            segmentos={
+              respostaObras({ resumoObras: props.resumoObras, selo: card.selo })
+                .segmentos
+            }
+          />
           {props.obrasCenter && (
             <MiniMapaObras
               markers={props.obrasMarkers ?? []}

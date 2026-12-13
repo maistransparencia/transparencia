@@ -784,3 +784,15 @@ status: open
 - O CSV dos contratos de educação exporta no navegador as linhas filtradas (`DenseTable` com `csvAtEnd`). Um export no servidor (`ShowYourWorkButton variante="link"`) exigiria novo tipo na rota `/api/[portalSlug]/export` e query em `@transparencia/db`, fora do escopo.
 - Itens já abertos de contratos de educação (Story 18.4) seguem valendo.
 
+## Deferred from: implementation of spec-29-8-obras.md (2026-12-13)
+
+- Imagem OG de `/obras` (`opengraph-image.tsx`) fica como está.
+- Obra plurianual sem medição no ano pode sair do filtro por ano (`getObrasPorPortal`/`getResumoObrasPorPortal`), inclusive obra parada há anos; a Resposta precisa bater com a home, então o critério não mudou (D4). Revisitar em story de dados.
+- O avanço físico médio da query inclui obras concluídas; o rótulo da página diz isso (D2), mas a conta segue como está.
+- Prints antes/depois de `/obras` (390px e desktop; Porciúncula e cidade sem obras no ano; ano fechado, em andamento, `?status=paralisada` e `?idProjeto=`) são manuais.
+- A página não tem CSV de obras (D6); se vier, `ShowYourWorkButton variante="link"` no fim do bloco 2.
+- O selo de obras da página é calculado por `seloDeObras` (só com o resumo de obras); a home continua lendo dos vereditos. A paridade é testada, mas são dois caminhos até o mesmo `calcularVereditosCidade`.
+- Rodapé de fonte repetido 4 vezes em `obras/page.tsx` (mesmo `CardRodape` em cada bloco); avaliar um rodapé único por página quando a anatomia das outras páginas for revista.
+- O link "Ver no mapa" do bloco de obras paradas leva a `?ano=&status=paralisada` e descarta a busca (`?busca=`) ativa.
+- A imagem OG de `/obras` ainda usa "Em Execução" e "Paralisadas" (fora do escopo da 29.8); alinhar aos nomes "Em andamento" e "Paradas" quando a OG for revista.
+
