@@ -67,11 +67,6 @@ export default async function ObrasPage({
   return (
     <div className="space-y-8 pb-12">
       <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
         title="Obras"
         lede="Quantas obras da cidade estão andando, quais estão paradas e quanto devem custar, segundo o cadastro do governo federal."
       >
@@ -81,6 +76,11 @@ export default async function ObrasPage({
       <ObrasResposta
         resposta={viewModel.resposta}
         ano={selectedYear}
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
         rodape={rodape}
       />
 

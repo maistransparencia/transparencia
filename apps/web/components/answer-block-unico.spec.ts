@@ -20,7 +20,6 @@ const AINDA_NAO_MIGRADOS = [
   "components/educacao/educacao-resposta.tsx",
   "components/saude/saude-minimo-destaque.tsx",
   "components/saude/saude-destaques.tsx",
-  "components/obras/obras-resposta.tsx",
 ];
 
 const listarFontes = (pasta: string): string[] =>

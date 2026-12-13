@@ -148,6 +148,8 @@ describe("ObrasPage Component", () => {
       }),
     ).toBeInTheDocument();
     expect(within(resposta).getByText("2 em andamento")).toBeInTheDocument();
+    expect(within(resposta).getByText(/^Exercício 2026/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".stat-value-lg")).toHaveLength(1);
     expect(
       within(resposta).getByRole("img", { name: /Obras por situação/i }),
     ).toBeInTheDocument();
