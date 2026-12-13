@@ -139,3 +139,16 @@ D1 a D9 aprovadas como recomendadas.
 
 **Manual checks:**
 - Prints antes/depois de `/previdencia` em cidade com portal municipal (ano fechado, em andamento, sem aporte) e em cidade sem portal (390px e desktop); abrir `#patronal` e `#atuarial` por link direto; `/pessoal` com o CSV em link; município sem RPPS.
+
+## Implementation Notes (2026-12-13)
+
+Skills invocados de verdade: `contador-publico`, `jurista-fiscal`, `editor-cidadao`. Citações legais conferidas no texto do Planalto (curl).
+
+- **contador-publico:** barra livres x vinculados removida (D5): todo o recurso do instituto é vinculado aos benefícios; troca por frase com `LeiLink`. Aporte pedido dito como estimativa; "liquidado" explicado como "conferido, ainda não pago"; sem "empenhado", "elemento 71/97", "rombo", "queima". Queda de patrimônio: "uma queda não prova erro", "Variação média por ano" (estimativa) no lugar de "Queima média anual".
+- **jurista-fiscal:** a citação antiga "CF art. 167, XI" para o caixa do RPPS estava errada (o inciso trata de contribuições do RGPS); trocada por Lei 9.717/1998, art. 1º, III (recursos só para benefícios). Verificados: Lei 9.717/1998 art. 1º caput e I, LRF art. 69, CF art. 40. Aporte atuarial: Lei 9.717 e LRF art. 69; cota patronal e base de servidores: CF art. 40. LRF art. 50, IV: NÃO VERIFICADO, não citado.
+- **editor-cidadao:** "instituto de aposentadoria", "aporte que o cálculo atuarial pede", "conferido (liquidado)", "acordo de parcelamento"; títulos em pergunta; "Reservado" no lugar de "Empenhado" na tabela CADPREV. Cinco termos novos no glossário.
+- Pergunta da Resposta usa `pickTense` (ano fechado: "repassou ... exigia em {ano}?"), como as outras páginas.
+- Bloco 3 se chama "Quanto foi repassado ao instituto e de onde veio o dinheiro?" (não "Quanto a Prefeitura repassou...") para não repetir a pergunta da Resposta nos estados (b) e (c).
+- Âncoras: `#atuarial` e `#patronal` viraram o `id` do item recolhido de "Para fiscalizar" (`CollapsibleSection` abre por hash; coberto em `page.spec.tsx`). `#patrimonio` e `#cadprev` seguem em blocos visíveis. Novo item `#base-servidores`; `#lancamentos`.
+- Fonte: seal `portal_municipal` na Resposta/repasses/acordos/causas e `siconfi_msc` no caixa e no patrimônio. `/pessoal`: CSV de regimes virou link no fim da seção.
+- Sem mudança em dbt, SQL ou `packages/db`.
