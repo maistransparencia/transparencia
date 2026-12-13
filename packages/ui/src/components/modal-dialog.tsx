@@ -168,7 +168,7 @@ export function ModalDialog({
   return (
     <div
       className={cn(
-        "fixed inset-0 flex items-end justify-center p-0 sm:items-center sm:p-4",
+        "fixed inset-x-0 top-0 flex h-dvh items-end justify-center p-0 sm:items-center sm:p-4",
         zIndex ?? "z-50",
       )}
     >
@@ -188,8 +188,8 @@ export function ModalDialog({
         aria-label={ariaLabel}
         tabIndex={-1}
         className={cn(
-          "border-line bg-page relative flex max-h-[85vh] w-full flex-col overflow-hidden border transition-all duration-200",
-          "self-end rounded-md max-sm:rounded-b-none",
+          "border-line bg-page relative flex max-h-[85dvh] w-full flex-col overflow-hidden border transition-all duration-200 max-sm:border-x-0 max-sm:border-b-0",
+          "self-end rounded-md max-sm:rounded-b-none max-sm:pb-[env(safe-area-inset-bottom)]",
           "sm:self-center",
           maxWidthClass,
           className,
