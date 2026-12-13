@@ -792,4 +792,7 @@ status: open
 - Prints antes/depois de `/obras` (390px e desktop; Porciúncula e cidade sem obras no ano; ano fechado, em andamento, `?status=paralisada` e `?idProjeto=`) são manuais.
 - A página não tem CSV de obras (D6); se vier, `ShowYourWorkButton variante="link"` no fim do bloco 2.
 - O selo de obras da página é calculado por `seloDeObras` (só com o resumo de obras); a home continua lendo dos vereditos. A paridade é testada, mas são dois caminhos até o mesmo `calcularVereditosCidade`.
+- Rodapé de fonte repetido 4 vezes em `obras/page.tsx` (mesmo `CardRodape` em cada bloco); avaliar um rodapé único por página quando a anatomia das outras páginas for revista.
+- O link "Ver no mapa" do bloco de obras paradas leva a `?ano=&status=paralisada` e descarta a busca (`?busca=`) ativa.
+- A imagem OG de `/obras` ainda usa "Em Execução" e "Paralisadas" (fora do escopo da 29.8); alinhar aos nomes "Em andamento" e "Paradas" quando a OG for revista.
 
