@@ -175,15 +175,15 @@ export function EducacaoContratosSection({
     <>
       <SectionWithHeader
         id="contratos-educacao"
-        ariaLabel="Como o Fundo contrata"
-        title={tituloDoExercicio(
+        ariaLabel="Que serviços a educação tem contratados"
+        title={`${tituloDoExercicio(
           pickTense(
             isCurrentYear,
-            "Como o Fundo contrata",
-            "Como o Fundo contratou",
+            "Que serviços a educação tem contratados",
+            "Que serviços a educação tinha contratados",
           ),
           ano,
-        )}
+        )}?`}
         summary={resumoCategorias}
         description={`Contratos vigentes em ${ano}: merenda, transporte escolar, locação de imóveis e manutenção das escolas.`}
       >

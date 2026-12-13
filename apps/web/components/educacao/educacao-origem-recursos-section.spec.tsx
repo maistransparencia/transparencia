@@ -55,7 +55,10 @@ describe("EducacaoOrigemRecursosSection", () => {
       />,
     );
     expect(
-      screen.getByRole("heading", { level: 2, name: "O que entrou em 2025" }),
+      screen.getByRole("heading", {
+        level: 2,
+        name: "De onde vem o dinheiro da educação em 2025?",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(

@@ -5,6 +5,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Unreleased]
 
+### 🔄 Alterações (Changed)
+* **Página de Educação (`/educacao`):** passa a abrir com a mesma resposta do card da home ("A educação da cidade está melhorando?": nota do Ideb, ciclo anterior, meta, posição no estado e o mínimo aplicado). Cada bloco responde a uma pergunta, com a fonte no fim, e "Para fiscalizar" (emendas, contratos e fornecedores) vem recolhido no final. O CSV dos contratos virou um link no fim da lista. No bloco do Ideb, os dois cards com a nota viraram abas (Anos iniciais e Anos finais, com nota e variação), e o Saeb e a aprovação saíram do modal para um painel logo abaixo da posição no ranking. O texto do Fundeb em ano em andamento ficou mais curto.
+
+### 🐛 Correções & Refinamentos (Fixed & Polish)
+* **Mínimo da educação com dado incompleto:** a frase dizia "dados completos de saúde" também na educação; agora cada área diz a sua.
+
 ## [2.4.1] - 2026-12-08
 
 ### 🏛️ Engenharia de Dados & Modelagem dbt (Data & Analytics)

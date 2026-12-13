@@ -128,7 +128,7 @@ export function EducacaoOrigemRecursosSection({
       className="space-y-6"
     >
       <SectionHeader
-        title={tituloDoExercicio("O que entrou", ano)}
+        title={`${tituloDoExercicio("De onde vem o dinheiro da educação", ano)}?`}
         description={description}
       />
 

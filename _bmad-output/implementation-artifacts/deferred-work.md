@@ -776,3 +776,11 @@ status: open
 - source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
   summary: a frase "Para comparar: em {ano anterior}, o ano inteiro terminou com X%" não trata ano anterior incompleto na fonte.
   evidence: o dado do ano anterior vem de `getExecucaoAnoAnterior` sem checar se o ano está completo.
+
+## Deferred from: Story 29.7 (Educação) (2026-12-12)
+
+- Imagem OG de `/educacao` (`opengraph-image.tsx`) fica como está.
+- Prints antes/depois de `/educacao` (390px e desktop; Porciúncula e cidade sem provedor; ano fechado, em andamento e `?contratoNumero=`) são manuais.
+- O CSV dos contratos de educação exporta no navegador as linhas filtradas (`DenseTable` com `csvAtEnd`). Um export no servidor (`ShowYourWorkButton variante="link"`) exigiria novo tipo na rota `/api/[portalSlug]/export` e query em `@transparencia/db`, fora do escopo.
+- Itens já abertos de contratos de educação (Story 18.4) seguem valendo.
+

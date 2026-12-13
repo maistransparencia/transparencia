@@ -69,7 +69,10 @@ export interface EmendasSectionProps {
   ano: number;
   emendasStats: SaudeEmendasStatsProps;
   portalSlug?: string;
+  /** Título sem pontuação final; o componente acrescenta o ano e, se pedido, o "?". */
   titulo?: string;
+  /** Título é uma pergunta: o "?" vem depois do ano ("... em <ano>?"). */
+  tituloEhPergunta?: boolean;
   descricao?: string;
   /** Âncora e resumo: com `resumo`, a seção nasce recolhida. */
   id?: string;
@@ -138,6 +141,7 @@ export function EmendasSection({
   emendasStats,
   portalSlug,
   titulo = TITULO_PADRAO,
+  tituloEhPergunta = false,
   descricao = DESCRICAO_PADRAO,
   tamanhoPagina,
   semConferenciaNaReceita = false,
@@ -320,7 +324,7 @@ export function EmendasSection({
       id={id}
       summary={resumo}
       eyebrow={`${countEmendas} ${countEmendas === 1 ? "emenda" : "emendas"} · exercício ${ano}`}
-      title={tituloDoExercicio(titulo, ano)}
+      title={tituloDoExercicio(titulo, ano) + (tituloEhPergunta ? "?" : "")}
       description={`${descricao} O que importa não é só quanto foi autorizado, mas se esse dinheiro chegou e foi usado.`}
     >
       {countEmendas > 0 && (

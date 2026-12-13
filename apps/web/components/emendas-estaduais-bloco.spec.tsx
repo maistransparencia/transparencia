@@ -111,6 +111,21 @@ describe("Emendas do Estado dentro de EmendasSection", () => {
     );
   });
 
+  it("no celular, tocar no cartão mostra situação e fonte, não só o resumo", () => {
+    renderizar(base);
+    const bloco = screen.getByTestId("emendas-estaduais");
+    const cartao = bloco.querySelector<HTMLElement>(
+      ".sm\\:hidden [aria-expanded]",
+    );
+    expect(cartao).not.toBeNull();
+    expect(cartao?.textContent).not.toMatch(/Fonte no Governo Estadual/);
+    fireEvent.click(cartao as HTMLElement);
+    const aberto = cartao?.closest(".sm\\:hidden")?.textContent ?? "";
+    expect(aberto).toMatch(/Fonte no Governo Estadual/);
+    expect(aberto).toMatch(/Secretaria de Planejamento/);
+    expect(aberto).toMatch(/não consta no arquivo mais recente/);
+  });
+
   it("mostra o total no rodapé da tabela e não mostra o arquivo no detalhe", () => {
     const { container } = renderizar(base);
     const bloco = screen.getByTestId("emendas-estaduais");
