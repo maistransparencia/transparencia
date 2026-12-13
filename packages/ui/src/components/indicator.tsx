@@ -1,14 +1,13 @@
 import { Children, cloneElement, isValidElement } from "react";
 import { cn } from "../utils/cn";
 
-export type IndicatorSize = "sm" | "md" | "lg";
+export type IndicatorSize = "sm" | "md";
 export type IndicatorTone = "default" | "ok" | "warn" | "danger";
 export type IndicatorPanelTone = "default" | "brand" | "ok" | "warn" | "danger";
 
 const SIZE_CLASS: Record<IndicatorSize, string> = {
   sm: "stat-value-sm",
   md: "stat-value",
-  lg: "stat-value-lg",
 };
 
 const PANEL_TONE_CLASS: Record<IndicatorPanelTone, string> = {
