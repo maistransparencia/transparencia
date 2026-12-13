@@ -1054,6 +1054,9 @@ const PERCENTUAL_REPASSE_QUASE_TOTAL = 95;
 const NOTA_REPASSE_QUASE_TOTAL =
   "Isso mostra que o valor reservado foi repassado. Se o reservado for menor que o necessário, a barra não mostra.";
 
+const NOTA_APORTE_ANO_EM_ANDAMENTO =
+  "O ano ainda não terminou. O percentual compara o que já foi repassado com o valor reservado para o ano inteiro; por isso pode subir nos próximos meses.";
+
 const NOTA_APORTE_ESTIMADO =
   "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.";
 
@@ -1120,7 +1123,7 @@ const respostaAporte = (
       manchete: "—",
       unidade: "o portal não registra repasse de aporte no ano",
       achado: `A Prefeitura reservou ${fmtCompact(reservado)} no orçamento para o aporte atuarial em ${selectedYear}.`,
-      estimativa: true,
+      estimativa: false,
       segmentos: [],
       notas: [NOTA_APORTE_ESTIMADO],
     };
@@ -1149,6 +1152,7 @@ const respostaAporte = (
     notas: [
       NOTA_APORTE_ESTIMADO,
       ...(quaseTotal ? [NOTA_REPASSE_QUASE_TOTAL] : []),
+      ...(isCurrentYear ? [NOTA_APORTE_ANO_EM_ANDAMENTO] : []),
     ],
   };
 };

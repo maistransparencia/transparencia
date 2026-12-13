@@ -896,6 +896,21 @@ describe("respostaPrevidencia", () => {
     ).not.toContain("Se o reservado for menor");
   });
 
+  it("ano em andamento diz que o percentual usa o reservado do ano inteiro; ano fechado não", () => {
+    const andamento = respostaPrevidencia({
+      ...base,
+      isCurrentYear: true,
+      totalAporteQuitado: 500_000,
+    });
+    expect(andamento.notas.join(" ")).toContain("O ano ainda não terminou");
+    const fechado = respostaPrevidencia({
+      ...base,
+      isCurrentYear: false,
+      totalAporteQuitado: 500_000,
+    });
+    expect(fechado.notas.join(" ")).not.toContain("O ano ainda não terminou");
+  });
+
   it("repasse negativo (estorno) não gera segmento nem percentual negativo", () => {
     const resposta = respostaPrevidencia({
       ...base,
@@ -909,7 +924,7 @@ describe("respostaPrevidencia", () => {
     const resposta = respostaPrevidencia({ ...base, totalAporteQuitado: 0 });
     expect(resposta.manchete).toBe("—");
     expect(resposta.unidade).toContain("não registra repasse de aporte");
-    expect(resposta.estimativa).toBe(true);
+    expect(resposta.estimativa).toBe(false);
     expect(resposta.segmentos).toEqual([]);
   });
 
