@@ -187,6 +187,32 @@ describe("PrevidenciaCausasSection", () => {
       /^2027Reservado.*Repassado/.test(cartao.textContent ?? ""),
     );
     expect(doAno).toHaveLength(1);
-    expect(doAno[0]?.textContent).not.toMatch(/R\$\s?0,00/);
+    expect(doAno[0]?.textContent).not.toContain("Sem registro");
+  });
+
+  it("no cartão, valor zero de reservado ou repassado aparece como sem registro", () => {
+    const { container } = render(
+      <PrevidenciaCausasSection
+        ano={2024}
+        isCurrentYear={false}
+        diagnostico={diagnostico}
+        trend={[
+          {
+            ano: 2021,
+            aporteExigido: 0,
+            aporteQuitado: 0,
+            taxaAdimplencia: 0,
+            amortizacaoDivida: 0,
+          },
+        ]}
+        fonte="Portal municipal"
+      />,
+    );
+    const resumo = Array.from(container.querySelectorAll("summary")).find(
+      (item) => item.textContent?.startsWith("2021"),
+    );
+    expect(resumo?.textContent).toBe(
+      "2021ReservadoSem registroRepassadoSem registro",
+    );
   });
 });
