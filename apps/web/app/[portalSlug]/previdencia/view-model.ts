@@ -1,4 +1,4 @@
-import { corDoGrafico } from "@transparencia/ui";
+import { corDoGrafico, getPartialYearPeriod } from "@transparencia/ui";
 import type { loadPrevidenciaData } from "./loader";
 
 export type PrevidenciaRawData = Awaited<
@@ -354,9 +354,18 @@ export function buildPrevidenciaViewModel(raw: PrevidenciaRawData) {
     natureza: naturezaFormatada,
   };
 
+  const partialPeriod = getPartialYearPeriod(
+    raw.portalConfig?.dataExtracaoDate ?? raw.portalConfig?.dataExtracao,
+  );
+
   return {
+    portalSlug: raw.portalSlug,
     selectedYear: raw.context.selectedYear,
     isCurrentYear: raw.context.isCurrentYear,
+    partialPeriod,
+    resposta: raw.resposta,
+    seloFonte: raw.seloFonte,
+    seloCaixa: raw.seloCaixa,
     portalConfig: raw.portalConfig,
     previdenciaSigla,
     previdenciaNome,
