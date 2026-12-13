@@ -7,6 +7,8 @@ import {
 import type { ReactNode } from "react";
 import type { PrevidenciaPatrimonioHistoricoDiagnostico } from "@/app/[portalSlug]/previdencia/view-model";
 import { LEGISLACAO, urlLegislacao } from "@/lib/constants/legislacao";
+import { pickTense } from "@/lib/escopo-bloco";
+import { percentualRepassadoTexto } from "@/lib/situacao-cidade";
 import { SectionWithHeader } from "../section-with-header";
 
 export interface AnnualActuarialTrend {
@@ -19,6 +21,7 @@ export interface AnnualActuarialTrend {
 
 export interface PrevidenciaCausasSectionProps {
   ano: number;
+  isCurrentYear: boolean;
   diagnostico: PrevidenciaPatrimonioHistoricoDiagnostico;
   trend: AnnualActuarialTrend[];
   /** Fonte do portal municipal, no formato único; as leis entram aqui. */
@@ -71,6 +74,7 @@ const leiRpps = {
 /** Itens recolhidos de "Para fiscalizar": as âncoras `#atuarial` e `#patronal` são o `id` do próprio item, que abre ao chegar por link. */
 export function PrevidenciaCausasSection({
   ano,
+  isCurrentYear,
   diagnostico,
   trend,
   fonte,
@@ -84,6 +88,7 @@ export function PrevidenciaCausasSection({
     const anoMax = Math.max(...anosDaSerie);
     return anoMin === anoMax ? `${anoMin}` : `${anoMin}–${anoMax}`;
   })();
+  const periodo = pickTense(isCurrentYear, "Até agora", `Em ${ano}`);
   const rodape = (laws: { label: string; url: string }[]) => (
     <CardRodape
       source={fonte}
@@ -103,7 +108,8 @@ export function PrevidenciaCausasSection({
         <div className="space-y-4">
           <div className="space-y-1">
             <p>
-              Em {ano}, o cálculo atuarial pede{" "}
+              {periodo}, o cálculo atuarial{" "}
+              {pickTense(isCurrentYear, "pede", "pedia")}{" "}
               {fmtCompact(diagnostico.totalAporteExigido)} e a Prefeitura
               repassou {fmtCompact(diagnostico.totalAporteQuitado)}.
             </p>
@@ -111,13 +117,15 @@ export function PrevidenciaCausasSection({
               <p>
                 Ficaram {fmtCompact(diagnostico.romboAporteNaoRepassado)} sem
                 repasse registrado (
-                {fmtPercent(diagnostico.taxaAdimplenciaAporte, 0)} repassado).
+                {percentualRepassadoTexto(diagnostico.taxaAdimplenciaAporte)}{" "}
+                repassado).
               </p>
             ) : null}
             <p className="caption">
-              O valor pedido é uma estimativa do próprio instituto, não um valor
-              medido. Aporte sem repasse registrado é motivo para perguntar ao
-              instituto, não prova de erro.
+              O valor pedido é uma estimativa: o portal usa o que a Prefeitura
+              reservou no orçamento para o aporte, não o resultado do cálculo do
+              instituto. Aporte sem repasse registrado é motivo para perguntar,
+              não prova de erro.
             </p>
           </div>
           {trend.length > 0 ? (
@@ -136,14 +144,19 @@ export function PrevidenciaCausasSection({
 
       <SectionWithHeader
         id="patronal"
-        title="A parte da Prefeitura nas contribuições está sendo paga?"
+        title={pickTense(
+          isCurrentYear,
+          "A parte da Prefeitura nas contribuições está sendo paga?",
+          `A parte da Prefeitura nas contribuições foi paga em ${ano}?`,
+        )}
         summary="Contribuição da Prefeitura conferida (liquidada) e paga no ano"
       >
         <div className="space-y-4">
           <div className="space-y-1">
             <p>
-              Em {ano}, a contribuição da Prefeitura conferida foi de{" "}
-              {fmtCompact(diagnostico.totalLiquidadoPatronal)} e a paga, de{" "}
+              {periodo}, a contribuição da Prefeitura conferida{" "}
+              {pickTense(isCurrentYear, "é de", "foi de")}{" "}
+              {fmtCompact(diagnostico.totalLiquidadoPatronal)} e a paga,{" "}
               {fmtCompact(diagnostico.totalPagoPatronal)}.
             </p>
             {diagnostico.hasRetencaoPatronal ? (
@@ -172,8 +185,9 @@ export function PrevidenciaCausasSection({
         <div className="space-y-4">
           <div className="space-y-1">
             <p>
-              Em {ano}, são {diagnostico.servidoresEfetivos} servidores efetivos
-              e {diagnostico.servidoresTemporariosComissionados} temporários ou
+              {periodo}, {pickTense(isCurrentYear, "são", "eram")}{" "}
+              {diagnostico.servidoresEfetivos} servidores efetivos e{" "}
+              {diagnostico.servidoresTemporariosComissionados} temporários ou
               comissionados
               {diagnostico.servidoresEfetivos > 0
                 ? ` (${fmtPercent(diagnostico.razaoTemporariosEfetivosPct, 0)} do número de efetivos)`

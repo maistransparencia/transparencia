@@ -176,6 +176,7 @@ export default async function PrevidenciaPage({
       {temDados && (
         <PrevidenciaRepasseSection
           ano={selectedYear}
+          isCurrentYear={isCurrentYear}
           totalLiquidado={previdencia.totalLiquidado}
           totalPago={previdencia.totalPago}
           rodape={rodapePortal()}
@@ -228,6 +229,7 @@ export default async function PrevidenciaPage({
         )}
         <PrevidenciaCausasSection
           ano={selectedYear}
+          isCurrentYear={isCurrentYear}
           diagnostico={viewModel.patrimonioHistoricoResumo.diagnostico}
           trend={previdencia.actuarialTrend}
           fonte={seloFonte?.descricao}

@@ -807,3 +807,11 @@ status: open
 - `PrevidenciaCausasSection` fala em "contribuição patronal conferida (liquidada) x paga"; a tela não distingue o que é pago no mês seguinte do que está de fato atrasado. Indício, não prova (texto diz).
 - Prints antes/depois de `/previdencia` (390px e desktop; ano fechado, em andamento, sem aporte; cidade sem portal; município sem RPPS), abrir `#patronal` e `#atuarial` por link direto e `/pessoal` com o CSV em link são manuais.
 - Imagem OG de `/previdencia` (`opengraph-image.tsx`) fica como está.
+
+## Deferred from: review of spec-29-9-previdencia.md (2026-12-13)
+
+- Legado `caprem`/`buildCapremViewModel` (aliases de compatibilidade em `view-model.ts` e nos componentes de previdência) segue como está; remover em limpeza própria.
+- Radar: `#patrimonio` sem série não tem destino no Radar (o bloco some sem série); aceitável.
+- `totalPago` de `fct_previdencia_historia_metricas` soma elementos 13, 71 e 97 e também INSS e plano de saúde dos servidores, não só o que vai ao instituto; a tela diz "com previdência e encargos". Se quiser "repassado ao instituto", é preciso um total só do RPPS no dbt (`packages/db` e dbt, fora desta story).
+- O "aporte pedido" é o `empenhado_liquido` do elemento 97 (o que a Prefeitura reservou no orçamento), não o resultado do cálculo atuarial; a tela e o glossário dizem que é estimativa. O "repassado" é o `pago` do elemento 97.
+- As citações legais da página (Lei 9.717/1998 art. 1º caput e III, LRF art. 69, CF art. 40) foram conferidas lendo o texto do Planalto, não por advogado: confirmar com um jurista antes de publicar. CF art. 249 (fundos para aposentadorias) é uma citação possível que a tela não usa.

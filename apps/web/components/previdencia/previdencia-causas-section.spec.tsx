@@ -41,6 +41,7 @@ describe("PrevidenciaCausasSection", () => {
     const { container } = render(
       <PrevidenciaCausasSection
         ano={2024}
+        isCurrentYear={false}
         diagnostico={diagnostico}
         trend={trend}
         fonte="Portal municipal"
@@ -56,15 +57,14 @@ describe("PrevidenciaCausasSection", () => {
     render(
       <PrevidenciaCausasSection
         ano={2024}
+        isCurrentYear={false}
         diagnostico={diagnostico}
         trend={trend}
         fonte="Portal municipal"
       />,
     );
 
-    expect(
-      screen.getByText(/é uma estimativa do próprio instituto/),
-    ).toBeTruthy();
+    expect(screen.getByText(/O valor pedido é uma estimativa/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2017–2027" })).toBeTruthy();
   });
 
@@ -72,6 +72,7 @@ describe("PrevidenciaCausasSection", () => {
     render(
       <PrevidenciaCausasSection
         ano={2024}
+        isCurrentYear={false}
         diagnostico={diagnostico}
         trend={[]}
         fonte="Portal municipal"
@@ -92,6 +93,7 @@ describe("PrevidenciaCausasSection", () => {
     render(
       <PrevidenciaCausasSection
         ano={2024}
+        isCurrentYear={false}
         diagnostico={{
           ...diagnostico,
           hasDeficitAporte: false,
