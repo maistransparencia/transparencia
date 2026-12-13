@@ -820,9 +820,14 @@ describe("respostaPrevidencia", () => {
     const resposta = respostaPrevidencia(base);
     expect(resposta.estado).toBe("aporte");
     expect(resposta.pergunta).toBe(
-      "A Prefeitura repassou ao instituto o que o cálculo atuarial exigia em 2025?",
+      "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2025?",
     );
     expect(resposta.frase).toContain("(60%)");
+    expect(resposta.frase).toContain("o cálculo atuarial pedia");
+    expect(resposta.segmentos.map((item) => item.rotulo)).toEqual([
+      "Repassado",
+      "Falta repassar",
+    ]);
     expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
       600_000, 400_000,
     ]);
@@ -832,7 +837,7 @@ describe("respostaPrevidencia", () => {
   it("ano em andamento fala no presente", () => {
     const resposta = respostaPrevidencia({ ...base, isCurrentYear: true });
     expect(resposta.pergunta).toBe(
-      "A Prefeitura está repassando ao instituto o que o cálculo atuarial exige?",
+      "A Prefeitura está repassando ao instituto o que o cálculo atuarial pede?",
     );
   });
 
@@ -858,6 +863,27 @@ describe("respostaPrevidencia", () => {
     ]);
   });
 
+  it("repasse negativo (estorno) não gera segmento negativo nem falta maior que o pedido", () => {
+    const resposta = respostaPrevidencia({
+      ...base,
+      totalAporteQuitado: -50_000,
+    });
+    expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
+      0, 1_000_000,
+    ]);
+    expect(resposta.frase).toContain("não registra repasse de aporte");
+  });
+
+  it("quase tudo repassado não arredonda para 100% enquanto a barra mostra falta", () => {
+    const resposta = respostaPrevidencia({
+      ...base,
+      totalAporteQuitado: 996_000,
+    });
+    expect(resposta.frase).toContain("(99,6%)");
+    expect(resposta.frase).not.toContain("(100%)");
+    expect(resposta.segmentos[1].quantidade).toBe(4_000);
+  });
+
   it("nada repassado de aporte não vira 0% nem R$ 0", () => {
     const resposta = respostaPrevidencia({ ...base, totalAporteQuitado: 0 });
     expect(resposta.frase).toContain("não registra repasse de aporte");
@@ -872,7 +898,7 @@ describe("respostaPrevidencia", () => {
     });
     expect(resposta.estado).toBe("repasse_total");
     expect(resposta.pergunta).toBe(
-      "Quanto a Prefeitura repassou ao instituto em 2025?",
+      "Quanto a Prefeitura pagou com previdência em 2025?",
     );
     expect(resposta.segmentos).toEqual([]);
     expect(resposta.nota).toBeNull();
@@ -887,7 +913,7 @@ describe("respostaPrevidencia", () => {
     });
     expect(resposta.estado).toBe("sem_repasse");
     expect(resposta.frase).toBe(
-      "O portal não tem repasses para o RPPS em 2025.",
+      "O portal não tem pagamentos com previdência para o RPPS em 2025.",
     );
   });
 

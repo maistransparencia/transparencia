@@ -116,7 +116,7 @@ function makeRaw(
     resposta: {
       estado: "aporte",
       pergunta:
-        "A Prefeitura repassou ao instituto o que o cálculo atuarial exigia em 2024?",
+        "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2024?",
       frase: "Dos R$ 500, a Prefeitura repassou R$ 400 (80%).",
       segmentos: [
         { rotulo: "Repassado", quantidade: 400, tom: "ok" },
@@ -229,7 +229,7 @@ describe("PrevidenciaPage", () => {
     ).toBeInTheDocument();
     const [primeiroH2] = screen.getAllByRole("heading", { level: 2 });
     expect(primeiroH2.textContent).toBe(
-      "A Prefeitura repassou ao instituto o que o cálculo atuarial exigia em 2024?",
+      "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2024?",
     );
     expect(
       within(screen.getByTestId("previdencia-resposta")).getByText(
@@ -321,17 +321,20 @@ describe("PrevidenciaPage", () => {
     });
   });
 
-  it("abre o item de Para fiscalizar ao chegar pela âncora do Radar", async () => {
-    loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
-    window.location.hash = "#patronal";
+  it.each(["#atuarial", "#patronal"])(
+    "abre o item de Para fiscalizar ao chegar pela âncora %s do Radar",
+    async (ancora) => {
+      loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
+      window.location.hash = ancora;
 
-    const { container } = render(await PrevidenciaPage(props));
+      const { container } = render(await PrevidenciaPage(props));
 
-    expect(container.querySelector("#patronal details")).toHaveAttribute(
-      "open",
-    );
-    window.location.hash = "";
-  });
+      expect(container.querySelector(`${ancora} details`)).toHaveAttribute(
+        "open",
+      );
+      window.location.hash = "";
+    },
+  );
 
   it("mostra o caixa do instituto com a pergunta do bloco e o CSV como link no fim", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
@@ -428,15 +431,15 @@ describe("PrevidenciaPage", () => {
       .getAllByRole("heading", { level: 2 })
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual([
-      "A Prefeitura repassou ao instituto o que o cálculo atuarial exigia em 2024?",
+      "A Prefeitura repassou ao instituto o que o cálculo atuarial pedia em 2024?",
       "O instituto tem dinheiro guardado?",
       "O dinheiro guardado está crescendo ou diminuindo?",
-      "Quanto foi repassado ao instituto e de onde veio o dinheiro?",
+      "Quanto foi pago com previdência em 2030 e de onde veio o dinheiro?",
       "A Prefeitura tem dívidas parceladas com o instituto?",
       "Para fiscalizar",
       "Onde foi cada lançamento do dinheiro repassado?",
       "Como o aporte do cálculo atuarial evoluiu ano a ano?",
-      "A parte da Prefeitura nas contribuições está sendo paga?",
+      "A parte da Prefeitura nas contribuições foi paga em 2030?",
       "Quantos servidores contribuem para o instituto?",
     ]);
   });
