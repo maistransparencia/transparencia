@@ -2,7 +2,7 @@
 title: 'Previdência: o instituto recebe o que a Prefeitura deve?, primeiro, na gramática da Saúde'
 type: 'feature'
 created: '2026-12-13'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0

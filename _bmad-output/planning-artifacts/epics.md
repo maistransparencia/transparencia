@@ -5288,7 +5288,7 @@ As a citizen, I want these two pages to open like the others. **AC:** comuns da 
 
 ### Story 29.12: Saúde e Home: Ajustes Finais
 
-As a citizen, I want the last loose ends of the pilot closed. **AC:** os títulos dentro do "Para fiscalizar" da Saúde viram perguntas ("Como o Fundo contrata em {ano}" e "Emendas parlamentares destinadas à Saúde em {ano}", que vêm de componentes compartilhados); a home confere com o formato de Fonte da 29.2; as imagens OG de /obras ("Em Execução", "Paralisadas") e de outras páginas da epic passam a usar os mesmos rótulos da página ("Em andamento", "Paradas").
+As a citizen, I want the last loose ends of the pilot closed. **AC:** os títulos dentro do "Para fiscalizar" da Saúde viram perguntas ("Como o Fundo contrata em {ano}" e "Emendas parlamentares destinadas à Saúde em {ano}", que vêm de componentes compartilhados); a home confere com o formato de Fonte da 29.2; as imagens OG de /obras ("Em Execução", "Paralisadas") e de outras páginas da epic passam a usar os mesmos rótulos da página ("Em andamento", "Paradas"). O alerta do Radar sobre aporte atuarial (`lib/radar-civico-narrative.ts`, rótulo "Aporte Exigido" em `app/[portalSlug]/view-model.tsx`) passa a dizer "reservado no orçamento" como a página de Previdência, porque o valor é o empenho do elemento 97, não o cálculo atuarial.
 
 ### Story 29.13: Licitações nas Cidades sem Portal Próprio: as 5 Maiores no Corpo
 

@@ -815,3 +815,7 @@ status: open
 - `totalPago` de `fct_previdencia_historia_metricas` soma elementos 13, 71 e 97 e também INSS e plano de saúde dos servidores, não só o que vai ao instituto; a tela diz "com previdência e encargos". Se quiser "repassado ao instituto", é preciso um total só do RPPS no dbt (`packages/db` e dbt, fora desta story).
 - O "aporte pedido" é o `empenhado_liquido` do elemento 97 (o que a Prefeitura reservou no orçamento), não o resultado do cálculo atuarial; a tela e o glossário dizem que é estimativa. O "repassado" é o `pago` do elemento 97.
 - As citações legais da página (Lei 9.717/1998 art. 1º caput e III, LRF art. 69, CF art. 40) foram conferidas lendo o texto do Planalto, não por advogado: confirmar com um jurista antes de publicar. CF art. 249 (fundos para aposentadorias) é uma citação possível que a tela não usa.
+
+## Revisão jurídica das citações da Previdência (risco aceito, 2026-12-13)
+- As citações da tela de /previdencia (Lei 9.717/1998 art. 1º, III; LRF art. 69; CF art. 40) foram conferidas por leitura do texto oficial e passaram pelo jurista-fiscal, sem parecer de advogado. Risco aceito pelo critério de não depender de revisão humana.
+- Ajuste de texto do Radar (aporte atuarial "exigido" que é empenho do elemento 97) entrou nos ajustes finais da 29.12.
