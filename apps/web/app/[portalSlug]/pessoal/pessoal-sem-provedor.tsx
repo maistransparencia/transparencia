@@ -4,10 +4,10 @@ import {
   getRgfPessoalPorAno,
 } from "@transparencia/db";
 import {
+  AnswerBlock,
   CardRodape,
   fmtCompact,
   fmtPercent,
-  SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
 import { redirect } from "next/navigation";
@@ -101,7 +101,6 @@ export async function PessoalSemProvedor({
   return (
     <div className="space-y-8 pb-10">
       <PageHeader
-        eyebrow={formatExercisePeriod(selectedYear, false)}
         title="Gasto com pessoal"
         lede={
           <>
@@ -122,80 +121,69 @@ export async function PessoalSemProvedor({
         id="limite-pessoal"
         data-testid="pessoal-lrf-destaque"
       >
-        <SectionHeader title={perguntaLimite} />
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="space-y-1">
-            <p className="eyebrow">Gasto com pessoal sobre a receita</p>
-            <p
-              className={`stat-value-lg ${rgf.dadoAConferir ? "" : "text-brand-text"}`}
-            >
-              {mancheteLrfPessoal(rgf)}
-            </p>
-            {limites && !rgf.dadoAConferir ? (
-              <p className="caption">
-                Limite legal: {fmtPercent(limites.maximo)}. Alerta a partir de{" "}
-                {fmtPercent(limites.alerta)}; prudencial a partir de{" "}
-                {fmtPercent(limites.prudencial)}.
-              </p>
-            ) : null}
-          </div>
-          {rgf.ocultoPorAnoAnterior ? null : (
-            <div className="space-y-1">
-              <p className="eyebrow">Gasto com pessoal em 12 meses</p>
-              <p className="stat-value-lg">
-                {fmtCompact(rgf.despesaPessoal12Meses)}
-              </p>
-              <p className="caption">
-                Receita-base do limite (receita corrente líquida ajustada):{" "}
-                {fmtCompact(rgf.receitaCorrenteLiquidaAjustada)}.
-              </p>
-            </div>
-          )}
-        </div>
-        {limites && !rgf.dadoAConferir ? (
-          <ThresholdMeter
-            value={rgf.percentualDespesaPessoal}
-            max={Math.ceil(limites.maximo / 10) * 10}
-            bands={[
-              { from: 0, tone: "ok" },
-              { from: limites.alerta, tone: "warn" },
-              { from: limites.prudencial, tone: "danger" },
-            ]}
-            label="Gasto com pessoal sobre a receita"
-            valueText={`${fmtPercent(rgf.percentualDespesaPessoal, 2)} da receita; teto de ${fmtPercent(limites.maximo)}`}
-          />
-        ) : null}
-        {rgf.ocultoPorAnoAnterior ? (
-          <p className="caption">{TEXTOS_PERIODO_OCULTO.motivo}</p>
-        ) : null}
-        {rgf.dadoAConferir && !rgf.ocultoPorAnoAnterior ? (
-          <>
-            <p>
-              {TEXTOS_DADO_A_CONFERIR.valoresEnviados(
-                fmtCompact(rgf.despesaPessoal12Meses),
-                fmtCompact(rgf.receitaCorrenteLiquidaAjustada),
-                periodo,
-              )}
-            </p>
-            <p className="caption">{TEXTOS_DADO_A_CONFERIR.nota}</p>
-          </>
-        ) : null}
-        <p className="caption">
-          {rgf.ocultoPorAnoAnterior
-            ? null
-            : `Este é o número oficial do RGF (${periodo}) enviado pela Prefeitura ao Tesouro; não é calculado por nós. `}
-          A folha de pagamento por servidor vem do portal da cidade e ainda não
-          está aqui.
-        </p>
-        <CardRodape
-          source={
-            <>
-              <LeiLink
-                label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
-                url={FONTES_OFICIAIS.siconfi.url}
+        <AnswerBlock
+          eyebrow={formatExercisePeriod(selectedYear, false)}
+          question={perguntaLimite}
+          value={mancheteLrfPessoal(rgf)}
+          valueTone={rgf.dadoAConferir ? "ink" : "brand"}
+          measure="Gasto com pessoal sobre a receita"
+          finding={
+            limites && !rgf.dadoAConferir
+              ? `Limite legal: ${fmtPercent(limites.maximo)}. Alerta a partir de ${fmtPercent(limites.alerta)}; prudencial a partir de ${fmtPercent(limites.prudencial)}.`
+              : undefined
+          }
+          gauge={
+            limites && !rgf.dadoAConferir ? (
+              <ThresholdMeter
+                value={rgf.percentualDespesaPessoal}
+                max={Math.ceil(limites.maximo / 10) * 10}
+                bands={[
+                  { from: 0, tone: "ok" },
+                  { from: limites.alerta, tone: "warn" },
+                  { from: limites.prudencial, tone: "danger" },
+                ]}
+                label="Gasto com pessoal sobre a receita"
+                valueText={`${fmtPercent(rgf.percentualDespesaPessoal, 2)} da receita; teto de ${fmtPercent(limites.maximo)}`}
               />
-              , Relatório de Gestão Fiscal
-            </>
+            ) : undefined
+          }
+          notes={[
+            ...(rgf.ocultoPorAnoAnterior ? [TEXTOS_PERIODO_OCULTO.motivo] : []),
+            ...(rgf.dadoAConferir && !rgf.ocultoPorAnoAnterior
+              ? [TEXTOS_DADO_A_CONFERIR.nota]
+              : []),
+            `${
+              rgf.ocultoPorAnoAnterior
+                ? ""
+                : `Este é o número oficial do RGF (${periodo}) enviado pela Prefeitura ao Tesouro; não é calculado por nós. `
+            }A folha de pagamento por servidor vem do portal da cidade e ainda não está aqui.`,
+          ]}
+          footer={
+            <div className="space-y-4">
+              {rgf.ocultoPorAnoAnterior ? null : (
+                <div className="border-line space-y-1 border-t pt-4">
+                  <h3>Gasto com pessoal em 12 meses</h3>
+                  <p className="stat-value text-brand-text">
+                    {fmtCompact(rgf.despesaPessoal12Meses)}
+                  </p>
+                  <p className="caption">
+                    Receita-base do limite (receita corrente líquida ajustada):{" "}
+                    {fmtCompact(rgf.receitaCorrenteLiquidaAjustada)}.
+                  </p>
+                </div>
+              )}
+              <CardRodape
+                source={
+                  <>
+                    <LeiLink
+                      label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+                      url={FONTES_OFICIAIS.siconfi.url}
+                    />
+                    , Relatório de Gestão Fiscal
+                  </>
+                }
+              />
+            </div>
           }
         />
       </section>
