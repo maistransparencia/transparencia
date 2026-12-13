@@ -796,3 +796,14 @@ status: open
 - O link "Ver no mapa" do bloco de obras paradas leva a `?ano=&status=paralisada` e descarta a busca (`?busca=`) ativa.
 - A imagem OG de `/obras` ainda usa "Em Execução" e "Paralisadas" (fora do escopo da 29.8); alinhar aos nomes "Em andamento" e "Paradas" quando a OG for revista.
 
+
+## Deferred from: implementation of spec-29-9-previdencia.md (2026-12-13)
+
+- Ramo morto `scope="previdencia"` de `SaldoCaixaEntidadesSection` (`isPrevidencia`, menu `ShowYourWorkButton`): nenhum uso (`/orcamento` só usa o escopo executivo). Mantido para não tocar `/orcamento` (D4); remover em limpeza própria.
+- A home não tem card de previdência (D2). Se vier, `montarCardPrevidencia` compartilha `respostaPrevidencia` e leva teste de paridade home x página.
+- O portal não tem avaliação atuarial nem folha de benefícios: não responde "o instituto consegue pagar as aposentadorias?". A página não promete isso.
+- Barra "livres x vinculados" do caixa do RPPS removida (todo o recurso do instituto é vinculado aos benefícios, Lei 9.717/1998, art. 1º, III); o campo `saldoRecursosLivres` segue na query, sem uso na tela.
+- A citação antiga "CF art. 167, XI" para o caixa do RPPS estava errada (o inciso trata de contribuições sociais do RGPS); trocada por Lei 9.717/1998, art. 1º, III. Conferir se `docs`/llms/metodologia repetem a citação.
+- `PrevidenciaCausasSection` fala em "contribuição patronal conferida (liquidada) x paga"; a tela não distingue o que é pago no mês seguinte do que está de fato atrasado. Indício, não prova (texto diz).
+- Prints antes/depois de `/previdencia` (390px e desktop; ano fechado, em andamento, sem aporte; cidade sem portal; município sem RPPS), abrir `#patronal` e `#atuarial` por link direto e `/pessoal` com o CSV em link são manuais.
+- Imagem OG de `/previdencia` (`opengraph-image.tsx`) fica como está.
