@@ -1,6 +1,7 @@
 import { getPortalConfig } from "@transparencia/db";
 import {
   AlertBox,
+  AnswerBlock,
   CardRodape,
   CountList,
   fmtCompact,
@@ -14,7 +15,6 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { ContratosServicosVigentesSection } from "@/components/contratos-servicos-vigentes-section";
-import { HeroDoisValores } from "@/components/hero-dois-valores";
 import { LicitacoesEmAndamentoSection } from "@/components/licitacoes-em-andamento-section";
 import { LicitacoesSearchBar } from "@/components/licitacoes-search-bar";
 import { LicitacoesTable } from "@/components/licitacoes-table";
@@ -146,11 +146,6 @@ export default async function LicitacoesPage({
       <LicitacoesTempoNaPagina />
       {/* Header & Subtitle */}
       <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
         title="Licitações e contratos"
         lede="O que a Prefeitura está comprando, de quem, e se houve disputa entre fornecedores."
       >
@@ -163,39 +158,54 @@ export default async function LicitacoesPage({
         termoInicial={termoInicial}
       />
 
-      <section className="space-y-6" data-testid="licitacoes-destaque">
-        <HeroDoisValores
-          primeiro={{
-            testId: "licitacoes-destaque-ativas",
-            pergunta: isCurrentYear
-              ? "Quantas licitações estão ativas agora?"
-              : `Quantas licitações estiveram ativas em ${selectedYear}?`,
-            valor: fmtNumber(quantidadeLicitacoesAtivas),
-            legenda: (() => {
-              if (quantidadeLicitacoesAtivas > 0)
-                return "licitações ativas, abertas ou em andamento";
-              return isCurrentYear
-                ? "nenhuma licitação ativa no momento"
-                : `nenhuma licitação ativa em ${selectedYear}`;
-            })(),
-          }}
-          segundo={{
-            testId: "licitacoes-destaque-empenhado",
-            pergunta: `${
-              isCurrentYear ? "Quanto já foi reservado" : "Quanto foi reservado"
-            } para pagar contratos vigentes em ${selectedYear}?`,
-            valor:
-              quantidadeContratosVigentes > 0
-                ? fmtCompact(totalEmpenhadoContratosVigentes)
-                : undefined,
-            legenda:
-              quantidadeContratosVigentes > 0
-                ? `reservado (empenhado) em contratos vigentes em ${selectedYear}`
-                : `sem contratos vigentes em ${selectedYear}`,
-          }}
-        />
-        <CardRodape {...sourceLine} />
-      </section>
+      <AnswerBlock
+        testId="licitacoes-destaque"
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+        question={
+          isCurrentYear
+            ? "Quantas licitações estão ativas agora?"
+            : `Quantas licitações estiveram ativas em ${selectedYear}?`
+        }
+        value={fmtNumber(quantidadeLicitacoesAtivas)}
+        measure={(() => {
+          if (quantidadeLicitacoesAtivas > 0)
+            return "licitações ativas, abertas ou em andamento";
+          return isCurrentYear
+            ? "nenhuma licitação ativa no momento"
+            : `nenhuma licitação ativa em ${selectedYear}`;
+        })()}
+        footer={
+          <div className="space-y-4">
+            <div
+              className="border-line space-y-1 border-t pt-4"
+              data-testid="licitacoes-destaque-empenhado"
+            >
+              <h3>
+                {`${
+                  isCurrentYear
+                    ? "Quanto já foi reservado"
+                    : "Quanto foi reservado"
+                } para pagar contratos vigentes em ${selectedYear}?`}
+              </h3>
+              {quantidadeContratosVigentes > 0 ? (
+                <p className="stat-value text-brand-text">
+                  {fmtCompact(totalEmpenhadoContratosVigentes)}
+                </p>
+              ) : null}
+              <p className="caption">
+                {quantidadeContratosVigentes > 0
+                  ? `reservado (empenhado) em contratos vigentes em ${selectedYear}`
+                  : `sem contratos vigentes em ${selectedYear}`}
+              </p>
+            </div>
+            <CardRodape {...sourceLine} />
+          </div>
+        }
+      />
 
       <section className="space-y-6" data-testid="licitacoes-sem-disputa">
         <SectionHeader
