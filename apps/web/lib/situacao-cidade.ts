@@ -3,7 +3,11 @@ import {
   estadoDoMinimoLegal,
   pessoalAcimaDoPrudencial,
 } from "@transparencia/db";
-import type { CardRodapeProps, TomVereditoUi } from "@transparencia/ui";
+import type {
+  BarraSegmento,
+  CardRodapeProps,
+  TomVereditoUi,
+} from "@transparencia/ui";
 import { fmtCompact, fmtDate, fmtNumber, fmtPercent } from "@transparencia/ui";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import {
@@ -439,19 +443,73 @@ const mancheteObras = (
   };
 };
 
+export interface ObrasRespostaEntrada {
+  resumoObras: ResumoObrasDTO;
+  /** Selo do tema "obras": a home lê dos vereditos; a página usa `seloDeObras`. */
+  selo: SeloCard | null;
+}
+
+export interface RespostaObras {
+  pergunta: string;
+  manchete: string;
+  complemento: string | null;
+  selo: SeloCard | null;
+  /** Obras por situação, em quantidade: a mesma barra na home e em `/obras`. */
+  segmentos: BarraSegmento[];
+}
+
+/** Resposta de "As obras da cidade estão andando?", igual na home e em `/obras`. */
+export const respostaObras = (entrada: ObrasRespostaEntrada): RespostaObras => {
+  const { resumoObras, selo } = entrada;
+  const { manchete, complemento } = mancheteObras(resumoObras, selo !== null);
+  return {
+    pergunta: PERGUNTA_OBRAS,
+    manchete,
+    complemento,
+    selo,
+    // Ordem do ciclo da obra: pronta, andando, parada, sem começar.
+    segmentos: [
+      { rotulo: "Concluídas", quantidade: resumoObras.concluidas, tom: "ok" },
+      {
+        rotulo: "Em andamento",
+        quantidade: resumoObras.emExecucao,
+        tom: "brand",
+      },
+      { rotulo: "Paradas", quantidade: resumoObras.paralisadas, tom: "warn" },
+      {
+        rotulo: "Não iniciadas",
+        quantidade: resumoObras.cadastradas,
+        tom: "faint",
+      },
+      // Só aparece quando existe: obra cancelada é exceção, não etapa do ciclo.
+      ...(resumoObras.canceladas > 0
+        ? [
+            {
+              rotulo: "Canceladas",
+              quantidade: resumoObras.canceladas,
+              tom: "mute" as const,
+            },
+          ]
+        : []),
+    ],
+  };
+};
+
 const montarCardObras = (
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel | null => {
   const { vereditos, resumoObras, obrasDetailUrl } = params;
   if (!resumoObras || resumoObras.totalObras <= 0) return null;
-  const selo = seloDoTema(vereditos, "obras");
-  const { manchete, complemento } = mancheteObras(resumoObras, selo !== null);
+  const resposta = respostaObras({
+    resumoObras,
+    selo: seloDoTema(vereditos, "obras"),
+  });
   return {
     area: "obras",
     eyebrow: "Obras",
-    pergunta: PERGUNTA_OBRAS,
-    manchete,
-    complemento,
+    pergunta: resposta.pergunta,
+    manchete: resposta.manchete,
+    complemento: resposta.complemento,
     sentidoComplemento: null,
     fontes: FONTES_OBRAS,
     notaOrigem: null,
@@ -459,7 +517,7 @@ const montarCardObras = (
     notaPeriodo: null,
     apoio: null,
     medidorLimite: null,
-    selo,
+    selo: resposta.selo,
     seloApoio: null,
     medidorPessoal: null,
     detailUrl: obrasDetailUrl,

@@ -1,10 +1,16 @@
 import type { ResumoObrasDTO } from "@transparencia/db";
 import { describe, expect, it } from "vitest";
+import { parsePortalRouteContext } from "@/app/[portalSlug]/loader";
+import { parseObrasContext } from "@/app/[portalSlug]/obras/loader";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import type { LrfDividaEntrada } from "./divida-lrf";
 import { montarLicitacoesHome } from "./licitacoes-home";
-import type { ResumoCidadeLinha } from "./resumo-cidade";
+import {
+  buildResumoCidade,
+  type ResumoCidadeLinha,
+  seloDeObras,
+} from "./resumo-cidade";
 import {
   type BuildSituacaoCidadeParams,
   buildSituacaoCidadeCards,
@@ -14,6 +20,7 @@ import {
   respostaArrecadacao,
   respostaEducacao,
   respostaExecucaoOrcamento,
+  respostaObras,
 } from "./situacao-cidade";
 
 const minimo = (
@@ -698,5 +705,100 @@ describe("respostaEducacao", () => {
       /dados completos de educação de 2024/,
     );
     expect(resposta.apoio?.texto).not.toMatch(/saúde/);
+  });
+});
+
+interface CasoObras {
+  resumoObras: ResumoObrasDTO;
+  ano: number;
+  anoAtual: number;
+}
+
+describe("respostaObras", () => {
+  /** Como a home monta o selo: vereditos do resumo da cidade, depois o card. */
+  const cartaoDaHome = ({ resumoObras, ano, anoAtual }: CasoObras) => {
+    const vereditos = buildResumoCidade({
+      anoExercicio: ano,
+      anoAtual,
+      somenteFederalEstadual: false,
+      lrfPessoal: null,
+      resumoObras,
+      minimoSaude: null,
+      minimoEducacao: null,
+      ideb: null,
+      emendasResumo: null,
+      arrecadacao: null,
+      despesa: null,
+      caixa: null,
+      licitacoes: null,
+    }).flatMap((grupo) => grupo.linhas);
+    return card(
+      base({ resumoObras, vereditos, ano, isCurrentYear: ano === anoAtual }),
+      "obras",
+    );
+  };
+
+  const paginaDeObras = ({ resumoObras, ano, anoAtual }: CasoObras) =>
+    respostaObras({
+      resumoObras,
+      selo: seloDeObras(resumoObras, ano, anoAtual),
+    });
+
+  const casos: Array<CasoObras & { nome: string }> = [
+    {
+      nome: "ano fechado, com obra parada",
+      resumoObras: obras({ paralisadas: 1 }),
+      ano: 2024,
+      anoAtual: 2026,
+    },
+    {
+      nome: "ano em andamento",
+      resumoObras: obras({ paralisadas: 0, canceladas: 2 }),
+      ano: 2026,
+      anoAtual: 2026,
+    },
+    {
+      nome: "só não iniciadas",
+      resumoObras: obras({
+        emExecucao: 0,
+        paralisadas: 0,
+        cadastradas: 3,
+        concluidas: 0,
+      }),
+      ano: 2026,
+      anoAtual: 2026,
+    },
+  ];
+
+  it.each(casos)("$nome: a página responde igual ao card da home", (caso) => {
+    const cartao = cartaoDaHome(caso);
+    const resposta = paginaDeObras(caso);
+    expect(resposta.pergunta).toBe(cartao?.pergunta);
+    expect(resposta.manchete).toBe(cartao?.manchete);
+    expect(resposta.complemento).toBe(cartao?.complemento);
+    expect(resposta.selo).toEqual(cartao?.selo);
+  });
+
+  it("sem ?ano, a página e a home usam o mesmo ano", () => {
+    expect(parseObrasContext({}).selectedYear).toBe(
+      parsePortalRouteContext({}).selectedYear,
+    );
+    expect(parseObrasContext({}).isCurrentYear).toBe(
+      parsePortalRouteContext({}).isCurrentYear,
+    );
+  });
+
+  it("a barra segue o ciclo da obra e só mostra canceladas quando existem", () => {
+    const rotulos = (resumo: ResumoObrasDTO) =>
+      respostaObras({ resumoObras: resumo, selo: null }).segmentos.map(
+        (segmento) => segmento.rotulo,
+      );
+    expect(rotulos(obras({ canceladas: 0 }))).toEqual([
+      "Concluídas",
+      "Em andamento",
+      "Paradas",
+      "Não iniciadas",
+    ]);
+    expect(rotulos(obras({ canceladas: 1 }))).toContain("Canceladas");
   });
 });

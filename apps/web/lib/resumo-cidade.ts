@@ -339,3 +339,30 @@ export function buildResumoCidade(
     },
   );
 }
+
+/** Selo do tema "obras" calculado só com o resumo de obras: o mesmo veredito e texto da linha da home. */
+export function seloDeObras(
+  resumoObras: NonNullable<ResumoCidadeEntrada["resumoObras"]>,
+  anoExercicio: number,
+  anoAtual: number,
+): { tom: ResumoCidadeLinha["tom"]; texto: string } | null {
+  const grupos = buildResumoCidade({
+    anoExercicio,
+    anoAtual,
+    somenteFederalEstadual: false,
+    lrfPessoal: null,
+    resumoObras,
+    minimoSaude: null,
+    minimoEducacao: null,
+    ideb: null,
+    emendasResumo: null,
+    arrecadacao: null,
+    despesa: null,
+    caixa: null,
+    licitacoes: null,
+  });
+  const linha = grupos
+    .flatMap((grupo) => grupo.linhas)
+    .find((item) => item.tema === "obras");
+  return linha ? { tom: linha.tom, texto: linha.veredito } : null;
+}
