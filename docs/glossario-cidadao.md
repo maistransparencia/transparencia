@@ -148,6 +148,8 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Cota patronal | A parte da contribuição que a Prefeitura paga ao instituto como empregadora, além do que os servidores descontam | "Retenção", "Calote", "Elemento 71" |
 | Acordo de parcelamento (CADPREV) | Acordo em que a Prefeitura se comprometeu a pagar em parcelas valores que devia ao instituto. Fica registrado no CADPREV, do Ministério da Previdência | "Confissão de dívida" sem explicar, "Dívida em atraso" |
 | Liquidado (repasse ao instituto) | Valor que a Prefeitura já conferiu como devido ao instituto, mesmo que ainda não tenha pago. Quando ainda não foi pago, é motivo para perguntar, não prova de atraso | "Atraso", "Retenção" |
+| Estimativa (selo) | Selo do percentual de aporte repassado na Previdência: o número deriva do valor que a Prefeitura reservou no orçamento, não do cálculo atuarial do instituto. A nota ao lado diz isso | "Previsão atuarial", "Déficit" |
+| Repassado / falta repassar | "Repassado" é o aporte atuarial que a Prefeitura pagou ao instituto no ano; "falta repassar" é o reservado menos o repassado. Vale o mesmo termo na Resposta, na barra e na nota | "Quitado", "Devido", "Em atraso" |
 
 ## Como acrescentar um termo
 1. Definir o texto ao cidadão em até uma frase, sem sigla não explicada.

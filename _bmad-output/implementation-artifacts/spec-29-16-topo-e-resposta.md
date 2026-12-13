@@ -246,3 +246,11 @@ D1 a D8 aprovadas como recomendadas.
 
 **Manual checks:**
 - Prints antes/depois de uma página por onda (Previdência, Obras, Despesas, Pessoal, Saúde) em 390 px e desktop, claro e escuro; aviso leve, grave e ausente; Previdência com aporte parcial, sem aporte a cobrar (com e sem ano anterior) e cidade sem portal.
+
+## Implementation Notes (2026-12-13, Ondas 0 e 1)
+
+- **Onda 0:** `DIAS_POR_CICLO_DA_FREQUENCIA` e `CICLOS_DE_ATRASO_GRAVE` em `packages/db` (+ teste que lê `seed_fontes_coleta.csv`; frequência fora do mapa ou tolerância vazia nunca vira grave); `FonteDaPaginaViewModel.gravidadeAviso`; `AvisoFonte` leve (linha, ícone de 16 px) e grave (faixa); `AnswerBlock` e `CardRodape.action` em `packages/ui`; `PageHeader` em `mute`; teste de varredura `answer-block-unico.spec.ts` com lista transitória; `DESIGN.md` e `EXPERIENCE.md`.
+- **Onda 1 (Previdência):** `RespostaPrevidencia` no formato novo (manchete, unidade, achado, estimativa, notas); estado `repasse_total` com a régua do pago do ano anterior (`getHistoriaPrevidenciaMetrics` do ano anterior, sem mudar `packages/db`) e nota de "ano anterior inteiro" no ano em andamento; eyebrow do exercício dentro da Resposta; CSV do caixa como ação da linha de Fonte.
+- **editor-cidadao (invocado):** textos mantidos ("do aporte reservado no orçamento foi repassado", "Repassado X de Y reservados. Faltam Z.", "No ano anterior foram X.", "pagos com previdência e encargos"); "Quitado", "devido" e "em atraso" ficam fora (glossário). Entradas novas no glossário: "Estimativa (selo)" e "Repassado / falta repassar".
+- **contador-publico (invocado):** o percentual é pago do elemento 97 sobre o empenhado líquido do elemento 97, ambos do mesmo ano, então pago <= reservado só por construção do dado (repasse acima do reservado limita a barra e diz que passou). O selo "Estimativa" é aceitável porque a nota ao lado diz que o reservado não substitui o cálculo do instituto; o risco de ler "Estimativa" como previsão atuarial é residual e fica registrado no deferred-work. A régua do ano anterior compara com o ano inteiro; no ano em andamento a nota diz isso.
+- Tom do selo: neutro (`Badge` padrão), sem cor de veredito.
