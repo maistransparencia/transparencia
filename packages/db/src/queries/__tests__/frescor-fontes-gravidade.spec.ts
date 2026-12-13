@@ -15,9 +15,13 @@ const SEED = join(
   "../../../../../elt/transform/seeds/seed_fontes_coleta.csv",
 );
 
-/** Primeira coluna de cada linha do seed e a frequência (segunda), respeitando aspas. */
+/**
+ * Frequência (segunda coluna) de cada linha do seed. O parse é um `split(",")`,
+ * válido porque a primeira coluna (slug da fonte) nunca tem vírgula nem aspas;
+ * o teste abaixo trava essa premissa.
+ */
 function frequenciasDoSeed(): string[] {
-  const [, ...linhas] = readFileSync(SEED, "utf8").trim().split("\n");
+  const [, ...linhas] = readFileSync(SEED, "utf8").trim().split(/\r?\n/);
   return linhas.map((linha) => linha.split(",")[1]);
 }
 
@@ -66,6 +70,13 @@ describe("gravidade do atraso da coleta", () => {
     });
   });
 
+  it("o parse do seed vale: a primeira coluna não tem aspas", () => {
+    const [, ...linhas] = readFileSync(SEED, "utf8").trim().split(/\r?\n/);
+    linhas.forEach((linha) => {
+      expect(linha.split(",")[0]).not.toContain('"');
+    });
+  });
+
   it("em dia: nenhuma", () => {
     expect(gravidade("diaria", 4, 3)).toBe("nenhuma");
   });
@@ -82,6 +93,25 @@ describe("gravidade do atraso da coleta", () => {
     expect(gravidade("semanal", 10, 24)).toBe("leve");
     expect(gravidade("semanal", 10, 25)).toBe("grave");
     expect(CICLOS_DE_ATRASO_GRAVE).toBe(2);
+  });
+
+  it("tolerância 0: no dia da coleta nenhuma; depois, o atraso conta desde o primeiro dia", () => {
+    expect(gravidade("diaria", 0, 0)).toBe("nenhuma");
+    expect(gravidade("diaria", 0, 1)).toBe("leve");
+    expect(gravidade("diaria", 0, 2)).toBe("leve");
+    expect(gravidade("diaria", 0, 3)).toBe("grave");
+  });
+
+  it("limite exato de 2 ciclos: leve; um dia a mais: grave (mensal e anual)", () => {
+    // mensal: ciclo de 30 dias, tolerância 30
+    expect(gravidade("mensal", 30, 30)).toBe("nenhuma");
+    expect(gravidade("mensal", 30, 31)).toBe("leve");
+    expect(gravidade("mensal", 30, 90)).toBe("leve");
+    expect(gravidade("mensal", 30, 91)).toBe("grave");
+    // anual: ciclo de 365 dias, tolerância 365
+    expect(gravidade("anual", 365, 365)).toBe("nenhuma");
+    expect(gravidade("anual", 365, 1095)).toBe("leve");
+    expect(gravidade("anual", 365, 1096)).toBe("grave");
   });
 
   it("frequência fora do mapa ou sem tolerância nunca vira grave", () => {
