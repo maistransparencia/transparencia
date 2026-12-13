@@ -1,4 +1,8 @@
-import type { GrauSeveridade, RadarCivicoAlertaDTO } from "@transparencia/db";
+import type {
+  GrauSeveridade,
+  RadarCivicoAlertaDTO,
+  ResumoEducacaoDTO,
+} from "@transparencia/db";
 import {
   type BadgeVariant,
   buildNavUrl,
@@ -44,7 +48,7 @@ export { buildAlertaUrl } from "@/lib/radar-url";
 
 type VisaoGeralRawData = Awaited<ReturnType<typeof loadVisaoGeralData>>;
 
-type ResumoEducacaoRaw = VisaoGeralRawData["resumoEducacao"];
+type ResumoEducacaoRaw = ResumoEducacaoDTO | null;
 export type EducacaoResumoTom = "destaque" | "atencao" | "neutro";
 
 function fmtDecimalUmaCasa(value: number): string {
@@ -85,7 +89,11 @@ function buildEducacaoEnfase(
   return { tom: "neutro", titulo: null };
 }
 
-function buildEducacaoResumoCard(resumo: ResumoEducacaoRaw, exercicio: number) {
+/** Resumo do IDEB do card da home e da Resposta de `/educacao`: uma conta só. */
+export function buildEducacaoResumoCard(
+  resumo: ResumoEducacaoRaw,
+  exercicio: number,
+) {
   if (!resumo) return null;
   const crescimentoPontos = resumo.crescimentoPontosIdeb;
   const enfase = buildEducacaoEnfase(crescimentoPontos, resumo.atingiuMeta);

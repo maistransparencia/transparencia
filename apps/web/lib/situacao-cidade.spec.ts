@@ -12,6 +12,7 @@ import {
   mancheteLrfPessoal,
   montarCardRemedios,
   respostaArrecadacao,
+  respostaEducacao,
   respostaExecucaoOrcamento,
 } from "./situacao-cidade";
 
@@ -633,5 +634,50 @@ describe("respostaExecucaoOrcamento", () => {
       respostaExecucaoOrcamento({ ...base, percentualPagoAnoAnterior: null })
         .comparacaoAnoAnterior,
     ).toBeNull();
+  });
+});
+
+describe("respostaEducacao", () => {
+  const entrada = (
+    parcial: Partial<Parameters<typeof respostaEducacao>[0]> = {},
+  ) => ({
+    educacaoResumo: educacao(),
+    minimoEducacao: minimo(27, 25),
+    ano: 2024,
+    isCurrentYear: false,
+    ...parcial,
+  });
+
+  it("é a mesma resposta do card da home", () => {
+    const parametros = base({ isCurrentYear: false });
+    const cartao = card(parametros, "educacao");
+    const resposta = respostaEducacao(entrada());
+    expect(resposta.pergunta).toBe(cartao?.pergunta);
+    expect(resposta.manchete).toBe(cartao?.manchete);
+    expect(resposta.complemento).toBe(cartao?.complemento);
+    expect(resposta.sentidoComplemento).toBe(cartao?.sentidoComplemento);
+    expect(resposta.metaTexto).toBe(cartao?.notaOrigem);
+    expect(resposta.rankingFrase).toBe(cartao?.linhaComplementar);
+    expect(resposta.apoio).toEqual(cartao?.apoio);
+  });
+
+  it("sem nota do Ideb, diz o motivo e não inventa número", () => {
+    const resposta = respostaEducacao(entrada({ educacaoResumo: null }));
+    expect(resposta.temNota).toBe(false);
+    expect(resposta.manchete).toBe("—");
+    expect(resposta.semNotaCausa).toMatch(/Ideb/);
+  });
+
+  it("dado incompleto do mínimo fala de educação, não de saúde", () => {
+    const resposta = respostaEducacao(
+      entrada({
+        minimoEducacao: minimo(null, 25, "dados_incompletos"),
+        isCurrentYear: true,
+      }),
+    );
+    expect(resposta.apoio?.texto).toMatch(
+      /dados completos de educação de 2024/,
+    );
+    expect(resposta.apoio?.texto).not.toMatch(/saúde/);
   });
 });

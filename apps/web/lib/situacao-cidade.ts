@@ -222,10 +222,11 @@ export interface BuildSituacaoCidadeParams {
 const montarApoioIncompleto = (
   pergunta: string,
   ano: number,
+  tema: string,
 ): ApoioMinimoModel => ({
   pergunta,
   estado: "incompleto",
-  texto: `Em andamento: ainda não há dados completos de saúde de ${ano}; o percentual aparece quando forem publicados.`,
+  texto: `Em andamento: ainda não há dados completos de ${tema} de ${ano}; o percentual aparece quando forem publicados.`,
   aplicadoTexto: "",
   limiteTexto: "",
   barraPercentual: 0,
@@ -243,18 +244,22 @@ const estadoDoMinimo = (
 
 const montarApoioMinimo = ({
   pergunta,
+  tema,
   minimo,
   ano,
   anoFechado,
 }: {
   pergunta: string;
+  /** Área do mínimo, dita na frase de dado incompleto ("saúde", "educação"). */
+  tema: string;
   minimo: MinimoLegalEntrada | null;
   ano: number;
   anoFechado: boolean;
 }): ApoioMinimoModel | null => {
   const estado = estadoDoMinimo(minimo, anoFechado);
   if (estado === null) return null;
-  if (estado === "incompleto") return montarApoioIncompleto(pergunta, ano);
+  if (estado === "incompleto")
+    return montarApoioIncompleto(pergunta, ano, tema);
   const aplicado = minimo?.percentualAplicado;
   const limite = minimo?.limite;
   if (!minimo || aplicado == null || limite == null) return null;
@@ -362,6 +367,7 @@ const montarCardSaude = (
   const { vereditos, minimoSaude, saudeDetailUrl } = params;
   const apoio = montarApoioMinimo({
     pergunta: PERGUNTA_MINIMO_SAUDE,
+    tema: "saúde",
     minimo: minimoSaude,
     ano: params.ano,
     anoFechado: !params.isCurrentYear,
@@ -482,35 +488,104 @@ export const ROTULO_SENTIDO: Record<SentidoVariacao, string> = {
   caiu: "caiu",
 };
 
+const cicloAnteriorIdeb = (resumo: EducacaoResumoCardData): string => {
+  const anterior = resumo.notaAnteriorValorTexto;
+  if (!anterior || !resumo.evolucaoTexto)
+    return "Sem ciclo anterior para comparar: o Ideb é medido a cada dois anos.";
+  const sentido = sentidoIdeb(resumo);
+  if (!sentido) return `Igual ao ciclo anterior (${anterior}).`;
+  return `${ROTULO_SENTIDO[sentido][0].toUpperCase()}${ROTULO_SENTIDO[sentido].slice(1)} ${resumo.evolucaoTexto} desde o ciclo anterior (${anterior}).`;
+};
+
+export interface EducacaoRespostaEntrada {
+  educacaoResumo: EducacaoResumoCardData | null;
+  minimoEducacao: MinimoLegalEntrada | null;
+  ano: number;
+  isCurrentYear: boolean;
+}
+
+export interface RespostaEducacao {
+  pergunta: string;
+  temNota: boolean;
+  /** Nota do Ideb dos anos iniciais (a mesma do card da home); "—" sem nota. */
+  manchete: string;
+  complemento: string | null;
+  sentidoComplemento: SentidoVariacao | null;
+  /** Variação por extenso, com sinal e palavra; sem ciclo anterior, diz a causa. */
+  cicloAnteriorTexto: string | null;
+  /** Meta do Ideb dita por extenso, com ponto final; nula quando o MEC não definiu. */
+  metaTexto: string | null;
+  rankingFrase: string | null;
+  apoio: ApoioMinimoModel | null;
+  /** Por que não há nota, quando não há. */
+  semNotaCausa: string | null;
+}
+
+/** Resposta de "A educação da cidade está melhorando?", igual na home e em `/educacao`: anos iniciais, nota por ciclo. */
+export const respostaEducacao = (
+  entrada: EducacaoRespostaEntrada,
+): RespostaEducacao => {
+  const { educacaoResumo, minimoEducacao, ano, isCurrentYear } = entrada;
+  const apoio = montarApoioMinimo({
+    pergunta: "E a Prefeitura aplica o mínimo exigido?",
+    tema: "educação",
+    minimo: minimoEducacao,
+    ano,
+    anoFechado: !isCurrentYear,
+  });
+  if (!temEducacaoDestaque(educacaoResumo)) {
+    return {
+      pergunta: PERGUNTA_EDUCACAO,
+      temNota: false,
+      manchete: "—",
+      complemento: null,
+      sentidoComplemento: null,
+      cicloAnteriorTexto: null,
+      metaTexto: null,
+      rankingFrase: null,
+      apoio,
+      semNotaCausa:
+        "O Ideb dos anos iniciais ainda não foi publicado para esta cidade.",
+    };
+  }
+  return {
+    pergunta: PERGUNTA_EDUCACAO,
+    temNota: true,
+    manchete: educacaoResumo.notaIdebTexto,
+    complemento: complementoIdeb(educacaoResumo),
+    sentidoComplemento: sentidoIdeb(educacaoResumo),
+    cicloAnteriorTexto: cicloAnteriorIdeb(educacaoResumo),
+    metaTexto: educacaoResumo.metaTexto ? `${educacaoResumo.metaTexto}.` : null,
+    rankingFrase: educacaoResumo.rankingFraseEstado ?? null,
+    apoio,
+    semNotaCausa: null,
+  };
+};
+
 const montarCardEducacao = (
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel | null => {
   const { vereditos, educacaoResumo, minimoEducacao, educacaoDetailUrl } =
     params;
   if (!temEducacaoDestaque(educacaoResumo)) return null;
-  const apoio = montarApoioMinimo({
-    pergunta: "E a Prefeitura aplica o mínimo exigido?",
-    minimo: minimoEducacao,
+  const resposta = respostaEducacao({
+    educacaoResumo,
+    minimoEducacao,
     ano: params.ano,
-    anoFechado: !params.isCurrentYear,
+    isCurrentYear: params.isCurrentYear,
   });
-  const manchete = educacaoResumo.notaIdebTexto;
-  const complemento = complementoIdeb(educacaoResumo);
-  const sentidoComplemento = sentidoIdeb(educacaoResumo);
   return {
     area: "educacao",
     eyebrow: "Educação",
-    pergunta: PERGUNTA_EDUCACAO,
-    manchete,
-    complemento,
-    sentidoComplemento,
+    pergunta: resposta.pergunta,
+    manchete: resposta.manchete,
+    complemento: resposta.complemento,
+    sentidoComplemento: resposta.sentidoComplemento,
     fontes: FONTES_EDUCACAO,
-    notaOrigem: educacaoResumo.metaTexto
-      ? `${educacaoResumo.metaTexto}.`
-      : null,
-    linhaComplementar: educacaoResumo.rankingFraseEstado ?? null,
+    notaOrigem: resposta.metaTexto,
+    linhaComplementar: resposta.rankingFrase,
     notaPeriodo: null,
-    apoio,
+    apoio: resposta.apoio,
     medidorLimite: null,
     selo: seloDoTema(vereditos, "ideb"),
     seloApoio: seloDoTema(vereditos, "minimo_educacao"),
