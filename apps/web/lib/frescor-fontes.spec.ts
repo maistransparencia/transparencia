@@ -23,6 +23,7 @@ const linha = (parcial: Partial<FrescorFonteDTO> = {}): FrescorFonteDTO => ({
   frequenciaEsperada: "diaria",
   ultimaColetaEm: "2026-11-12T08:00:00.000Z",
   situacao: "coleta_em_dia",
+  gravidadeAtraso: "nenhuma",
   periodoMaisRecente: null,
   granularidadePeriodo: null,
   situacaoDado: "periodo_nao_disponivel",
@@ -36,6 +37,7 @@ describe("buildSourceSeal", () => {
       dataVerificacao: "12/11/2026",
       dadosAte: null,
       aviso: null,
+      gravidadeAviso: null,
       href: "/portal_x/como-atualizamos",
     });
   });
@@ -49,6 +51,36 @@ describe("buildSourceSeal", () => {
     expect(selo?.aviso).toBe(
       "Não conseguimos verificar esta fonte desde 12/11/2026.",
     );
+  });
+
+  it("atraso leve: aviso leve; atraso grave: aviso grave", () => {
+    const leve = buildSourceSeal(
+      [linha({ situacao: "coleta_atrasada", gravidadeAtraso: "leve" })],
+      "portal_municipal",
+      "portal_x",
+    );
+    const grave = buildSourceSeal(
+      [linha({ situacao: "coleta_atrasada", gravidadeAtraso: "grave" })],
+      "portal_municipal",
+      "portal_x",
+    );
+    expect(leve?.gravidadeAviso).toBe("leve");
+    expect(grave?.gravidadeAviso).toBe("grave");
+  });
+
+  it("outros avisos (não monitorada, sem registro) são sempre leves", () => {
+    const naoMonitorada = buildSourceSeal(
+      [linha({ situacao: "nao_monitorado", ultimaColetaEm: null })],
+      "portal_municipal",
+      "portal_x",
+    );
+    const semRegistro = buildSourceSeal(
+      [linha({ situacao: "coleta_sem_registro", ultimaColetaEm: null })],
+      "portal_municipal",
+      "portal_x",
+    );
+    expect(naoMonitorada?.gravidadeAviso).toBe("leve");
+    expect(semRegistro?.gravidadeAviso).toBe("leve");
   });
 
   it("não monitorada: selo sem data e aviso de não acompanhamento", () => {
