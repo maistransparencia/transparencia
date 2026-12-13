@@ -1,15 +1,11 @@
-import {
-  CardRodape,
-  DenseTable,
-  fmtCompact,
-  fmtPercent,
-} from "@transparencia/ui";
+import { CardRodape, fmtCompact, fmtPercent } from "@transparencia/ui";
 import type { ReactNode } from "react";
 import type { PrevidenciaPatrimonioHistoricoDiagnostico } from "@/app/[portalSlug]/previdencia/view-model";
 import { LEGISLACAO, urlLegislacao } from "@/lib/constants/legislacao";
 import { pickTense } from "@/lib/escopo-bloco";
 import { percentualRepassadoTexto } from "@/lib/situacao-cidade";
 import { SectionWithHeader } from "../section-with-header";
+import { PrevidenciaSerieAporteTabela } from "./previdencia-serie-aporte-tabela";
 
 export interface AnnualActuarialTrend {
   ano: number;
@@ -30,34 +26,6 @@ export interface PrevidenciaCausasSectionProps {
   verifiedOn?: string | null;
 }
 
-const COLUNAS_SERIE = [
-  { header: "Exercício", accessorKey: "ano" as const },
-  {
-    header: "Aporte reservado",
-    accessorKey: "aporteExigido" as const,
-    align: "right" as const,
-    format: "currency" as const,
-  },
-  {
-    header: "Aporte repassado",
-    accessorKey: "aporteQuitado" as const,
-    align: "right" as const,
-    format: "currency" as const,
-  },
-  {
-    header: "Parte repassada",
-    accessorKey: "taxaAdimplencia" as const,
-    align: "right" as const,
-    format: "percent" as const,
-  },
-  {
-    header: "Dívida amortizada",
-    accessorKey: "amortizacaoDivida" as const,
-    align: "right" as const,
-    format: "currency" as const,
-  },
-];
-
 const leiCf = {
   label: "Constituição, art. 40",
   url: urlLegislacao("constituicao", "art40"),
@@ -70,6 +38,29 @@ const leiRpps = {
   label: "LRF, art. 69",
   url: urlLegislacao("lrf", "art69"),
 };
+
+/** Valor zero não é informação: sem reservado ou sem repassado, o texto diz que não há registro. */
+export function textoAporte(
+  periodo: string,
+  {
+    totalAporteExigido: reservado,
+    totalAporteQuitado: repassado,
+  }: Pick<
+    PrevidenciaPatrimonioHistoricoDiagnostico,
+    "totalAporteExigido" | "totalAporteQuitado"
+  >,
+): string {
+  if (reservado <= 0 && repassado <= 0) {
+    return `${periodo}, não há registro de aporte atuarial reservado no orçamento nem repassado ao instituto.`;
+  }
+  if (reservado <= 0) {
+    return `${periodo}, a Prefeitura repassou ${fmtCompact(repassado)} ao instituto, mas não há registro de aporte atuarial reservado no orçamento.`;
+  }
+  if (repassado <= 0) {
+    return `${periodo}, a Prefeitura reservou ${fmtCompact(reservado)} no orçamento para o aporte atuarial, mas não há registro de repasse.`;
+  }
+  return `${periodo}, a Prefeitura reservou ${fmtCompact(reservado)} no orçamento para o aporte atuarial e repassou ${fmtCompact(repassado)}.`;
+}
 
 /** Itens recolhidos de "Para fiscalizar": as âncoras `#atuarial` e `#patronal` são o `id` do próprio item, que abre ao chegar por link. */
 export function PrevidenciaCausasSection({
@@ -107,13 +98,9 @@ export function PrevidenciaCausasSection({
       >
         <div className="space-y-4">
           <div className="space-y-1">
-            <p>
-              {periodo}, a Prefeitura reservou{" "}
-              {fmtCompact(diagnostico.totalAporteExigido)} no orçamento para o
-              aporte atuarial e repassou{" "}
-              {fmtCompact(diagnostico.totalAporteQuitado)}.
-            </p>
-            {diagnostico.hasDeficitAporte ? (
+            <p>{textoAporte(periodo, diagnostico)}</p>
+            {diagnostico.hasDeficitAporte &&
+            diagnostico.totalAporteQuitado > 0 ? (
               <p>
                 Ficaram {fmtCompact(diagnostico.romboAporteNaoRepassado)} sem
                 repasse registrado (
@@ -130,11 +117,7 @@ export function PrevidenciaCausasSection({
           {trend.length > 0 ? (
             <div className="space-y-2">
               {intervaloDaSerie ? <h3>{intervaloDaSerie}</h3> : null}
-              <DenseTable
-                data={trend}
-                columns={COLUNAS_SERIE}
-                enableExportCsv={false}
-              />
+              <PrevidenciaSerieAporteTabela trend={trend} />
             </div>
           ) : null}
           {rodape([leiAtuarial, leiRpps])}

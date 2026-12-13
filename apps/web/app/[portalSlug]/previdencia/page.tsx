@@ -1,4 +1,4 @@
-import { CardRodape, DenseTable } from "@transparencia/ui";
+import { CardRodape } from "@transparencia/ui";
 import type { Metadata } from "next";
 import nextDynamic from "next/dynamic";
 import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
@@ -7,6 +7,7 @@ import { LeiLink } from "@/components/lei-e-fonte";
 import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { PrevidenciaCausasSection } from "@/components/previdencia/previdencia-causas-section";
+import { PrevidenciaLancamentosTabela } from "@/components/previdencia/previdencia-lancamentos-tabela";
 import { PrevidenciaRepasseSection } from "@/components/previdencia/previdencia-repasse-section";
 import { PrevidenciaResposta } from "@/components/previdencia/previdencia-resposta";
 import { PrevidenciaActuarialRiskSection } from "@/components/previdencia-actuarial-risk-section";
@@ -110,7 +111,6 @@ export default async function PrevidenciaPage({
     return (
       <div className="space-y-8 pb-12">
         <PageHeader
-          eyebrow={eyebrow}
           title="Previdência"
           lede="Como a Prefeitura cuida da aposentadoria dos servidores."
         />
@@ -131,29 +131,31 @@ export default async function PrevidenciaPage({
   const rodapePortal = (laws: { label: string; url: string }[] = []) => (
     <CardRodape {...sourceLineProps(seloFonte)} laws={laws} />
   );
-  const rodapeCaixa = (
-    <CardRodape
-      {...sourceLineProps(seloCaixa)}
-      source={
-        <LeiLink
-          label={FONTES_OFICIAIS.siconfi.nome}
-          url={FONTES_OFICIAIS.siconfi.url}
-        />
-      }
-    />
-  );
+  const fonteCaixa = {
+    ...sourceLineProps(seloCaixa),
+    source: (
+      <LeiLink
+        label={FONTES_OFICIAIS.siconfi.nome}
+        url={FONTES_OFICIAIS.siconfi.url}
+      />
+    ),
+  };
+  const rodapeCaixa = <CardRodape {...fonteCaixa} />;
 
   return (
     <div className="space-y-8 pb-12">
       <PageHeader
-        eyebrow={eyebrow}
         title="Previdência"
         lede={`Quanto a Prefeitura repassa ao ${previdenciaNome} (${previdenciaSigla}) e quanto dinheiro o instituto tem guardado para pagar aposentadorias.`}
       >
         <AvisoFonte selo={seloFonte} />
       </PageHeader>
 
-      <PrevidenciaResposta resposta={resposta} rodape={rodapePortal()} />
+      <PrevidenciaResposta
+        resposta={resposta}
+        eyebrow={eyebrow}
+        rodape={rodapePortal()}
+      />
 
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={viewModel.posicaoFinanceira}
@@ -161,7 +163,7 @@ export default async function PrevidenciaPage({
         isCurrentYear={isCurrentYear}
         portalSlug={portalSlug}
         previdenciaSigla={previdenciaSigla}
-        rodape={rodapeCaixa}
+        fonte={fonteCaixa}
       />
 
       {viewModel.patrimonioHistoricoResumo.serie.length > 0 && (
@@ -212,15 +214,9 @@ export default async function PrevidenciaPage({
             summary="Tabela com cada registro contábil do ano"
           >
             <div className="space-y-4">
-              <DenseTable
-                data={previdencia.natureza.map((item) => ({
-                  ...item,
-                  descricao: `${item.elemento} - ${item.descricao}`,
-                }))}
+              <PrevidenciaLancamentosTabela
+                data={previdencia.natureza}
                 columns={naturezaCols}
-                searchableKeys={["descricao", "elemento", "destino"]}
-                pageSize={10}
-                sortable
                 exportFilename={`lancamentos_contabeis_${safeSigla}_${selectedYear}.csv`}
               />
               {rodapePortal()}

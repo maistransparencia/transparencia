@@ -1,4 +1,4 @@
-import { SectionHeader, VereditoBadge } from "@transparencia/ui";
+import { AnswerBlock, SectionHeader, VereditoBadge } from "@transparencia/ui";
 import Link from "next/link";
 import type { RespostaObras } from "@/lib/situacao-cidade";
 import { BarraSituacaoObras } from "./barra-situacao-obras";
@@ -7,40 +7,47 @@ export interface ObrasRespostaProps {
   /** Nula sem nenhuma obra no ano. */
   resposta: RespostaObras | null;
   ano: number;
+  /** Exercício do dado, dentro do bloco. */
+  eyebrow: React.ReactNode;
   rodape: React.ReactNode;
 }
 
 /** Resposta de topo de `/obras`: a mesma manchete, selo e barra do card da home. */
-export function ObrasResposta({ resposta, ano, rodape }: ObrasRespostaProps) {
+export function ObrasResposta({
+  resposta,
+  ano,
+  eyebrow,
+  rodape,
+}: ObrasRespostaProps) {
   if (!resposta) {
     return (
-      <section className="space-y-4" data-testid="obras-resposta">
-        <SectionHeader title="As obras da cidade estão andando?" />
-        <p>
-          Nenhuma obra registrada no ObrasGov.br para {ano}. Veja outros anos no
-          seletor ou consulte a base do governo federal.
-        </p>
-        {rodape}
-      </section>
+      <AnswerBlock
+        testId="obras-resposta"
+        eyebrow={eyebrow}
+        question="As obras da cidade estão andando?"
+        value="—"
+        measure={`Nenhuma obra registrada no ObrasGov.br para ${ano}. Veja outros anos no seletor ou consulte a base do governo federal.`}
+        footer={rodape}
+      />
     );
   }
   return (
-    <section className="space-y-4" data-testid="obras-resposta">
-      <SectionHeader title={resposta.pergunta} />
-      <div className="space-y-2">
-        <p className="stat-value-lg text-brand-text">{resposta.manchete}</p>
-        {resposta.complemento ? (
-          <p className="caption">{resposta.complemento}</p>
-        ) : null}
-        {resposta.selo ? (
+    <AnswerBlock
+      testId="obras-resposta"
+      eyebrow={eyebrow}
+      question={resposta.pergunta}
+      value={resposta.manchete}
+      badge={
+        resposta.selo ? (
           <VereditoBadge tom={resposta.selo.tom}>
             {resposta.selo.texto}
           </VereditoBadge>
-        ) : null}
-      </div>
-      <BarraSituacaoObras segmentos={resposta.segmentos} />
-      {rodape}
-    </section>
+        ) : null
+      }
+      measure={resposta.complemento}
+      gauge={<BarraSituacaoObras segmentos={resposta.segmentos} />}
+      footer={rodape}
+    />
   );
 }
 

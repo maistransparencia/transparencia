@@ -185,18 +185,20 @@ export default async function EducacaoPage({
   return (
     <div className="space-y-8 pb-12">
       <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
         title="Educação"
         lede="Quanto a Prefeitura investe em educação, se cumpre o mínimo exigido por lei e se as crianças estão aprendendo."
       >
         <AvisoFonte selo={seloFonte} />
       </PageHeader>
 
-      <EducacaoResposta resposta={resposta} />
+      <EducacaoResposta
+        resposta={resposta}
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+      />
 
       <EducacaoAprendizadoSection
         aprendizado={viewModel.aprendizado}

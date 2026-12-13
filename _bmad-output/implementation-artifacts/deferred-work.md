@@ -819,3 +819,15 @@ status: open
 ## Revisão jurídica das citações da Previdência (risco aceito, 2026-12-13)
 - As citações da tela de /previdencia (Lei 9.717/1998 art. 1º, III; LRF art. 69; CF art. 40) foram conferidas por leitura do texto oficial e passaram pelo jurista-fiscal, sem parecer de advogado. Risco aceito pelo critério de não depender de revisão humana.
 - Ajuste de texto do Radar (aporte atuarial "exigido" que é empenho do elemento 97) entrou nos ajustes finais da 29.12.
+
+## Deferred from: análise da Mary sobre o aporte reservado (2026-12-13)
+
+- Régua melhor para o aporte: comparar o valor reservado do ano com o dos anos anteriores (a série já está em "Para fiscalizar"). Se o reservado cai de um ano para o outro, é indício que o dado sustenta sem o cálculo atuarial. Pergunta de produto para story futura.
+- Radar: `lib/radar-civico-narrative.ts:208` ("aporte atuarial exigido") e o rótulo "Aporte Exigido" em `app/[portalSlug]/view-model.tsx:1099` descrevem como exigido o que é o empenho do elemento 97; alinhar ao vocabulário "reservado".
+- Renomear `totalAporteExigido`/`aporteExigido` (DTO de `packages/db`, regra 9) numa limpeza própria.
+
+## Deferred from: Story 29.16 (Ondas 0 e 1) (2026-12-13)
+
+- O selo "Estimativa" da Previdência pode ser lido como previsão atuarial; a nota explica que o reservado é o empenho do elemento 97. Se a leitura errada aparecer em teste com cidadão, trocar por "Reservado no orçamento" ou acrescentar um `title` ao selo.
+- O pago do ano anterior (régua do estado sem aporte a cobrar) inclui encargos (INSS, plano de saúde) como o pago do ano; é comparável entre si, mas não é "repassado ao instituto".
+- `answer-block-unico.spec.ts` ainda lista as páginas não migradas (Onda 2 em diante); ao fim da story a lista fica vazia.

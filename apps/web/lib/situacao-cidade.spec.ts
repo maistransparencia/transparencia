@@ -814,19 +814,21 @@ describe("respostaPrevidencia", () => {
     totalAporteExigido: 1_000_000,
     totalAporteQuitado: 600_000,
     totalPago: 3_000_000,
+    totalPagoAnoAnterior: null,
   };
 
-  it("ano fechado com aporte: devido x repassado e nota de estimativa", () => {
+  it("ano fechado com aporte parcial: percentual na manchete, selo Estimativa, valor em reais e barra", () => {
     const resposta = respostaPrevidencia(base);
     expect(resposta.estado).toBe("aporte");
     expect(resposta.pergunta).toBe(
       "A Prefeitura repassou o aporte que reservou no orçamento em 2025?",
     );
-    expect(resposta.frase).toContain("(60%)");
-    expect(resposta.frase).toContain(
-      "que a Prefeitura reservou no orçamento para o aporte atuarial",
+    expect(resposta.manchete).toBe("60%");
+    expect(resposta.unidade).toBe(
+      "do aporte reservado no orçamento foi repassado",
     );
-    expect(resposta.frase).not.toMatch(/cálculo atuarial (pede|pedia)/);
+    expect(resposta.achado).toContain("Faltam");
+    expect(resposta.estimativa).toBe(true);
     expect(resposta.segmentos.map((item) => item.rotulo)).toEqual([
       "Repassado",
       "Falta repassar",
@@ -834,7 +836,8 @@ describe("respostaPrevidencia", () => {
     expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
       600_000, 400_000,
     ]);
-    expect(resposta.nota).toContain("ponto de partida");
+    expect(resposta.notas[0]).toContain("ponto de partida");
+    expect(resposta.notas[0]).not.toMatch(/cálculo atuarial (pede|pedia)/);
   });
 
   it("ano em andamento fala no presente", () => {
@@ -855,45 +858,77 @@ describe("respostaPrevidencia", () => {
     expect(resposta.pergunta).toContain("está repassando");
   });
 
-  it("repasse acima do exigido limita a barra e diz que repassou mais", () => {
+  it("repasse acima do reservado: manchete 100%, barra limitada e achado diz que repassou mais", () => {
     const resposta = respostaPrevidencia({
       ...base,
       totalAporteQuitado: 1_500_000,
     });
-    expect(resposta.frase).toContain("mais do que");
+    expect(resposta.manchete).toBe("100%");
+    expect(resposta.achado).toContain("mais do que");
     expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
       1_000_000, 0,
     ]);
   });
 
-  it("repasse negativo (estorno) não gera segmento negativo nem falta maior que o pedido", () => {
+  it("repasse igual ao reservado: 100% sem dizer que passou", () => {
     const resposta = respostaPrevidencia({
       ...base,
-      totalAporteQuitado: -50_000,
+      totalAporteQuitado: 1_000_000,
     });
-    expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
-      0, 1_000_000,
-    ]);
-    expect(resposta.frase).toContain("não registra repasse de aporte");
+    expect(resposta.manchete).toBe("100%");
+    expect(resposta.achado).toContain("o total reservado");
   });
 
-  it("quase tudo repassado não arredonda para 100% enquanto a barra mostra falta", () => {
+  it("quase tudo repassado não arredonda para 100% e lembra o que a barra mede", () => {
     const resposta = respostaPrevidencia({
       ...base,
       totalAporteQuitado: 996_000,
     });
-    expect(resposta.frase).toContain("(99,6%)");
-    expect(resposta.frase).not.toContain("(100%)");
+    expect(resposta.manchete).toBe("99,6%");
     expect(resposta.segmentos[1].quantidade).toBe(4_000);
+    expect(resposta.notas.join(" ")).toContain(
+      "Se o reservado for menor que o necessário",
+    );
+    expect(
+      respostaPrevidencia({ ...base, totalAporteQuitado: 500_000 }).notas.join(
+        " ",
+      ),
+    ).not.toContain("Se o reservado for menor");
   });
 
-  it("nada repassado de aporte não vira 0% nem R$ 0", () => {
+  it("ano em andamento diz que o percentual usa o reservado do ano inteiro; ano fechado não", () => {
+    const andamento = respostaPrevidencia({
+      ...base,
+      isCurrentYear: true,
+      totalAporteQuitado: 500_000,
+    });
+    expect(andamento.notas.join(" ")).toContain("O ano ainda não terminou");
+    const fechado = respostaPrevidencia({
+      ...base,
+      isCurrentYear: false,
+      totalAporteQuitado: 500_000,
+    });
+    expect(fechado.notas.join(" ")).not.toContain("O ano ainda não terminou");
+  });
+
+  it("repasse negativo (estorno) não gera segmento nem percentual negativo", () => {
+    const resposta = respostaPrevidencia({
+      ...base,
+      totalAporteQuitado: -50_000,
+    });
+    expect(resposta.manchete).toBe("—");
+    expect(resposta.segmentos).toEqual([]);
+  });
+
+  it("nada repassado de aporte não vira 0% nem R$ 0: traço e causa dita", () => {
     const resposta = respostaPrevidencia({ ...base, totalAporteQuitado: 0 });
-    expect(resposta.frase).toContain("não registra repasse de aporte");
-    expect(resposta.frase).not.toContain("0%");
+    expect(resposta.manchete).toBe("—");
+    expect(resposta.unidade).toContain("não registra repasse de aporte");
+    expect(resposta.estimativa).toBe(false);
+    expect(resposta.segmentos).toEqual([]);
   });
 
-  it("sem aporte exigido, mas com repasse: pergunta de repasse total", () => {
+  it("sem aporte reservado, mas com pagamento: total pago, sem selo e sem barra", () => {
     const resposta = respostaPrevidencia({
       ...base,
       totalAporteExigido: 0,
@@ -903,11 +938,32 @@ describe("respostaPrevidencia", () => {
     expect(resposta.pergunta).toBe(
       "Quanto a Prefeitura pagou com previdência em 2025?",
     );
+    expect(resposta.manchete).toBe("R$ 3,0 mi");
+    expect(resposta.unidade).toBe("pagos com previdência e encargos");
+    expect(resposta.estimativa).toBe(false);
     expect(resposta.segmentos).toEqual([]);
-    expect(resposta.nota).toBeNull();
+    expect(resposta.achado).toBeNull();
+    expect(resposta.notas[0]).toContain("não registra aporte atuarial");
   });
 
-  it("sem nenhum dado no ano diz a causa", () => {
+  it("sem aporte reservado, a régua é o pago do ano anterior, dito inteiro quando o ano está em andamento", () => {
+    const fechado = respostaPrevidencia({
+      ...base,
+      totalAporteExigido: 0,
+      totalPagoAnoAnterior: 2_000_000,
+    });
+    expect(fechado.achado).toBe("No ano anterior foram R$ 2,0 mi.");
+    expect(fechado.notas.join(" ")).not.toContain("ano anterior inteiro");
+    const andamento = respostaPrevidencia({
+      ...base,
+      isCurrentYear: true,
+      totalAporteExigido: 0,
+      totalPagoAnoAnterior: 2_000_000,
+    });
+    expect(andamento.notas.join(" ")).toContain("ano anterior inteiro");
+  });
+
+  it("sem nenhum dado no ano diz a causa, sem selo", () => {
     const resposta = respostaPrevidencia({
       ...base,
       totalAporteExigido: 0,
@@ -915,12 +971,14 @@ describe("respostaPrevidencia", () => {
       totalPago: 0,
     });
     expect(resposta.estado).toBe("sem_repasse");
-    expect(resposta.frase).toBe(
-      "O portal não tem pagamentos com previdência para o RPPS em 2025.",
+    expect(resposta.manchete).toBe("—");
+    expect(resposta.unidade).toBe(
+      "o portal não tem pagamentos com previdência para o RPPS em 2025",
     );
+    expect(resposta.estimativa).toBe(false);
   });
 
-  it("cidade sem portal municipal responde com o caixa", () => {
+  it("cidade sem portal municipal responde com o saldo em caixa", () => {
     const resposta = respostaPrevidencia({
       escopo: "caixa",
       selectedYear: 2025,
@@ -929,7 +987,9 @@ describe("respostaPrevidencia", () => {
     });
     expect(resposta.estado).toBe("caixa");
     expect(resposta.pergunta).toContain("tinha em caixa em 2025");
+    expect(resposta.manchete).toBe("R$ 5,0 mi");
+    expect(resposta.estimativa).toBe(false);
     expect(resposta.segmentos).toEqual([]);
-    expect(resposta.nota).toContain("portal da cidade");
+    expect(resposta.notas[0]).toContain("portal da cidade");
   });
 });

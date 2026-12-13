@@ -1,7 +1,12 @@
 import type { SiconfiPosicaoFinanceiraDTO } from "@transparencia/db";
-import { fmtCompact, LeiLink, SectionHeader } from "@transparencia/ui";
+import {
+  CardRodape,
+  type CardRodapeProps,
+  fmtCompact,
+  LeiLink,
+  SectionHeader,
+} from "@transparencia/ui";
 import { AlertCircle } from "lucide-react";
-import type { ReactNode } from "react";
 import { LEGISLACAO } from "@/lib/constants/legislacao";
 import { ShowYourWorkButton } from "./show-your-work-button";
 
@@ -12,8 +17,8 @@ export interface PrevidenciaSaldoCaixaCardProps {
   portalSlug?: string;
   className?: string;
   previdenciaSigla?: string;
-  /** Linha de fonte no fim do bloco. */
-  rodape?: ReactNode;
+  /** Fonte, período e data da linha de Fonte; o CSV do caixa é a ação dessa linha. */
+  fonte?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
 }
 
 const MESES_NOMES: Record<number, string> = {
@@ -43,7 +48,7 @@ export function PrevidenciaSaldoCaixaCard({
   portalSlug,
   className = "",
   previdenciaSigla = "RPPS",
-  rodape,
+  fonte,
 }: PrevidenciaSaldoCaixaCardProps) {
   const previdenciaItems = posicaoFinanceira?.previdencia ?? [];
   const temDados = Boolean(posicaoFinanceira) && previdenciaItems.length > 0;
@@ -59,7 +64,7 @@ export function PrevidenciaSaldoCaixaCard({
           Ainda não há dado do instituto para {ano}: o Tesouro Nacional não
           homologou o envio da Prefeitura.
         </p>
-        {rodape}
+        <CardRodape {...fonte} />
       </section>
     );
   }
@@ -119,19 +124,23 @@ export function PrevidenciaSaldoCaixaCard({
         </div>
       )}
 
-      {portalSlug ? (
-        <ShowYourWorkButton
-          variante="link"
-          rotulo={`Baixar o caixa do instituto de ${ano} (planilha CSV)`}
-          legenda="Traz o saldo em caixa e aplicações do instituto, como enviado ao Tesouro Nacional."
-          portalSlug={portalSlug}
-          ano={ano}
-          tipo="saldo_caixa_siconfi"
-          entidades="previdencia"
-          tituloContexto={`Previdência Municipal (${previdenciaSigla})`}
-        />
-      ) : null}
-      {rodape}
+      <CardRodape
+        {...fonte}
+        stackOnMobile
+        action={
+          portalSlug ? (
+            <ShowYourWorkButton
+              variante="link"
+              rotulo={`Baixar o caixa do instituto de ${ano} (planilha CSV)`}
+              portalSlug={portalSlug}
+              ano={ano}
+              tipo="saldo_caixa_siconfi"
+              entidades="previdencia"
+              tituloContexto={`Previdência Municipal (${previdenciaSigla})`}
+            />
+          ) : undefined
+        }
+      />
     </section>
   );
 }

@@ -90,11 +90,11 @@ describe("Obras, Previdência e Radar no padrão Divisórias", () => {
     },
   );
 
-  it("as páginas usam SectionHeader", () => {
+  it("a Resposta da previdência usa o AnswerBlock, que traz o SectionHeader", () => {
     const resposta = ARQUIVOS.find(
       ({ nome }) => nome === "components/previdencia/previdencia-resposta.tsx",
     );
-    expect(resposta?.fonte).toMatch(/\bSectionHeader\b/);
+    expect(resposta?.fonte).toMatch(/\bAnswerBlock\b/);
   });
 
   it("o mapa de obras acompanha o tema escuro", () => {

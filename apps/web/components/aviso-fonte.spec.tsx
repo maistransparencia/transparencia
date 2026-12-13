@@ -7,23 +7,41 @@ const selo = {
   dataVerificacao: "12/11/2026",
   dadosAte: null,
   aviso: null,
+  gravidadeAviso: null,
   href: "/portal_x/como-atualizamos",
 };
 
 describe("AvisoFonte", () => {
-  it("mostra o aviso com a fonte e o link para 'Como atualizamos'", () => {
+  const avisoAtrasado =
+    "Não conseguimos verificar esta fonte desde 12/11/2026.";
+
+  it("atraso leve: uma linha com ícone, sem faixa, com o link para 'Como atualizamos'", () => {
     render(
       <AvisoFonte
-        selo={{
-          ...selo,
-          aviso: "Não conseguimos verificar esta fonte desde 12/11/2026.",
-        }}
+        selo={{ ...selo, aviso: avisoAtrasado, gravidadeAviso: "leve" }}
+      />,
+    );
+    const linha = screen.getByTestId("aviso-fonte-leve");
+    expect(linha).toHaveTextContent(avisoAtrasado);
+    expect(linha.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByText(/^Fonte:/)).not.toBeInTheDocument();
+    expect(linha.className).not.toMatch(/\bbg-|\bborder/);
+    expect(
+      screen.getByRole("link", { name: "Como atualizamos" }),
+    ).toHaveAttribute("href", "/portal_x/como-atualizamos");
+  });
+
+  it("atraso grave: faixa com a fonte, a mensagem e o link", () => {
+    render(
+      <AvisoFonte
+        selo={{ ...selo, aviso: avisoAtrasado, gravidadeAviso: "grave" }}
       />,
     );
     expect(
       screen.getByText("Fonte: sistema contábil da Prefeitura"),
     ).toBeInTheDocument();
     expect(screen.getByText(/Não conseguimos verificar/)).toBeInTheDocument();
+    expect(screen.queryByTestId("aviso-fonte-leve")).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Como atualizamos" }),
     ).toHaveAttribute("href", "/portal_x/como-atualizamos");

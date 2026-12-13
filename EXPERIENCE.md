@@ -30,7 +30,7 @@ sources:
 |---|---|
 | `panel` | bloco destacado com borda (formato por variável CSS) |
 | `indicator` | um par rótulo/valor (`dt` + `dd`) dentro de um `panel` |
-| hero | o `panel` principal da página, com um `stat-value-lg` |
+| hero | a Resposta da página: o `AnswerBlock`, com o número em `stat-value-lg` (o exercício fica dentro do bloco) |
 | `stat-value` | o papel tipográfico do valor de um `indicator` (três tamanhos) |
 | `expandable-row` | linha de `table` que abre o detalhe logo abaixo |
 | `numeric` | papel de número alinhado em fonte mono, em `table` |
@@ -86,7 +86,7 @@ A voz do portal continua a da regra 24: simples, direta, sem termos exóticos. N
 
 Nomes iguais aos de `DESIGN.md > Components`.
 
-**`panel` / `indicator`.** Estrutura obrigatória `dl > div > dt + dd`. Um tamanho de valor por `panel`. Um `stat-value-lg` por página, no hero.
+**`panel` / `indicator`.** Estrutura obrigatória `dl > div > dt + dd`. Um tamanho de valor por `panel`. Um `stat-value-lg` por página, dentro do `AnswerBlock`; outros valores usam `stat-value`.
 
 **`panel` clicável.** `panel-interactive` (botão ou link no bloco todo): `cursor-pointer`, borda `line` → `brand-fill` no hover e no foco, anel de foco visível, ação escrita no bloco ("16 contratos ›"), 44px de altura mínima. Desabilitado: `aria-disabled`, borda neutra, sem hover. Detalhes visuais em `DESIGN.md > panel`.
 
@@ -198,7 +198,7 @@ Estilo de `apps/web/styles/tokens-uso.spec.ts`, ativas desde o início:
 ## Key Flows
 
 **1. Marina confere a despesa do mês no celular.** Marina, 34, professora municipal, abre a página de despesas no ônibus.
-1. Vê o `h1` "Despesas" e logo abaixo o hero (`panel` com `stat-value-lg`).
+1. Vê o `h1` "Despesas" e logo abaixo a Resposta (`AnswerBlock`: exercício, pergunta, número em `stat-value-lg`, o que ele mede e a Fonte). Se a fonte atrasou, o aviso vem antes: uma linha quando o atraso é leve, uma faixa quando é grave.
 2. Rola e encontra três `indicator` em `panel`, cada um com rótulo em caixa alta e nota de origem.
 3. Chega à `table` de contratos, que rola na horizontal dentro da própria tabela.
 4. Toca na linha de um contrato e o resumo abre logo abaixo (`expandable-row`).

@@ -1,4 +1,5 @@
 export * from "./components/alert-box";
+export * from "./components/answer-block";
 export * from "./components/badge";
 export * from "./components/barra-segmentada";
 export * from "./components/brand-logo";

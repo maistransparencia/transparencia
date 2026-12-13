@@ -1,4 +1,5 @@
 import {
+  AnswerBlock,
   CardRodape,
   fmtCompact,
   fmtNumber,
@@ -22,6 +23,7 @@ import {
 } from "@/components/proventos-distribution-chart";
 import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
+import { ShowYourWorkButton } from "@/components/show-your-work-button";
 import { VinculosReclassificados } from "@/components/vinculos-reclassificados";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
@@ -108,9 +110,9 @@ export default async function PessoalPage({
   } = viewModel;
   const sourceLine = sourceLineProps(seloFonte);
   // Período a conferir não tem veredito: sem cor de alerta nem de marca.
-  const corDaManchete = (() => {
-    if (dadoAConferirLrf) return "";
-    return folhaKpi.alert ? "text-warn-text" : "text-brand-text";
+  const toneDaManchete = (() => {
+    if (dadoAConferirLrf) return "ink" as const;
+    return folhaKpi.alert ? ("warn" as const) : ("brand" as const);
   })();
   const totalServidoresNaFaixa = distribuicaoProventos.reduce(
     (total, faixa) => total + faixa.count,
@@ -121,15 +123,7 @@ export default async function PessoalPage({
 
   return (
     <div className="space-y-8 pb-10">
-      <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
-        title="Folha de pagamento"
-        lede={headerDescription}
-      >
+      <PageHeader title="Folha de pagamento" lede={headerDescription}>
         <AvisoFonte selo={seloFonte} />
         {periodosOcultos > 0 && (
           <p className="caption" data-testid="resumo-periodos-ocultos">
@@ -143,75 +137,120 @@ export default async function PessoalPage({
         id="limite-pessoal"
         data-testid="pessoal-lrf-destaque"
       >
-        <SectionHeader title={perguntaLimite} />
-        <p className="eyebrow">{folhaKpi.title}</p>
-        <p className={`stat-value-lg ${corDaManchete}`}>{mancheteLimite}</p>
-        {dadoAConferirLrf && !periodoOcultoLrf && rgf && periodoRgfRotulo && (
-          <p>
-            {TEXTOS_DADO_A_CONFERIR.valoresEnviados(
-              fmtCompact(rgf.despesaPessoal12Meses),
-              fmtCompact(rgf.receitaCorrenteLiquidaAjustada),
-              periodoRgfRotulo,
-            )}
-          </p>
-        )}
-        {barraLimitesLrf && !dadoAConferirLrf && (
-          <ThresholdMeter
-            value={percentualExibido}
-            max={barraLimitesLrf.escalaMaxima}
-            bands={
-              barraLimitesLrf.exibirMarcadores
-                ? [
-                    { from: 0, tone: "ok" },
-                    { from: barraLimitesLrf.alerta, tone: "warn" },
-                    { from: barraLimitesLrf.prudencial, tone: "danger" },
-                  ]
-                : undefined
-            }
-            label="Gasto com pessoal sobre a receita"
-            valueText={`${fmtPercent(percentualExibido, 2)} da receita${barraLimitesLrf.exibirMarcadores ? `; limite de alerta de ${barraLimitesLrf.alertaTexto}; limite prudencial de ${barraLimitesLrf.prudencialTexto}; teto de ${barraLimitesLrf.tetoTexto}` : ""}`}
-          />
-        )}
-        <p className="caption space-y-0.5">
-          {barraLimitesLrf?.exibirMarcadores && (
-            <span className="flex flex-wrap items-center gap-x-4">
-              <span className="flex items-center gap-x-2">
-                <span
-                  aria-hidden="true"
-                  className="bg-ok-fill inline-block h-3 w-3"
-                />
-                Dentro do limite
-              </span>
-              <span className="flex items-center gap-x-2">
-                <span
-                  aria-hidden="true"
-                  className="bg-warn-fill inline-block h-3 w-3"
-                />
-                Alerta: a partir de {barraLimitesLrf.alertaTexto}
-              </span>
-              <span className="flex items-center gap-x-2">
-                <span
-                  aria-hidden="true"
-                  className="bg-danger-fill inline-block h-3 w-3"
-                />
-                Prudencial: a partir de {barraLimitesLrf.prudencialTexto}
-              </span>
-              <span>Teto: {barraLimitesLrf.tetoTexto}</span>
-            </span>
+        <AnswerBlock
+          eyebrow={formatExercisePeriod(
+            selectedYear,
+            isCurrentYear,
+            partialPeriod,
           )}
-          {(folhaKpi.subtext || folhaTrend) && (
-            <span className="flex flex-wrap gap-x-3">
-              {folhaKpi.subtext && <span>{folhaKpi.subtext}</span>}
-              {folhaTrend && (
-                <span
-                  className={`font-semibold ${folhaTrend.isPositive ? "text-ok-text" : "text-danger-text"}`}
-                >
-                  {folhaTrend.value}
-                </span>
-              )}
-            </span>
-          )}
-        </p>
+          question={perguntaLimite}
+          value={mancheteLimite}
+          valueTone={toneDaManchete}
+          measure={folhaKpi.title}
+          finding={
+            (dadoAConferirLrf && rgf) || folhaKpi.subtext || folhaTrend ? (
+              <>
+                {dadoAConferirLrf &&
+                  !periodoOcultoLrf &&
+                  rgf &&
+                  periodoRgfRotulo && (
+                    <span className="block">
+                      {TEXTOS_DADO_A_CONFERIR.valoresEnviados(
+                        fmtCompact(rgf.despesaPessoal12Meses),
+                        fmtCompact(rgf.receitaCorrenteLiquidaAjustada),
+                        periodoRgfRotulo,
+                      )}
+                    </span>
+                  )}
+                {(folhaKpi.subtext || folhaTrend) && (
+                  <span className="flex flex-wrap gap-x-3">
+                    {folhaKpi.subtext && <span>{folhaKpi.subtext}</span>}
+                    {folhaTrend && (
+                      <span
+                        className={`font-semibold ${folhaTrend.isPositive ? "text-ok-text" : "text-danger-text"}`}
+                      >
+                        {folhaTrend.value}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </>
+            ) : undefined
+          }
+          gauge={
+            (barraLimitesLrf && !dadoAConferirLrf) ||
+            barraLimitesLrf?.exibirMarcadores ? (
+              <div className="space-y-3">
+                {barraLimitesLrf && !dadoAConferirLrf && (
+                  <ThresholdMeter
+                    value={percentualExibido}
+                    max={barraLimitesLrf.escalaMaxima}
+                    bands={
+                      barraLimitesLrf.exibirMarcadores
+                        ? [
+                            { from: 0, tone: "ok" },
+                            { from: barraLimitesLrf.alerta, tone: "warn" },
+                            {
+                              from: barraLimitesLrf.prudencial,
+                              tone: "danger",
+                            },
+                          ]
+                        : undefined
+                    }
+                    label="Gasto com pessoal sobre a receita"
+                    valueText={`${fmtPercent(percentualExibido, 2)} da receita${barraLimitesLrf.exibirMarcadores ? `; limite de alerta de ${barraLimitesLrf.alertaTexto}; limite prudencial de ${barraLimitesLrf.prudencialTexto}; teto de ${barraLimitesLrf.tetoTexto}` : ""}`}
+                  />
+                )}
+                {barraLimitesLrf?.exibirMarcadores && (
+                  <p className="caption space-y-0.5">
+                    {
+                      <span className="flex flex-wrap items-center gap-x-4">
+                        <span className="flex items-center gap-x-2">
+                          <span
+                            aria-hidden="true"
+                            className="bg-ok-fill inline-block h-3 w-3"
+                          />
+                          Dentro do limite
+                        </span>
+                        <span className="flex items-center gap-x-2">
+                          <span
+                            aria-hidden="true"
+                            className="bg-warn-fill inline-block h-3 w-3"
+                          />
+                          Alerta: a partir de {barraLimitesLrf.alertaTexto}
+                        </span>
+                        <span className="flex items-center gap-x-2">
+                          <span
+                            aria-hidden="true"
+                            className="bg-danger-fill inline-block h-3 w-3"
+                          />
+                          Prudencial: a partir de{" "}
+                          {barraLimitesLrf.prudencialTexto}
+                        </span>
+                        <span>Teto: {barraLimitesLrf.tetoTexto}</span>
+                      </span>
+                    }
+                  </p>
+                )}
+              </div>
+            ) : undefined
+          }
+          footer={
+            rgf ? (
+              <CardRodape
+                source={
+                  <>
+                    <LeiLink
+                      label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+                      url={FONTES_OFICIAIS.siconfi.url}
+                    />
+                    , Relatório de Gestão Fiscal
+                  </>
+                }
+              />
+            ) : null
+          }
+        />
         {rgf && !dadoAConferirLrf && !periodoOcultoLrf ? (
           <div className="panel space-y-3" data-testid="pessoal-lrf-valores">
             <dl className="grid gap-4 sm:grid-cols-2">
@@ -287,19 +326,6 @@ export default async function PessoalPage({
             ) : null}
           </div>
         )}
-        {rgf ? (
-          <CardRodape
-            source={
-              <>
-                <LeiLink
-                  label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
-                  url={FONTES_OFICIAIS.siconfi.url}
-                />
-                , Relatório de Gestão Fiscal
-              </>
-            }
-          />
-        ) : null}
       </section>
 
       <section
@@ -339,7 +365,6 @@ export default async function PessoalPage({
       <PessoalRegimeSection
         data={regimeMetrics}
         ano={selectedYear}
-        portalSlug={portalSlug}
         abertura={
           <>
             <IndicatorPanel>
@@ -364,7 +389,22 @@ export default async function PessoalPage({
             ) : null}
           </>
         }
-        rodape={<CardRodape {...sourceLine} />}
+        rodape={
+          <CardRodape
+            {...sourceLine}
+            stackOnMobile
+            action={
+              <ShowYourWorkButton
+                variante="link"
+                rotulo={`Baixar servidores por tipo de vínculo de ${selectedYear} (planilha CSV)`}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+                tipo="pessoal_regime"
+                tituloContexto="Regimes e Vínculos Funcionais"
+              />
+            }
+          />
+        }
       />
 
       {decimo13 ? (

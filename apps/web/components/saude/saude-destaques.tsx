@@ -59,13 +59,13 @@ export function SaudeDestaqueOrigem({
       className="space-y-3"
       data-testid="saude-destaque-origem"
     >
-      <h3 className="">
+      <h2>
         De onde {isCurrentYear ? "vem" : "veio"} o dinheiro da saúde em {ano}?
-      </h3>
+      </h2>
       {temDados ? (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="stat-value-lg text-brand-text">
+            <span className="stat-value text-brand-text">
               R$ {fontes.percentualUniaoSus}
             </span>
             <span className="text-sm font-semibold">
@@ -111,7 +111,7 @@ export function SaudeDestaqueRede({
   if (!rede) {
     return (
       <section aria-label={titulo} className="space-y-3">
-        <h3>{titulo}</h3>
+        <h2>{titulo}</h2>
         <p className="caption">O portal ainda não tem esse dado.</p>
       </section>
     );
@@ -136,7 +136,7 @@ export function SaudeDestaqueRede({
       className="space-y-3"
       data-testid="saude-destaque-rede"
     >
-      <h3>{titulo}</h3>
+      <h2>{titulo}</h2>
       <IndicatorPanel columns={2}>
         <Indicator
           label="Leitos do SUS"
@@ -178,7 +178,7 @@ export function SaudeDestaqueFarmacia({
       className="space-y-3"
       data-testid="saude-destaque-farmacia"
     >
-      <h3>{titulo}</h3>
+      <h2>{titulo}</h2>
       {farmacia.totalUnidadesAtivas !== null && (
         <IndicatorPanel columns={2}>
           <Indicator

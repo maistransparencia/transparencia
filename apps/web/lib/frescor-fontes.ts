@@ -7,6 +7,8 @@ export interface FonteDaPaginaViewModel {
   /** Até quando vão os números da fonte, em linguagem comum; nulo quando a fonte não traz período. */
   dadosAte: string | null;
   aviso: string | null;
+  /** Peso do aviso: `grave` só para coleta atrasada por mais de 2 ciclos (calculado em `@transparencia/db`); os demais avisos são `leve`. Nulo sem aviso. */
+  gravidadeAviso: "leve" | "grave" | null;
   href: string;
 }
 
@@ -155,13 +157,22 @@ export function buildSourceSeal(
     linha.periodoMaisRecente,
     linha.granularidadePeriodo,
   );
+  const aviso =
+    warningForStatus(linha.situacao, dataVerificacao) ??
+    warningForDataStatus(linha.situacaoDado, dadosAte);
+  const gravidadeAviso = (() => {
+    if (!aviso) return null;
+    return linha.situacao === "coleta_atrasada" &&
+      linha.gravidadeAtraso === "grave"
+      ? "grave"
+      : "leve";
+  })();
   return {
     descricao: linha.descricaoDados,
     dataVerificacao,
     dadosAte,
-    aviso:
-      warningForStatus(linha.situacao, dataVerificacao) ??
-      warningForDataStatus(linha.situacaoDado, dadosAte),
+    aviso,
+    gravidadeAviso,
     href: `/${portalSlug}/como-atualizamos`,
   };
 }

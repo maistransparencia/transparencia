@@ -44,13 +44,7 @@ describe("PessoalRegimeSection Component", () => {
   });
 
   it("renderiza cabeçalho, contagem total e volume financeiro", () => {
-    render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2026}
-        portalSlug="porciuncula-rj"
-      />,
-    );
+    render(<PessoalRegimeSection data={mockData} ano={2026} />);
 
     expect(
       screen.getByRole("heading", {
@@ -70,7 +64,6 @@ describe("PessoalRegimeSection Component", () => {
       <PessoalRegimeSection
         data={mockData}
         ano={2026}
-        portalSlug="porciuncula-rj"
         abertura={<p>indicadores da abertura</p>}
         rodape={<p>linha de fonte</p>}
       />,
@@ -112,33 +105,6 @@ describe("PessoalRegimeSection Component", () => {
     const tooltips = screen.getAllByRole("tooltip");
     expect(tooltips).toHaveLength(3);
     expect(screen.getByText("500 servidores")).toBeInTheDocument();
-  });
-
-  it("renderiza o CSV como link no fim da seção quando portalSlug é fornecido", () => {
-    render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2025}
-        portalSlug="porciuncula-rj"
-      />,
-    );
-
-    expect(
-      screen.getByRole("button", {
-        name: "Baixar servidores por tipo de vínculo de 2025 (planilha CSV)",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /opções de auditoria/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("não renderiza o CSV quando portalSlug não é fornecido", () => {
-    render(<PessoalRegimeSection data={mockData} ano={2025} />);
-
-    expect(
-      screen.queryByRole("button", { name: /Baixar servidores/ }),
-    ).not.toBeInTheDocument();
   });
 
   it("renderiza badges de variação YoY ao lado de profissionais e volume em folha", () => {

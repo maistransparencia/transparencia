@@ -3,6 +3,7 @@
 import type { SaudeMinimoConstitucionalDTO } from "@transparencia/db";
 import {
   AlertBox,
+  AnswerBlock,
   CardRodape,
   fmtCurrency,
   fmtDate,
@@ -10,7 +11,7 @@ import {
   ModalDialog,
   ThresholdMeter,
 } from "@transparencia/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { VerDetalhesLink } from "@/components/educacao/ver-detalhes-link";
 import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
@@ -19,6 +20,8 @@ import { TEXTOS_PERIODO_OCULTO } from "@/lib/dado-a-conferir";
 export interface SaudeMinimoDestaqueProps {
   minimoSaude: SaudeMinimoConstitucionalDTO;
   isCurrentYear?: boolean;
+  /** Exercício do dado, dentro da Resposta. */
+  eyebrow?: ReactNode;
 }
 
 const formatarLimite = (limite: number) =>
@@ -83,6 +86,7 @@ function tituloDoAlerta({
 export function SaudeMinimoDestaque({
   minimoSaude,
   isCurrentYear = true,
+  eyebrow,
 }: SaudeMinimoDestaqueProps) {
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
   const { ano, atual, minimo, serie, anoInicial, anoFinal } = minimoSaude;
@@ -111,45 +115,53 @@ export function SaudeMinimoDestaque({
       : `em ${ano}`;
 
   return (
-    <section
-      aria-label="Mínimo constitucional da saúde"
-      data-testid="saude-minimo-destaque"
-      className="space-y-3"
-    >
-      <h3 className="">
-        A Prefeitura {isCurrentYear ? "aplica" : "aplicou"} o mínimo em saúde em{" "}
-        {ano}?
-      </h3>
-      <p className="flex flex-wrap items-baseline gap-x-4">
-        <span
-          className={`stat-value-lg ${abaixo ? "text-warn-text" : "text-brand-text"}`}
-        >
-          {temValor ? fmtPercent(percentualAplicado, 1) : "—"}
-        </span>
-      </p>
-      {comBarra && (
-        <div className="space-y-2">
-          <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-            <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
-            <span>Exigido por lei: {formatarLimite(limite)}</span>
-          </p>
-          <ThresholdMeter
-            value={percentualAplicado}
-            threshold={limite}
-            tone={abaixo ? "warn" : "brand"}
-            label="Aplicado em saúde"
-            valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
+    <div className="space-y-4">
+      <AnswerBlock
+        id="saude-minimo"
+        testId="saude-minimo-destaque"
+        eyebrow={eyebrow}
+        question={`A Prefeitura ${isCurrentYear ? "aplica" : "aplicou"} o mínimo em saúde em ${ano}?`}
+        value={temValor ? fmtPercent(percentualAplicado, 1) : "—"}
+        valueTone={abaixo ? "warn" : "brand"}
+        measure={
+          temValor
+            ? `Receita de impostos aplicada em saúde ${periodoTexto}.${
+                limite !== null
+                  ? ` A lei exige no mínimo ${formatarLimite(limite)}.`
+                  : ""
+              }`
+            : "Receita de impostos aplicada em saúde"
+        }
+        gauge={
+          comBarra ? (
+            <div className="space-y-2">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
+                <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
+                <span>Exigido por lei: {formatarLimite(limite)}</span>
+              </p>
+              <ThresholdMeter
+                value={percentualAplicado}
+                threshold={limite}
+                tone={abaixo ? "warn" : "brand"}
+                label="Aplicado em saúde"
+                valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
+              />
+            </div>
+          ) : undefined
+        }
+        notes={mensagem && !alerta ? [mensagem] : []}
+        footer={
+          <CardRodape
+            laws={leis}
+            source={
+              <LeiLink
+                label={FONTES_OFICIAIS.siops.nome}
+                url={FONTES_OFICIAIS.siops.url}
+              />
+            }
           />
-        </div>
-      )}
-      {temValor && (
-        <p className="caption">
-          Receita de impostos aplicada em saúde {periodoTexto}.
-          {limite !== null
-            ? ` A lei exige no mínimo ${formatarLimite(limite)}.`
-            : ""}
-        </p>
-      )}
+        }
+      />
       {mensagem && alerta && resultado !== "parcial" && (
         <AlertBox
           type={alerta.tipo}
@@ -163,7 +175,6 @@ export function SaudeMinimoDestaque({
           {mensagem}
         </AlertBox>
       )}
-      {mensagem && !alerta && <p className="caption">{mensagem}</p>}
       {atual && (
         <VerDetalhesLink
           onClick={() => setDetalhesAbertos(true)}
@@ -306,7 +317,7 @@ export function SaudeMinimoDestaque({
           </div>
         </ModalDialog>
       )}
-    </section>
+    </div>
   );
 }
 

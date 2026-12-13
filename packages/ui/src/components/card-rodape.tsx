@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "../utils/cn";
 import { LeiLink, type LeiLinkProps } from "./lei-link";
 import type { LinkComponent } from "./sidebar";
 
@@ -21,6 +22,10 @@ export interface CardRodapeProps {
   href?: string;
   /** "Ver detalhes" por padrão; Obras e Caixa usam outros rótulos. */
   actionLabel?: string;
+  /** Ação à direita no lugar do link de `href` (ex.: baixar CSV); mantém o filete e a altura de 44 px. */
+  action?: ReactNode;
+  /** No celular, empilha a fonte em cima e a ação embaixo (largura inteira); no desktop, a ação segue à direita. */
+  stackOnMobile?: boolean;
   linkComponent?: LinkComponent;
 }
 
@@ -41,6 +46,8 @@ export function CardRodape({
   verifiedOn = null,
   href,
   actionLabel = "Ver detalhes",
+  action,
+  stackOnMobile = false,
   linkComponent: Link = LinkPadrao,
 }: CardRodapeProps) {
   const uniqueLaws = laws.filter(
@@ -61,7 +68,7 @@ export function CardRodape({
     ...labeledLaws,
     ...(date ? [<span key="data">{date}</span>] : []),
   ];
-  if (parts.length === 0 && !href) return null;
+  if (parts.length === 0 && !href && !action) return null;
 
   const line =
     parts.length > 0 ? (
@@ -76,20 +83,29 @@ export function CardRodape({
       </p>
     ) : null;
 
-  if (!href) return <footer data-testid="card-rodape">{line}</footer>;
+  if (!href && !action) {
+    return <footer data-testid="card-rodape">{line}</footer>;
+  }
 
   return (
     <footer
       data-testid="card-rodape"
-      className="border-line flex min-h-11 items-center justify-between gap-3 border-t"
+      className={cn(
+        "border-line flex min-h-11 gap-3 border-t",
+        stackOnMobile
+          ? "flex-col items-start py-1 sm:flex-row sm:items-center sm:justify-between sm:py-0"
+          : "items-center justify-between",
+      )}
     >
       {line ?? <span />}
-      <Link
-        href={href}
-        className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
-      >
-        {actionLabel}
-      </Link>
+      {action ?? (
+        <Link
+          href={href ?? ""}
+          className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+        >
+          {actionLabel}
+        </Link>
+      )}
     </footer>
   );
 }

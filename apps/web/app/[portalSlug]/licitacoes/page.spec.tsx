@@ -82,9 +82,7 @@ describe("LicitacoesPage", () => {
       }),
     );
     render(await LicitacoesPage(props));
-    expect(screen.getByTestId("licitacoes-destaque-ativas")).toHaveTextContent(
-      "2",
-    );
+    expect(screen.getByTestId("licitacoes-destaque")).toHaveTextContent("2");
     expect(
       screen.getByTestId("licitacoes-destaque-empenhado"),
     ).toHaveTextContent(/contratos vigentes em 2024/);
@@ -98,6 +96,7 @@ describe("LicitacoesPage", () => {
     );
     render(await LicitacoesPage(props));
     expect(screen.getByText(/ativas agora\?/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".stat-value-lg")).toHaveLength(1);
     expect(screen.getByText(/Quanto já foi reservado/)).toBeInTheDocument();
   });
 
@@ -114,7 +113,7 @@ describe("LicitacoesPage", () => {
     expect(
       screen.getByTestId("licitacoes-destaque-empenhado"),
     ).toHaveTextContent("sem contratos vigentes em 2024");
-    expect(screen.getByTestId("licitacoes-destaque-ativas")).toHaveTextContent(
+    expect(screen.getByTestId("licitacoes-destaque")).toHaveTextContent(
       "nenhuma licitação ativa em 2024",
     );
   });
