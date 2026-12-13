@@ -661,6 +661,25 @@ describe("respostaEducacao", () => {
     expect(resposta.apoio).toEqual(cartao?.apoio);
   });
 
+  it("ano em andamento: mesma resposta do card da home, com os mesmos dados de entrada", () => {
+    const parametros = base({ isCurrentYear: true });
+    const cartao = card(parametros, "educacao");
+    const resposta = respostaEducacao(
+      entrada({
+        educacaoResumo: parametros.educacaoResumo,
+        minimoEducacao: parametros.minimoEducacao,
+        ano: parametros.ano,
+        isCurrentYear: true,
+      }),
+    );
+    expect(resposta.pergunta).toBe(cartao?.pergunta);
+    expect(resposta.manchete).toBe(cartao?.manchete);
+    expect(resposta.complemento).toBe(cartao?.complemento);
+    expect(resposta.metaTexto).toBe(cartao?.notaOrigem);
+    expect(resposta.rankingFrase).toBe(cartao?.linhaComplementar);
+    expect(resposta.apoio).toEqual(cartao?.apoio);
+  });
+
   it("sem nota do Ideb, diz o motivo e não inventa número", () => {
     const resposta = respostaEducacao(entrada({ educacaoResumo: null }));
     expect(resposta.temNota).toBe(false);

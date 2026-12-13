@@ -359,6 +359,19 @@ describe("loadVisaoGeralData", () => {
     expect(result.resumoEducacao).toEqual(mockResumoEducacao);
   });
 
+  it("sem ?ano, a home consulta educação no ano corrente, o mesmo padrão da página /educacao", async () => {
+    getEntidadesMock.mockResolvedValue([{ id: "empresa-1" }]);
+    getPosicaoFiscalMetricsMock.mockResolvedValue(null);
+    getResumoEducacaoMock.mockResolvedValue(null);
+
+    await loadVisaoGeralData("porciuncula", {});
+
+    expect(getResumoEducacaoMock).toHaveBeenCalledWith(
+      "porciuncula",
+      new Date().getFullYear(),
+    );
+  });
+
   it("propaga resumoEducacao nulo quando não há dados educacionais", async () => {
     getEntidadesMock.mockResolvedValue([{ id: "empresa-1" }]);
     getPosicaoFiscalMetricsMock.mockResolvedValue(null);

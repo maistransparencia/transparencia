@@ -105,7 +105,7 @@ export interface RawEducacaoData {
 
 export async function fetchRawEducacaoCoreData(
   portalSlug: string,
-  targetAno?: number,
+  targetAno: number,
 ): Promise<RawEducacaoData> {
   const tenantSlug = requirePortalSlug(portalSlug);
 
@@ -130,26 +130,23 @@ export async function fetchRawEducacaoCoreData(
     getEducacaoContratos(tenantSlug, targetAno),
     getEducacaoMediasEstaduais(tenantSlug),
     getEducacaoMediasNacionais(),
-    getEducacaoEmendasMetrics(
-      tenantSlug,
-      targetAno ?? new Date().getFullYear(),
-    ),
+    getEducacaoEmendasMetrics(tenantSlug, targetAno),
     getEducacaoOrigemRecursos({
       portalSlug: tenantSlug,
-      ano: targetAno ?? new Date().getFullYear(),
+      ano: targetAno,
     }),
     getEducacaoExecucaoAnual(tenantSlug),
     getEducacaoSiope({
       portalSlug: tenantSlug,
-      ano: targetAno ?? new Date().getFullYear(),
+      ano: targetAno,
     }),
     getEducacaoMatriculas({
       portalSlug: tenantSlug,
-      ano: targetAno ?? new Date().getFullYear(),
+      ano: targetAno,
     }),
     getTopFornecedoresEducacaoMetrics({
       portalSlug: tenantSlug,
-      year: targetAno ?? new Date().getFullYear(),
+      year: targetAno,
       limit: 5,
     }),
     loadSourceFreshnessOrEmpty(tenantSlug),
@@ -169,7 +166,7 @@ export async function fetchRawEducacaoCoreData(
   const fiscalizacaoFederal = semPortalMunicipal
     ? await carregarFiscalizacaoFederal({
         portalSlug: tenantSlug,
-        ano: targetAno ?? new Date().getFullYear(),
+        ano: targetAno,
         codigoFuncao: CODIGO_FUNCAO_EDUCACAO,
       })
     : null;
