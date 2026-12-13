@@ -178,153 +178,154 @@ export default async function PessoalPage({
             ) : undefined
           }
           gauge={
-            <div className="space-y-3">
-              {barraLimitesLrf && !dadoAConferirLrf && (
-                <ThresholdMeter
-                  value={percentualExibido}
-                  max={barraLimitesLrf.escalaMaxima}
-                  bands={
-                    barraLimitesLrf.exibirMarcadores
-                      ? [
-                          { from: 0, tone: "ok" },
-                          { from: barraLimitesLrf.alerta, tone: "warn" },
-                          { from: barraLimitesLrf.prudencial, tone: "danger" },
-                        ]
-                      : undefined
-                  }
-                  label="Gasto com pessoal sobre a receita"
-                  valueText={`${fmtPercent(percentualExibido, 2)} da receita${barraLimitesLrf.exibirMarcadores ? `; limite de alerta de ${barraLimitesLrf.alertaTexto}; limite prudencial de ${barraLimitesLrf.prudencialTexto}; teto de ${barraLimitesLrf.tetoTexto}` : ""}`}
-                />
-              )}
-              <p className="caption space-y-0.5">
-                {barraLimitesLrf?.exibirMarcadores && (
-                  <span className="flex flex-wrap items-center gap-x-4">
-                    <span className="flex items-center gap-x-2">
-                      <span
-                        aria-hidden="true"
-                        className="bg-ok-fill inline-block h-3 w-3"
-                      />
-                      Dentro do limite
-                    </span>
-                    <span className="flex items-center gap-x-2">
-                      <span
-                        aria-hidden="true"
-                        className="bg-warn-fill inline-block h-3 w-3"
-                      />
-                      Alerta: a partir de {barraLimitesLrf.alertaTexto}
-                    </span>
-                    <span className="flex items-center gap-x-2">
-                      <span
-                        aria-hidden="true"
-                        className="bg-danger-fill inline-block h-3 w-3"
-                      />
-                      Prudencial: a partir de {barraLimitesLrf.prudencialTexto}
-                    </span>
-                    <span>Teto: {barraLimitesLrf.tetoTexto}</span>
-                  </span>
+            (barraLimitesLrf && !dadoAConferirLrf) ||
+            barraLimitesLrf?.exibirMarcadores ? (
+              <div className="space-y-3">
+                {barraLimitesLrf && !dadoAConferirLrf && (
+                  <ThresholdMeter
+                    value={percentualExibido}
+                    max={barraLimitesLrf.escalaMaxima}
+                    bands={
+                      barraLimitesLrf.exibirMarcadores
+                        ? [
+                            { from: 0, tone: "ok" },
+                            { from: barraLimitesLrf.alerta, tone: "warn" },
+                            {
+                              from: barraLimitesLrf.prudencial,
+                              tone: "danger",
+                            },
+                          ]
+                        : undefined
+                    }
+                    label="Gasto com pessoal sobre a receita"
+                    valueText={`${fmtPercent(percentualExibido, 2)} da receita${barraLimitesLrf.exibirMarcadores ? `; limite de alerta de ${barraLimitesLrf.alertaTexto}; limite prudencial de ${barraLimitesLrf.prudencialTexto}; teto de ${barraLimitesLrf.tetoTexto}` : ""}`}
+                  />
                 )}
-              </p>
-            </div>
+                {barraLimitesLrf?.exibirMarcadores && (
+                  <p className="caption space-y-0.5">
+                    {
+                      <span className="flex flex-wrap items-center gap-x-4">
+                        <span className="flex items-center gap-x-2">
+                          <span
+                            aria-hidden="true"
+                            className="bg-ok-fill inline-block h-3 w-3"
+                          />
+                          Dentro do limite
+                        </span>
+                        <span className="flex items-center gap-x-2">
+                          <span
+                            aria-hidden="true"
+                            className="bg-warn-fill inline-block h-3 w-3"
+                          />
+                          Alerta: a partir de {barraLimitesLrf.alertaTexto}
+                        </span>
+                        <span className="flex items-center gap-x-2">
+                          <span
+                            aria-hidden="true"
+                            className="bg-danger-fill inline-block h-3 w-3"
+                          />
+                          Prudencial: a partir de{" "}
+                          {barraLimitesLrf.prudencialTexto}
+                        </span>
+                        <span>Teto: {barraLimitesLrf.tetoTexto}</span>
+                      </span>
+                    }
+                  </p>
+                )}
+              </div>
+            ) : undefined
           }
           footer={
-            <>
-              {rgf && !dadoAConferirLrf && !periodoOcultoLrf ? (
-                <div
-                  className="panel space-y-3"
-                  data-testid="pessoal-lrf-valores"
-                >
-                  <dl className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <dt className="eyebrow">
-                        Gasto com pessoal em 12 meses ({periodoRgfRotulo})
-                      </dt>
-                      <dd className="stat-value">
-                        {fmtCompact(rgf.despesaPessoal12Meses)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="eyebrow">
-                        Receita-base do limite (receita corrente líquida
-                        ajustada)
-                      </dt>
-                      <dd className="stat-value">
-                        {fmtCompact(rgf.receitaCorrenteLiquidaAjustada)}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="caption">
-                    Este gasto é maior que a folha paga, mostrada logo abaixo,
-                    porque a conta da lei é outra: soma os 12 meses até o fim do
-                    período (não só os meses do ano) e inclui os encargos do
-                    empregador, como a contribuição à previdência. A folha do
-                    portal soma só os proventos brutos pagos aos servidores. Não
-                    dá para abrir a diferença item a item com os dados
-                    publicados.{" "}
+            rgf ? (
+              <CardRodape
+                source={
+                  <>
                     <LeiLink
-                      label="Lei de Responsabilidade Fiscal, art. 18"
-                      url={urlLegislacao("lrf", "art18")}
+                      label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
+                      url={FONTES_OFICIAIS.siconfi.url}
                     />
-                  </p>
-                </div>
-              ) : null}
-              {rgf ? (
-                <details className="group" data-testid="pessoal-lrf-detalhes">
-                  <summary className="text-mute2 hover:text-ink flex min-h-11 cursor-pointer items-center gap-1 text-xs font-medium select-none">
-                    Ver detalhes
-                    <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-                  </summary>
-                  <div className="caption space-y-1 pt-1">
-                    <p>{notaFonteLrf}</p>
-                    {limitesLrfDescricao ? (
-                      <p>
-                        A{" "}
-                        <LeiLink
-                          label="Lei de Responsabilidade Fiscal"
-                          url={urlLegislacao("lrf", "art20")}
-                        />{" "}
-                        {limitesLrfDescricao}
-                      </p>
-                    ) : null}
-                    {folhaTrend ? (
-                      <p>
-                        p.p. significa pontos percentuais, a diferença entre
-                        dois percentuais. Por exemplo, de 40% para 46% são 6
-                        p.p.
-                      </p>
-                    ) : null}
-                  </div>
-                </details>
-              ) : (
-                <div className="caption space-y-1">
-                  <p>{notaFonteLrf}</p>
-                  {limitesLrfDescricao ? (
-                    <p>
-                      A{" "}
-                      <LeiLink
-                        label="Lei de Responsabilidade Fiscal"
-                        url={urlLegislacao("lrf", "art20")}
-                      />{" "}
-                      {limitesLrfDescricao}
-                    </p>
-                  ) : null}
-                </div>
-              )}
-              {rgf ? (
-                <CardRodape
-                  source={
-                    <>
-                      <LeiLink
-                        label={`${FONTES_OFICIAIS.siconfi.nome} (Tesouro Nacional)`}
-                        url={FONTES_OFICIAIS.siconfi.url}
-                      />
-                      , Relatório de Gestão Fiscal
-                    </>
-                  }
-                />
-              ) : null}
-            </>
+                    , Relatório de Gestão Fiscal
+                  </>
+                }
+              />
+            ) : null
           }
         />
+        {rgf && !dadoAConferirLrf && !periodoOcultoLrf ? (
+          <div className="panel space-y-3" data-testid="pessoal-lrf-valores">
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <dt className="eyebrow">
+                  Gasto com pessoal em 12 meses ({periodoRgfRotulo})
+                </dt>
+                <dd className="stat-value">
+                  {fmtCompact(rgf.despesaPessoal12Meses)}
+                </dd>
+              </div>
+              <div>
+                <dt className="eyebrow">
+                  Receita-base do limite (receita corrente líquida ajustada)
+                </dt>
+                <dd className="stat-value">
+                  {fmtCompact(rgf.receitaCorrenteLiquidaAjustada)}
+                </dd>
+              </div>
+            </dl>
+            <p className="caption">
+              Este gasto é maior que a folha paga, mostrada logo abaixo, porque
+              a conta da lei é outra: soma os 12 meses até o fim do período (não
+              só os meses do ano) e inclui os encargos do empregador, como a
+              contribuição à previdência. A folha do portal soma só os proventos
+              brutos pagos aos servidores. Não dá para abrir a diferença item a
+              item com os dados publicados.{" "}
+              <LeiLink
+                label="Lei de Responsabilidade Fiscal, art. 18"
+                url={urlLegislacao("lrf", "art18")}
+              />
+            </p>
+          </div>
+        ) : null}
+        {rgf ? (
+          <details className="group" data-testid="pessoal-lrf-detalhes">
+            <summary className="text-mute2 hover:text-ink flex min-h-11 cursor-pointer items-center gap-1 text-xs font-medium select-none">
+              Ver detalhes
+              <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="caption space-y-1 pt-1">
+              <p>{notaFonteLrf}</p>
+              {limitesLrfDescricao ? (
+                <p>
+                  A{" "}
+                  <LeiLink
+                    label="Lei de Responsabilidade Fiscal"
+                    url={urlLegislacao("lrf", "art20")}
+                  />{" "}
+                  {limitesLrfDescricao}
+                </p>
+              ) : null}
+              {folhaTrend ? (
+                <p>
+                  p.p. significa pontos percentuais, a diferença entre dois
+                  percentuais. Por exemplo, de 40% para 46% são 6 p.p.
+                </p>
+              ) : null}
+            </div>
+          </details>
+        ) : (
+          <div className="caption space-y-1">
+            <p>{notaFonteLrf}</p>
+            {limitesLrfDescricao ? (
+              <p>
+                A{" "}
+                <LeiLink
+                  label="Lei de Responsabilidade Fiscal"
+                  url={urlLegislacao("lrf", "art20")}
+                />{" "}
+                {limitesLrfDescricao}
+              </p>
+            ) : null}
+          </div>
+        )}
       </section>
 
       <section
