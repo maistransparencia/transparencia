@@ -249,6 +249,7 @@ export function EmendasEstaduaisBloco({
                   </span>
                 </div>
               ),
+              // Com `renderExpandedRow`, o cartão abre o mesmo `Detalhes` do desktop.
               detalhes: null,
             })}
             renderExpandedRow={(row) => (
