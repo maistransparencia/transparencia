@@ -5333,3 +5333,22 @@ So that "Emendas Pix" is really Pix and the number is not a planned value called
 
 **Dependências:** 29.5.
 
+
+### Story 29.16: Topo e Resposta: o Número que Responde Domina a Página
+
+As a citizen,  
+I want the number that answers the page's question to be the biggest and clearest thing at the top,  
+So that I see the answer at a glance and the source notices do not compete with it.
+
+**Origem:** pedido do Julio em 2026-12-13, ao ver o topo de `/previdencia` (29.9): "o peso das informações está apagado". Proposta da Sally (UX), com mockup em artifact; fonte em `/private/tmp/claude-501/-Volumes-Projects-transparencia/9dce6ab2-2571-43af-930d-6ea78de1dcbc/scratchpad/resposta-previdencia.html` (artifact https://claude.ai/artifact/6rGGK2kvDSEBGWQMj7PZJo).
+
+**Decisões do Julio (2026-12-13):**
+- Aprovada a proposta da Sally como padrão para **todas** as páginas com Resposta (29.3 a 29.9, home heróis equivalentes); novas páginas (29.10, 29.11) já nascem nele.
+- Número da Resposta em **azul** (`text-brand-text`, como Receitas hoje); o `DESIGN.md` é atualizado para aceitar isso, em vez de "tinta, sem cor de marca".
+- Aviso de fonte em dois níveis: **leve** (uma linha com ícone, sem fundo) quando passou do prazo previsto da fonte; **grave** (faixa `AlertBox info` com fundo, como "Dados possivelmente desatualizados") quando o atraso passa de **2 ciclos** da frequência esperada daquela fonte. A regra vive na camada de dados (`frescor-fontes`).
+- No estado "aporte parcial" da Previdência a manchete é o **percentual repassado**, com selo "Estimativa" e o valor em reais abaixo.
+- Subtítulo do `PageHeader` de `mute2` para `mute`; CSV sobe para a ação da linha de Fonte (`CardRodape`); eyebrow do exercício desce para dentro do bloco da Resposta; "sem aporte a cobrar" usa como régua o pago no ano anterior se o dado existir, senão fica sem régua e registra.
+
+**AC:** novo `AnswerBlock` em `packages/ui` (eyebrow, pergunta, número em `stat-value-lg`, texto, régua, notas em `space-y-1`, Fonte) usado por todas as Respostas; `AvisoFonte` com gravidade calculada em `frescor-fontes` (não na tela); `RespostaPrevidencia` troca `frase` por manchete, unidade, achado e estimativa; `DESIGN.md` e `EXPERIENCE.md` registram o padrão; mesmo número e mesma ordem de leitura em todas as páginas; sem literal de município, UF ou ano; textos com `editor-cidadao`; testes de paridade existentes continuam verdes; `llms` pelos modelos.
+
+**Dependências:** 29.3 a 29.9.
