@@ -2,6 +2,7 @@ import {
   CardRodape,
   DenseTable,
   fmtCompact,
+  fmtCurrency,
   fmtPercent,
 } from "@transparencia/ui";
 import type { ReactNode } from "react";
@@ -71,6 +72,29 @@ const leiRpps = {
   url: urlLegislacao("lrf", "art69"),
 };
 
+/** Valor zero não é informação: sem reservado ou sem repassado, o texto diz que não há registro. */
+export function textoAporte(
+  periodo: string,
+  {
+    totalAporteExigido: reservado,
+    totalAporteQuitado: repassado,
+  }: Pick<
+    PrevidenciaPatrimonioHistoricoDiagnostico,
+    "totalAporteExigido" | "totalAporteQuitado"
+  >,
+): string {
+  if (reservado <= 0 && repassado <= 0) {
+    return `${periodo}, não há registro de aporte atuarial reservado no orçamento nem repassado ao instituto.`;
+  }
+  if (reservado <= 0) {
+    return `${periodo}, a Prefeitura repassou ${fmtCompact(repassado)} ao instituto, mas não há registro de aporte atuarial reservado no orçamento.`;
+  }
+  if (repassado <= 0) {
+    return `${periodo}, a Prefeitura reservou ${fmtCompact(reservado)} no orçamento para o aporte atuarial, mas não há registro de repasse.`;
+  }
+  return `${periodo}, a Prefeitura reservou ${fmtCompact(reservado)} no orçamento para o aporte atuarial e repassou ${fmtCompact(repassado)}.`;
+}
+
 /** Itens recolhidos de "Para fiscalizar": as âncoras `#atuarial` e `#patronal` são o `id` do próprio item, que abre ao chegar por link. */
 export function PrevidenciaCausasSection({
   ano,
@@ -107,13 +131,9 @@ export function PrevidenciaCausasSection({
       >
         <div className="space-y-4">
           <div className="space-y-1">
-            <p>
-              {periodo}, a Prefeitura reservou{" "}
-              {fmtCompact(diagnostico.totalAporteExigido)} no orçamento para o
-              aporte atuarial e repassou{" "}
-              {fmtCompact(diagnostico.totalAporteQuitado)}.
-            </p>
-            {diagnostico.hasDeficitAporte ? (
+            <p>{textoAporte(periodo, diagnostico)}</p>
+            {diagnostico.hasDeficitAporte &&
+            diagnostico.totalAporteQuitado > 0 ? (
               <p>
                 Ficaram {fmtCompact(diagnostico.romboAporteNaoRepassado)} sem
                 repasse registrado (
@@ -134,6 +154,27 @@ export function PrevidenciaCausasSection({
                 data={trend}
                 columns={COLUNAS_SERIE}
                 enableExportCsv={false}
+                renderMobileRow={(item) => ({
+                  resumo: (
+                    <div className="space-y-0.5">
+                      <strong>{item.ano}</strong>
+                      <span className="caption numeric block">
+                        Reservado {fmtCurrency(item.aporteExigido)} · Repassado{" "}
+                        {fmtCurrency(item.aporteQuitado)}
+                      </span>
+                    </div>
+                  ),
+                  detalhes: (
+                    <div className="space-y-1 pr-6">
+                      <p className="caption">
+                        Parte repassada: {fmtPercent(item.taxaAdimplencia, 0)}
+                      </p>
+                      <p className="caption">
+                        Dívida amortizada: {fmtCurrency(item.amortizacaoDivida)}
+                      </p>
+                    </div>
+                  ),
+                })}
               />
             </div>
           ) : null}
