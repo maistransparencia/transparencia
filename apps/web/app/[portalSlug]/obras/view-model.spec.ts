@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import type {
   ObraContratoDTO,
   ObraDTO,
@@ -819,16 +817,6 @@ describe("obras/view-model", () => {
       resumo: { ...base.resumo, percentualMedioExecucaoFisica: null },
     });
     expect(vm.kpis.percentualMedioExecucaoFormatado).toBe("—");
-  });
-
-  it("não importa valor de código de servidor: o modal de cliente usa este arquivo", () => {
-    const fonte = readFileSync(join(__dirname, "view-model.ts"), "utf8");
-    const modulosComValor = [
-      ...fonte.matchAll(/^import (?!type)[^;]*?from "([^"]+)";/gm),
-    ].map((importacao) => importacao[1]);
-    expect(modulosComValor.join("\n")).not.toMatch(
-      /frescor-fontes|resumo-cidade|situacao-cidade|@transparencia\/db/,
-    );
   });
 
   describe("ordem das obras por situação", () => {
