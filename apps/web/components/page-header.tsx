@@ -24,7 +24,7 @@ export function PageHeader({
       {eyebrow ? <PageEyebrow>{eyebrow}</PageEyebrow> : null}
       <h1>{title}</h1>
       {lede ? (
-        <p className="text-mute2 max-w-measure leading-relaxed">{lede}</p>
+        <p className="text-mute max-w-measure leading-relaxed">{lede}</p>
       ) : null}
       {children}
     </header>
