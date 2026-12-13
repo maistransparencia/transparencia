@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "../utils/cn";
 import { LeiLink, type LeiLinkProps } from "./lei-link";
 import type { LinkComponent } from "./sidebar";
 
@@ -23,6 +24,8 @@ export interface CardRodapeProps {
   actionLabel?: string;
   /** Ação à direita no lugar do link de `href` (ex.: baixar CSV); mantém o filete e a altura de 44 px. */
   action?: ReactNode;
+  /** No celular, empilha a fonte em cima e a ação embaixo (largura inteira); no desktop, a ação segue à direita. */
+  stackOnMobile?: boolean;
   linkComponent?: LinkComponent;
 }
 
@@ -44,6 +47,7 @@ export function CardRodape({
   href,
   actionLabel = "Ver detalhes",
   action,
+  stackOnMobile = false,
   linkComponent: Link = LinkPadrao,
 }: CardRodapeProps) {
   const uniqueLaws = laws.filter(
@@ -86,7 +90,12 @@ export function CardRodape({
   return (
     <footer
       data-testid="card-rodape"
-      className="border-line flex min-h-11 items-center justify-between gap-3 border-t"
+      className={cn(
+        "border-line flex min-h-11 gap-3 border-t",
+        stackOnMobile
+          ? "flex-col items-start py-1 sm:flex-row sm:items-center sm:justify-between sm:py-0"
+          : "items-center justify-between",
+      )}
     >
       {line ?? <span />}
       {action ?? (

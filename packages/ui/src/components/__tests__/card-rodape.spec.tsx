@@ -126,4 +126,27 @@ describe("CardRodape", () => {
       screen.getByRole("link", { name: "Ver por entidade" }),
     ).toHaveAttribute("href", "/caixa");
   });
+
+  it("com stackOnMobile, empilha fonte e ação no celular e as alinha lado a lado no desktop", () => {
+    render(
+      <CardRodape
+        source="Siconfi"
+        stackOnMobile
+        action={<button type="button">Baixar CSV</button>}
+      />,
+    );
+    const rodape = screen.getByTestId("card-rodape");
+    expect(rodape).toHaveClass("flex-col", "sm:flex-row", "min-h-11");
+    expect(screen.getByRole("button", { name: "Baixar CSV" })).toBeVisible();
+  });
+
+  it("sem stackOnMobile, a linha segue lado a lado", () => {
+    render(
+      <CardRodape
+        source="Siconfi"
+        action={<button type="button">Baixar CSV</button>}
+      />,
+    );
+    expect(screen.getByTestId("card-rodape")).not.toHaveClass("flex-col");
+  });
 });

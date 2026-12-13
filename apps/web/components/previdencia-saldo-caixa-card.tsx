@@ -126,6 +126,7 @@ export function PrevidenciaSaldoCaixaCard({
 
       <CardRodape
         {...fonte}
+        stackOnMobile
         action={
           portalSlug ? (
             <ShowYourWorkButton
