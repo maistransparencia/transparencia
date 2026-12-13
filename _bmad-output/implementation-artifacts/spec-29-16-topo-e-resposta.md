@@ -2,7 +2,7 @@
 title: 'Topo e Resposta: o número que responde domina a página (AnswerBlock)'
 type: 'feature'
 created: '2026-12-13'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0
