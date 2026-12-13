@@ -33,6 +33,7 @@ import {
   carregarFiscalizacaoFederal,
   type FiscalizacaoFederalDados,
 } from "@/lib/fiscalizacao-federal";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 
 export interface EducacaoSearchParams {
   ano?: string;
@@ -93,6 +94,7 @@ export interface RawEducacaoData {
   siope: EducacaoSiopeDTO;
   matriculas: EducacaoMatriculasDTO | null;
   topFornecedores: FornecedorExecucaoItemDTO[];
+  frescorFontes: Awaited<ReturnType<typeof loadSourceFreshnessOrEmpty>>;
   rankingAnosIniciais: EducacaoRankingEstadualDTO | null;
   rankingAnosFinais: EducacaoRankingEstadualDTO | null;
   /** Cidade sem os dados do portal municipal: a página omite o que depende deles. */
@@ -120,6 +122,7 @@ export async function fetchRawEducacaoCoreData(
     siope,
     matriculas,
     topFornecedores,
+    frescorFontes,
   ] = await Promise.all([
     getPortalConfig(tenantSlug),
     getEducacaoMetrics(tenantSlug),
@@ -149,6 +152,7 @@ export async function fetchRawEducacaoCoreData(
       year: targetAno ?? new Date().getFullYear(),
       limit: 5,
     }),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const [rankingAnosIniciais, rankingAnosFinais] = await Promise.all(
@@ -186,6 +190,7 @@ export async function fetchRawEducacaoCoreData(
     siope,
     matriculas,
     topFornecedores,
+    frescorFontes,
     rankingAnosIniciais,
     rankingAnosFinais,
   };

@@ -15,7 +15,6 @@ const CAMINHOS = [
   "components/educacao/contratos-categoria-modal.tsx",
   "components/educacao/educacao-aprendizado-section.tsx",
   "components/educacao/educacao-contratos-section.tsx",
-  "components/educacao/educacao-hero-section.tsx",
   "components/educacao/educacao-historico-section.tsx",
   "components/educacao/educacao-origem-recursos-section.tsx",
   "components/educacao/fonte-recurso-modal.tsx",

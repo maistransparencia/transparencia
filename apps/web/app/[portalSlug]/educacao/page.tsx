@@ -5,6 +5,7 @@ import {
   resumirFiscalizacaoEducacao,
 } from "@transparencia/db";
 import {
+  CardRodape,
   fmtCompact,
   fmtPercent,
   Indicator,
@@ -14,28 +15,47 @@ import {
 import type { Metadata } from "next";
 import { buildFornecedoresLinhas } from "@/app/[portalSlug]/despesas/view-model";
 import { buildEmendasFederaisViewModel } from "@/app/[portalSlug]/emendas/view-model";
+import { buildEducacaoResumoCard } from "@/app/[portalSlug]/view-model";
 import { respostaDoAnoSemProvedor } from "@/components/ano-da-secao-sem-provedor";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { DespesasFornecedoresSection } from "@/components/despesas-fornecedores-section";
 import { EducacaoAprendizadoSection } from "@/components/educacao/educacao-aprendizado-section";
 import { EducacaoContratosSection } from "@/components/educacao/educacao-contratos-section";
-import { EducacaoHeroSection } from "@/components/educacao/educacao-hero-section";
+import { DestaqueMinimo } from "@/components/educacao/educacao-destaques";
+import { EducacaoIndicadoresApoio } from "@/components/educacao/educacao-indicadores-apoio";
+import { EducacaoMemoriaCalculo } from "@/components/educacao/educacao-memoria-calculo";
 import { EducacaoOrigemRecursosSection } from "@/components/educacao/educacao-origem-recursos-section";
+import { EducacaoResposta } from "@/components/educacao/educacao-resposta";
+import { FONTE_SIOPE } from "@/components/educacao/educacao-textos";
 import { EmendasSection } from "@/components/emendas-section";
 import { EvolucaoAnual } from "@/components/evolucao-anual";
 import { FiscalizacaoFederalArea } from "@/components/fiscalizacao-federal-area";
+import { LeiLink, type LeiLinkProps } from "@/components/lei-e-fonte";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { TEXTOS_SEM_DADO_NO_ANO } from "@/lib/ano-padrao-secao";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import {
+  perguntaDaSerie,
   pickTense,
-  tituloDaSerie,
   tituloDoExercicio,
 } from "@/lib/escopo-bloco";
 import { createPortalMetadata } from "@/lib/metadata";
+import { respostaEducacao } from "@/lib/situacao-cidade";
 import { loadEducacaoData } from "./loader";
 import { buildEducacaoViewModel } from "./view-model";
 
 export const dynamic = "force-dynamic";
+
+const leiDoMinimo = (minimo: {
+  baseLegal: string | null;
+  urlBaseLegal: string | null;
+}): LeiLinkProps[] =>
+  minimo.baseLegal && minimo.urlBaseLegal
+    ? [{ label: minimo.baseLegal, url: minimo.urlBaseLegal }]
+    : [];
 
 interface EducacaoPageProps {
   params: Promise<{ portalSlug: string }>;
@@ -143,29 +163,75 @@ export default async function EducacaoPage({
   const resumoContratos = `${pluralizar(resumo.contratos.quantidade, "contrato", "contratos")} · ${fmtCompact(resumo.contratos.valorTotalContratos)} contratados, sem contar acréscimos`;
   const resumoFornecedores = `${pluralizar(resumo.fornecedores.quantidade, "fornecedor", "maiores fornecedores")} · ${fmtCompact(resumo.fornecedores.totalPago)} pagos`;
 
+  const resposta = respostaEducacao({
+    educacaoResumo: buildEducacaoResumoCard(rawData.resumo, selectedYear),
+    minimoEducacao: rawData.siope?.minimos.mde ?? null,
+    ano: selectedYear,
+    isCurrentYear,
+  });
+  const { seloFonte, minimosLegais } = viewModel;
+  const rodape = <CardRodape {...sourceLineProps(seloFonte)} />;
+  const rodapeSiope = (
+    <CardRodape
+      laws={[
+        ...leiDoMinimo(minimosLegais.mde),
+        ...leiDoMinimo(minimosLegais.fundebProfissionais),
+      ]}
+      source={<LeiLink label={FONTE_SIOPE} url={FONTES_OFICIAIS.siope.url} />}
+    />
+  );
+  const anosDaSerie = viewModel.serieAnual.map((ponto) => ponto.ano);
+
   return (
-    <div className="space-y-12 pb-12">
-      <div className="space-y-8">
-        <EducacaoHeroSection
-          ano={selectedYear}
-          isCurrentYear={isCurrentYear}
-          partialPeriod={partialPeriod}
-          minimosLegais={viewModel.minimosLegais}
-          execucao={execucao}
-          portalUrl={viewModel.portalUrl}
-          valorPorAluno={viewModel.valorPorAluno}
-          alunosRede={viewModel.alunosRede ?? null}
-          aprendizado={viewModel.aprendizado}
-          emendasResumo={emendas.lista.length > 0 ? resumo.emendas : null}
-          semPortalMunicipal={rawData.semPortalMunicipal}
-        />
-      </div>
+    <div className="space-y-8 pb-12">
+      <PageHeader
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+        title="Educação"
+        lede="Quanto a Prefeitura investe em educação, se cumpre o mínimo exigido por lei e se as crianças estão aprendendo."
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
+
+      <EducacaoResposta resposta={resposta} />
 
       <EducacaoAprendizadoSection
         aprendizado={viewModel.aprendizado}
         historico={viewModel.historico}
         initialEtapa={viewModel.selectedEtapa}
       />
+
+      <section
+        id="minimo-educacao"
+        aria-label="Mínimos exigidos em educação"
+        data-testid="educacao-resumo-destaque"
+        className="space-y-4"
+      >
+        <SectionHeader
+          title="A Prefeitura aplica o mínimo exigido em educação?"
+          description="A Constituição manda aplicar um mínimo da receita de impostos em ensino e destinar parte do Fundeb aos salários dos profissionais da educação. O mínimo vale para o que a Prefeitura aplica, não para o que recebe."
+        />
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+          <DestaqueMinimo view={minimosLegais} kind="mde" />
+          <DestaqueMinimo view={minimosLegais} kind="fundebProfissionais" />
+        </div>
+        {rodapeSiope}
+      </section>
+
+      <section id="valor-por-aluno" className="space-y-4">
+        <SectionHeader
+          title="Quanto a Prefeitura investe por aluno?"
+          description="Valores em reais da época, sem correção pela inflação."
+        />
+        <EducacaoIndicadoresApoio
+          valorPorAluno={viewModel.valorPorAluno}
+          alunosRede={viewModel.alunosRede ?? null}
+        />
+        {rodapeSiope}
+      </section>
 
       {viewModel.origemRecursos && (
         <EducacaoOrigemRecursosSection
@@ -176,9 +242,9 @@ export default async function EducacaoPage({
       {!rawData.semPortalMunicipal && (
         <section id="evolucao-educacao" className="space-y-6">
           <SectionHeader
-            title={tituloDaSerie(
-              "Como mudou ao longo dos anos",
-              viewModel.serieAnual.map((ponto) => ponto.ano),
+            title={perguntaDaSerie(
+              "Quanto a Prefeitura reservou e pagou em educação a cada ano",
+              anosDaSerie,
             )}
             description="Reservado e pago em educação, ano a ano. A diferença é o que ainda não saiu do caixa."
           />
@@ -188,6 +254,14 @@ export default async function EducacaoPage({
             partialYear={isCurrentYear ? selectedYear : undefined}
             mensagemVazia="Sem execução da educação registrada para comparar os anos."
           />
+          <EducacaoMemoriaCalculo
+            ano={selectedYear}
+            isCurrentYear={isCurrentYear}
+            partialPeriod={partialPeriod}
+            execucao={execucao}
+            portalUrl={viewModel.portalUrl}
+          />
+          {rodape}
         </section>
       )}
 
@@ -198,12 +272,9 @@ export default async function EducacaoPage({
           emendas={emendasFederais}
         />
       ) : (
-        <div id="para-fiscalizar" className="scroll-mt-20 space-y-2">
-          <SectionHeader
-            title="Para fiscalizar"
-            description={`Para conferir ${emendas.lista.length > 0 ? "emenda por emenda, " : ""}contrato por contrato e fornecedor por fornecedor.`}
-          />
-
+        <ParaFiscalizarSection
+          description={`Para conferir ${emendas.lista.length > 0 ? "emenda por emenda, " : ""}contrato por contrato e fornecedor por fornecedor.`}
+        >
           {(emendas.lista.length > 0 ||
             emendasEstaduais.situacao === "com_emendas") && (
             <EmendasSection
@@ -212,7 +283,7 @@ export default async function EducacaoPage({
               ano={selectedYear}
               emendasStats={emendas}
               portalSlug={viewModel.portalSlug}
-              titulo="Emendas na educação"
+              titulo="Quais emendas chegaram para a educação?"
               descricao="Recursos que deputados e senadores destinaram à educação do município."
               emendasEstaduais={emendasEstaduais}
               fontes={fontesEmendas}
@@ -232,14 +303,14 @@ export default async function EducacaoPage({
 
           <SectionWithHeader
             id="fornecedores-educacao"
-            title={tituloDoExercicio(
+            title={`${tituloDoExercicio(
               pickTense(
                 isCurrentYear,
                 "Quem recebe o dinheiro da educação",
                 "Quem recebeu o dinheiro da educação",
               ),
               selectedYear,
-            )}
+            )}?`}
             summary={
               fornecedoresLinhas.length > 0
                 ? resumoFornecedores
@@ -274,7 +345,7 @@ export default async function EducacaoPage({
               </p>
             )}
           </SectionWithHeader>
-        </div>
+        </ParaFiscalizarSection>
       )}
     </div>
   );

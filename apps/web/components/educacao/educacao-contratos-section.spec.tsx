@@ -133,7 +133,9 @@ describe("EducacaoContratosSection - cards por categoria", () => {
 
   it("as leis ficam na linha de fonte, abertas por Base legal:, com link oficial, fora da frase da descrição", () => {
     renderSecao(contratos);
-    const secao = screen.getByRole("region", { name: "Como o Fundo contrata" });
+    const secao = screen.getByRole("region", {
+      name: "Que serviços a educação tem contratados",
+    });
     const lei = within(secao).getByRole("link", {
       name: /Lei nº 11.947\/2009/,
     });

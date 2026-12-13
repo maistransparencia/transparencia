@@ -2,7 +2,6 @@ import {
   CardRodape,
   fmtCompact,
   fmtPercent,
-  SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
 import type { EducacaoExecucaoAnoView } from "@/app/[portalSlug]/educacao/view-model";
@@ -61,16 +60,14 @@ export function EducacaoMemoriaCalculo({
   ];
 
   return (
-    <section
-      aria-label="Quanto a Prefeitura gastou em educação"
-      className="space-y-5"
-      data-testid="gasto-educacao"
-    >
-      <SectionHeader
-        title="Quanto do que a Prefeitura reservou para a educação já foi pago?"
-        description="O gasto passa por três etapas. Cada barra mostra quanto já chegou nela."
-      />
-      <dl className="space-y-5">
+    <details data-testid="gasto-educacao" className="space-y-5">
+      <summary className="text-ink cursor-pointer text-sm font-semibold select-none">
+        Ver detalhes: do reservado ao pago
+      </summary>
+      <p className="caption mt-3">
+        O gasto passa por três etapas. Cada barra mostra quanto já chegou nela.
+      </p>
+      <dl className="mt-5 space-y-5">
         {etapas.map((etapa) => (
           <div key={etapa.chave} className="space-y-1.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -97,7 +94,7 @@ export function EducacaoMemoriaCalculo({
           </div>
         ))}
       </dl>
-      <p className="caption">
+      <p className="caption mt-5">
         Reservar não é pagar. O total soma todas as despesas de educação da
         Prefeitura. O percentual do mínimo constitucional vem do SIOPE e usa
         outro cálculo.
@@ -115,6 +112,6 @@ export function EducacaoMemoriaCalculo({
           )
         }
       />
-    </section>
+    </details>
   );
 }

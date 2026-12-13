@@ -320,7 +320,10 @@ export function EmendasSection({
       id={id}
       summary={resumo}
       eyebrow={`${countEmendas} ${countEmendas === 1 ? "emenda" : "emendas"} · exercício ${ano}`}
-      title={tituloDoExercicio(titulo, ano)}
+      title={
+        tituloDoExercicio(titulo.replace(/\?$/, ""), ano) +
+        (titulo.endsWith("?") ? "?" : "")
+      }
       description={`${descricao} O que importa não é só quanto foi autorizado, mas se esse dinheiro chegou e foi usado.`}
     >
       {countEmendas > 0 && (

@@ -10,6 +10,10 @@ vi.mock("./educacao-historico-section", () => ({
   EducacaoHistoricoSection: () => <div data-testid="historico" />,
 }));
 
+vi.mock("./educacao-destaques", () => ({
+  DestaqueIdeb: () => <div data-testid="destaque-ideb" />,
+}));
+
 const etapa = {} as AprendizadoEtapa;
 
 describe("EducacaoAprendizadoSection", () => {
@@ -31,12 +35,13 @@ describe("EducacaoAprendizadoSection", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", {
-        name: "Aprendizado dos alunos (2019–2023)",
+        name: "As crianças da rede municipal estão aprendendo, de 2019 a 2023?",
       }),
     ).toBeTruthy();
     expect(
       screen.getByText(/Nota do IDEB, de 0 a 10, medida a cada dois anos/),
     ).toBeTruthy();
+    expect(screen.getAllByTestId("destaque-ideb")).toHaveLength(2);
     expect(screen.getByTestId("historico")).toBeTruthy();
     expect(container.querySelector("dt")).toBeNull();
   });

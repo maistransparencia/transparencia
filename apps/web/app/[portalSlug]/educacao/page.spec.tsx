@@ -321,6 +321,7 @@ function makeRawEducacaoData(
         pagoSemPessoal: 32_000_000,
       },
     ],
+    frescorFontes: [],
     topFornecedores: [
       {
         fornecedorNome: "FORNECEDORA GERAL DA EDUCACAO LTDA",
@@ -361,11 +362,11 @@ describe("EducacaoPage (Server Component)", () => {
     render(PageComponent);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "Educação: quanto a Prefeitura investe e se as crianças aprendem",
+      "Educação",
     );
 
     const destaque = screen.getByRole("region", {
-      name: /^Mínimos constitucionais da educação em \d{4}$/,
+      name: "Mínimos exigidos em educação",
     });
     expect(
       within(destaque).getByText(
@@ -399,13 +400,15 @@ describe("EducacaoPage (Server Component)", () => {
       .getAllByRole("heading", { level: 2 })
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual([
-      "Quanto do que a Prefeitura reservou para a educação já foi pago?",
-      "Aprendizado dos alunos (2021–2025)",
-      "Como mudou ao longo dos anos (2024–2025)",
+      "A educação da cidade está melhorando?",
+      "As crianças da rede municipal estão aprendendo, de 2021 a 2025?",
+      "A Prefeitura aplica o mínimo exigido em educação?",
+      "Quanto a Prefeitura investe por aluno?",
+      "Quanto a Prefeitura reservou e pagou em educação a cada ano, de 2024 a 2025?",
       "Para fiscalizar",
-      "Como o Fundo contratou em 2025",
+      "Que serviços a educação tinha contratados em 2025?",
       "Ver todos os contratos",
-      "Quem recebeu o dinheiro da educação em 2025",
+      "Quem recebeu o dinheiro da educação em 2025?",
     ]);
 
     expect(screen.queryByTestId("trofeu-civico-card")).not.toBeInTheDocument();
@@ -460,12 +463,10 @@ describe("EducacaoPage (Server Component)", () => {
     expect(
       Array.from(frase.querySelectorAll("strong")).map((n) => n.textContent),
     ).toEqual(["46º lugar", "Subiu 43 posições"]);
-    expect(within(secao).queryByText("Nota do IDEB")).toBeNull();
     expect(
       within(secao).getByText("Média da rede pública do Brasil"),
     ).toBeInTheDocument();
     expect(within(secao).queryByText(/Meta do MEC/)).toBeNull();
-    expect(within(secao).queryByRole("meter")).toBeNull();
   });
 
   it.each([
@@ -533,7 +534,7 @@ describe("EducacaoPage (Server Component)", () => {
     expect(screen.queryByText("Para fiscalizar")).toBeNull();
   });
 
-  it("mantém o hero no topo e põe o aprendizado logo depois, antes das seções financeiras", async () => {
+  it("mantém o topo da página e põe o aprendizado logo depois, antes das seções financeiras", async () => {
     loadEducacaoDataMock.mockResolvedValue(makeRawEducacaoData());
     render(
       await EducacaoPage({
@@ -547,7 +548,7 @@ describe("EducacaoPage (Server Component)", () => {
     const hero = screen.getByRole("heading", { level: 1 });
     const financeira = screen.getByRole("heading", {
       level: 2,
-      name: /^Como mudou ao longo dos anos/,
+      name: /^Quanto a Prefeitura reservou e pagou em educação a cada ano/,
     });
     expect(
       hero.compareDocumentPosition(secao) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -778,19 +779,15 @@ describe("EducacaoPage (Server Component)", () => {
     expect(
       screen.getByRole("heading", {
         level: 2,
-        name: /^Emendas na educação em \d{4}$/,
+        name: /^Quais emendas chegaram para a educação em \d{4}\?$/,
       }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/^Emendas parlamentares destinadas à Saúde em \d{4}$/),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("emendas-resumo-educacao")).toBeInTheDocument();
     const secaoEmendas = document.querySelector("section#emendas-educacao");
     expect(secaoEmendas?.querySelector("details")).not.toHaveAttribute("open");
     expect(secaoEmendas).toHaveTextContent(/1 emenda · .* autorizados/);
-    expect(
-      document.querySelector('a[href="#emendas-educacao"]'),
-    ).not.toBeNull();
     expect(screen.getByText(/emenda por emenda/)).toBeInTheDocument();
   });
 
@@ -836,11 +833,11 @@ describe("EducacaoPage (Server Component)", () => {
     expect(
       screen.queryByRole("heading", {
         level: 2,
-        name: /^Emendas na educação em \d{4}$/,
+        name: /^Quais emendas chegaram para a educação em \d{4}\?$/,
       }),
     ).not.toBeInTheDocument();
   });
-  it("exibe O que entrou antes de Como mudou ao longo dos anos", async () => {
+  it("exibe a origem dos recursos antes da evolução anual", async () => {
     loadEducacaoDataMock.mockResolvedValue(
       makeRawEducacaoData({
         origemRecursos: {
@@ -881,7 +878,7 @@ describe("EducacaoPage (Server Component)", () => {
     });
     const evolucao = screen.getByRole("heading", {
       level: 2,
-      name: /^Como mudou ao longo dos anos/,
+      name: /^Quanto a Prefeitura reservou e pagou em educação a cada ano/,
     });
     expect(
       origem.compareDocumentPosition(evolucao) &
@@ -890,7 +887,7 @@ describe("EducacaoPage (Server Component)", () => {
     expect(
       within(origem).getByRole("heading", {
         level: 2,
-        name: /^O que entrou em \d{4}$/,
+        name: /^De onde vem o dinheiro da educação em \d{4}\?$/,
       }),
     ).toBeInTheDocument();
   });
@@ -969,7 +966,7 @@ describe("EducacaoPage (Server Component)", () => {
       ).toBeInTheDocument();
     });
 
-    it("a ressalva de comparação com anos fechados aparece uma vez", async () => {
+    it("o ano em andamento fica dito no período do topo, sem parágrafo solto", async () => {
       loadEducacaoDataMock.mockResolvedValue(
         makeRawEducacaoData({
           context: {
@@ -985,9 +982,73 @@ describe("EducacaoPage (Server Component)", () => {
           searchParams: Promise.resolve({}),
         }),
       );
-      const ocorrencias =
-        container.textContent?.match(/não dá para compará-los com anos/g) ?? [];
-      expect(ocorrencias).toHaveLength(1);
+      expect(container.textContent).toMatch(/^Exercício 2025/);
+      expect(container.textContent).not.toMatch(/não dá para compará-los/);
     });
+  });
+});
+
+describe("EducacaoPage: Resposta e Para fiscalizar", () => {
+  const renderizar = async (
+    overrides: Parameters<typeof makeRawEducacaoData>[0] = {},
+  ) => {
+    loadEducacaoDataMock.mockResolvedValue(makeRawEducacaoData(overrides));
+    return render(
+      await EducacaoPage({
+        params: Promise.resolve({ portalSlug: "porciuncula-rj" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+  };
+
+  it("o primeiro h2 é a pergunta da Resposta, com a nota do Ideb e o ciclo anterior", async () => {
+    await renderizar();
+    const primeiro = screen.getAllByRole("heading", { level: 2 })[0];
+    expect(primeiro.textContent).toBe("A educação da cidade está melhorando?");
+    const resposta = screen.getByTestId("educacao-destaque");
+    expect(within(resposta).getByText("5,9")).toBeInTheDocument();
+    expect(
+      within(resposta).getByText(
+        "Subiu +1,4 ponto desde o ciclo anterior (4,5).",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(resposta).getByText("46º entre 92 municípios do estado no Ideb"),
+    ).toBeInTheDocument();
+  });
+
+  it("a Resposta vem antes de qualquer bloco financeiro", async () => {
+    await renderizar();
+    const resposta = screen.getByTestId("educacao-destaque");
+    const minimo = screen.getByTestId("educacao-resumo-destaque");
+    expect(
+      resposta.compareDocumentPosition(minimo) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("sem nota do Ideb, a Resposta mostra — e diz o motivo", async () => {
+    await renderizar({ resumo: null });
+    const resposta = screen.getByTestId("educacao-destaque");
+    expect(within(resposta).getByText("—")).toBeInTheDocument();
+    expect(within(resposta).getByText(/ainda não foi publicado/)).toBeTruthy();
+  });
+
+  it("Para fiscalizar recolhe os itens, com pergunta e resumo", async () => {
+    await renderizar();
+    const fiscalizar = document.querySelector("section#para-fiscalizar");
+    expect(fiscalizar).not.toBeNull();
+    expect(
+      (fiscalizar as Element).querySelector("#fornecedores-educacao details"),
+    ).not.toHaveAttribute("open");
+  });
+
+  it("o CSV dos contratos é um link no fim da lista, não botão da barra de busca", async () => {
+    await renderizar();
+    expect(
+      screen.getAllByRole("button", {
+        name: "Baixar os contratos (planilha CSV)",
+      }),
+    ).toHaveLength(1);
   });
 });
