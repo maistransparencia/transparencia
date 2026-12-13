@@ -123,6 +123,7 @@ function makeRaw(
         { rotulo: "Repassado", quantidade: 400, tom: "ok" },
         { rotulo: "Ainda falta", quantidade: 100, tom: "warn" },
       ],
+      contexto: null,
       nota: "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.",
     },
     portalConfig: {

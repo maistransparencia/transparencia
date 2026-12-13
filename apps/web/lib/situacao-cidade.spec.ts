@@ -855,6 +855,19 @@ describe("respostaPrevidencia", () => {
     expect(resposta.pergunta).toContain("está repassando");
   });
 
+  it("quase tudo repassado lembra o que a barra mede; repasse baixo não", () => {
+    const quase = respostaPrevidencia({ ...base, totalAporteQuitado: 960_000 });
+    expect(quase.contexto).toContain(
+      "Se o reservado for menor que o necessário",
+    );
+    const acima = respostaPrevidencia({
+      ...base,
+      totalAporteQuitado: 1_500_000,
+    });
+    expect(acima.contexto).not.toBeNull();
+    expect(respostaPrevidencia(base).contexto).toBeNull();
+  });
+
   it("repasse acima do exigido limita a barra e diz que repassou mais", () => {
     const resposta = respostaPrevidencia({
       ...base,

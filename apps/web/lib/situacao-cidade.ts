@@ -1036,8 +1036,16 @@ export interface RespostaPrevidencia {
   /** Aporte devido x repassado; vazia fora do estado "aporte". */
   segmentos: BarraSegmento[];
   /** Nota de que o valor reservado é o ponto de partida, não o cálculo do instituto; só quando o número aparece. */
+  /** Com quase tudo repassado: a barra mede o reservado, não a necessidade do instituto. */
+  contexto: string | null;
   nota: string | null;
 }
+
+/** A partir daqui a barra parece "em dia"; o texto lembra o que ela mede. */
+const PERCENTUAL_REPASSE_QUASE_TOTAL = 95;
+
+const CONTEXTO_REPASSE_QUASE_TOTAL =
+  "Isso mostra que o valor reservado foi repassado. Se o reservado for menor que o necessário, a barra não mostra.";
 
 const NOTA_APORTE_ESTIMADO =
   "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.";
@@ -1063,6 +1071,7 @@ export const respostaPrevidencia = (
       ),
       frase: `${fmtCompact(entrada.saldoCaixa)} em caixa e aplicações, segundo o que a Prefeitura enviou ao Tesouro Nacional (Siconfi).`,
       segmentos: [],
+      contexto: null,
       nota: "Os dados atuariais do instituto vêm do portal da cidade e ainda não estão aqui.",
     };
   }
@@ -1101,6 +1110,11 @@ export const respostaPrevidencia = (
           tom: "warn",
         },
       ],
+      contexto:
+        (totalAporteQuitado / totalAporteExigido) * 100 >=
+        PERCENTUAL_REPASSE_QUASE_TOTAL
+          ? CONTEXTO_REPASSE_QUASE_TOTAL
+          : null,
       nota: NOTA_APORTE_ESTIMADO,
     };
   }
@@ -1111,6 +1125,7 @@ export const respostaPrevidencia = (
       pergunta,
       frase: `${fmtCompact(totalPago)} pagos com previdência e encargos em ${selectedYear}. O portal não registra aporte atuarial a cobrar no ano.`,
       segmentos: [],
+      contexto: null,
       nota: null,
     };
   }
@@ -1119,6 +1134,7 @@ export const respostaPrevidencia = (
     pergunta,
     frase: `O portal não tem pagamentos com previdência para o ${siglaInstituto} em ${selectedYear}.`,
     segmentos: [],
+    contexto: null,
     nota: null,
   };
 };

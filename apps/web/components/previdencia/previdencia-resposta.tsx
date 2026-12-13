@@ -17,6 +17,9 @@ export function PrevidenciaResposta({
     <section className="space-y-4" data-testid="previdencia-resposta">
       <SectionHeader title={resposta.pergunta} />
       <p className="lead max-w-none">{resposta.frase}</p>
+      {resposta.contexto ? (
+        <p className="caption">{resposta.contexto}</p>
+      ) : null}
       {resposta.segmentos.length > 0 ? (
         <BarraSegmentada
           label="Aporte atuarial: o que a Prefeitura reservou no orçamento e o que repassou"
