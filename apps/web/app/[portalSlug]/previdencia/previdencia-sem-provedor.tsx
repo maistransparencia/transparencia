@@ -84,31 +84,33 @@ export async function PrevidenciaSemProvedor({
     isCurrentYear,
     saldoCaixa,
   });
-  const rodape = (
-    <CardRodape
-      source={
-        <LeiLink
-          label={FONTES_OFICIAIS.siconfi.nome}
-          url={FONTES_OFICIAIS.siconfi.url}
-        />
-      }
-    />
-  );
+  const fonteCaixa = {
+    source: (
+      <LeiLink
+        label={FONTES_OFICIAIS.siconfi.nome}
+        url={FONTES_OFICIAIS.siconfi.url}
+      />
+    ),
+  };
+  const rodape = <CardRodape {...fonteCaixa} />;
 
   return (
     <div className="space-y-8 pb-12">
       <PageHeader
-        eyebrow={formatExercisePeriod(selectedYear, isCurrentYear)}
         title="Previdência"
         lede="Quanto dinheiro o instituto de aposentadoria dos servidores tem guardado."
       />
-      <PrevidenciaResposta resposta={resposta} rodape={rodape} />
+      <PrevidenciaResposta
+        resposta={resposta}
+        eyebrow={formatExercisePeriod(selectedYear, isCurrentYear)}
+        rodape={rodape}
+      />
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={posicaoFinanceira}
         ano={selectedYear}
         isCurrentYear={isCurrentYear}
         portalSlug={portalSlug}
-        rodape={rodape}
+        fonte={fonteCaixa}
       />
       {patrimonioHistorico.length > 0 ? (
         <PrevidenciaPatrimonioHistoricoSection

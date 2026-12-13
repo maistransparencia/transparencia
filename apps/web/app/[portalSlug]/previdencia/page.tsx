@@ -131,29 +131,31 @@ export default async function PrevidenciaPage({
   const rodapePortal = (laws: { label: string; url: string }[] = []) => (
     <CardRodape {...sourceLineProps(seloFonte)} laws={laws} />
   );
-  const rodapeCaixa = (
-    <CardRodape
-      {...sourceLineProps(seloCaixa)}
-      source={
-        <LeiLink
-          label={FONTES_OFICIAIS.siconfi.nome}
-          url={FONTES_OFICIAIS.siconfi.url}
-        />
-      }
-    />
-  );
+  const fonteCaixa = {
+    ...sourceLineProps(seloCaixa),
+    source: (
+      <LeiLink
+        label={FONTES_OFICIAIS.siconfi.nome}
+        url={FONTES_OFICIAIS.siconfi.url}
+      />
+    ),
+  };
+  const rodapeCaixa = <CardRodape {...fonteCaixa} />;
 
   return (
     <div className="space-y-8 pb-12">
       <PageHeader
-        eyebrow={eyebrow}
         title="Previdência"
         lede={`Quanto a Prefeitura repassa ao ${previdenciaNome} (${previdenciaSigla}) e quanto dinheiro o instituto tem guardado para pagar aposentadorias.`}
       >
         <AvisoFonte selo={seloFonte} />
       </PageHeader>
 
-      <PrevidenciaResposta resposta={resposta} rodape={rodapePortal()} />
+      <PrevidenciaResposta
+        resposta={resposta}
+        eyebrow={eyebrow}
+        rodape={rodapePortal()}
+      />
 
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={viewModel.posicaoFinanceira}
@@ -161,7 +163,7 @@ export default async function PrevidenciaPage({
         isCurrentYear={isCurrentYear}
         portalSlug={portalSlug}
         previdenciaSigla={previdenciaSigla}
-        rodape={rodapeCaixa}
+        fonte={fonteCaixa}
       />
 
       {viewModel.patrimonioHistoricoResumo.serie.length > 0 && (

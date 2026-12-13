@@ -117,14 +117,17 @@ function makeRaw(
       estado: "aporte",
       pergunta:
         "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
-      frase:
-        "Dos R$ 500 que a Prefeitura reservou no orçamento para o aporte atuarial, ela repassou R$ 400 (80%).",
+      manchete: "80%",
+      unidade: "do aporte reservado no orçamento foi repassado",
+      achado: "Repassado R$ 400 de R$ 500 reservados. Faltam R$ 100.",
+      estimativa: true,
       segmentos: [
         { rotulo: "Repassado", quantidade: 400, tom: "ok" },
-        { rotulo: "Ainda falta", quantidade: 100, tom: "warn" },
+        { rotulo: "Falta repassar", quantidade: 100, tom: "warn" },
       ],
-      contexto: null,
-      nota: "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.",
+      notas: [
+        "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.",
+      ],
     },
     portalConfig: {
       portalSlug: "porciuncula-rj",
@@ -240,6 +243,47 @@ describe("PrevidenciaPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /Aporte atuarial/ })).toBeVisible();
     expect(screen.queryByText("Merece atenção")).not.toBeInTheDocument();
+  });
+
+  it("a Resposta traz o exercício, o percentual repassado em stat-value-lg, o selo Estimativa e o valor em reais", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
+
+    const { container } = render(await PrevidenciaPage(props));
+
+    const resposta = within(screen.getByTestId("previdencia-resposta"));
+    expect(resposta.getByText("Exercício 2024")).toHaveClass("eyebrow");
+    expect(resposta.getByText("80%")).toHaveClass("stat-value-lg");
+    expect(resposta.getByText("Estimativa")).toBeInTheDocument();
+    expect(resposta.getByText(/Faltam R\$ 100/)).toBeInTheDocument();
+    expect(
+      resposta.getByRole("link", { name: /Lei 9\.717\/1998/ }),
+    ).toBeInTheDocument();
+    // O exercício saiu do topo: só o AnswerBlock o mostra, e há um único stat-value-lg.
+    expect(screen.getAllByText("Exercício 2024")).toHaveLength(1);
+    expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
+  });
+
+  it("no ano em andamento o exercício dentro da Resposta diz que é parcial", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(
+      makeRaw({
+        context: { selectedYear: 2030, isCurrentYear: true },
+        portalConfig: {
+          portalSlug: "porciuncula-rj",
+          displayName: "Prefeitura de Porciúncula",
+          baseHost: "https://portal.exemplo",
+          dataExtracaoDate: new Date("2030-11-20T12:00:00Z"),
+          previdencia: { habilitado: true, sigla: "CAPREM", nome: "Fundo" },
+        },
+      }),
+    );
+
+    render(await PrevidenciaPage(props));
+
+    expect(
+      within(screen.getByTestId("previdencia-resposta")).getByText(
+        "Exercício 2030 (parcial, Jan–Nov)",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("usa o nome do instituto do tenant, sem literal", async () => {
