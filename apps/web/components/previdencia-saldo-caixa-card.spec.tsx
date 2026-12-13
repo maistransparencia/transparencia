@@ -80,25 +80,39 @@ describe("PrevidenciaSaldoCaixaCard", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
-  it("oferece o CSV como link no fim do bloco, não como menu", () => {
+  it("oferece o CSV como ação da linha de Fonte, não como menu", () => {
     render(
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={samplePosicao}
         ano={2024}
         portalSlug="porciuncula-rj"
-        rodape={<p>Fonte: Siconfi</p>}
+        fonte={{ source: "Siconfi", verifiedOn: "12/11/2026" }}
       />,
     );
 
+    const rodape = screen.getByTestId("card-rodape");
+    expect(rodape).toHaveTextContent("Fonte: Siconfi");
     const csv = screen.getByRole("button", {
       name: /Baixar o caixa do instituto de 2024/,
     });
-    const fonte = screen.getByText("Fonte: Siconfi");
-    expect(
-      csv.compareDocumentPosition(fonte) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(rodape).toContainElement(csv);
+    expect(rodape).toHaveClass("border-t");
     expect(
       screen.queryByRole("button", { name: /opções|menu/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem portalSlug mostra só a Fonte, sem CSV", () => {
+    render(
+      <PrevidenciaSaldoCaixaCard
+        posicaoFinanceira={samplePosicao}
+        ano={2024}
+        fonte={{ source: "Siconfi" }}
+      />,
+    );
+    expect(screen.getByText("Fonte: Siconfi")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Baixar/ }),
     ).not.toBeInTheDocument();
   });
 
