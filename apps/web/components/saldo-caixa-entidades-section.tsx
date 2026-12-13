@@ -92,14 +92,14 @@ export function SaldoCaixaEntidadesSection({
       <ExternalLink className="h-3 w-3 shrink-0" />
     </a>
   );
-  const linkConstituicaoArt167 = (
+  const linkLeiRegimeProprio = (
     <a
-      href={urlLegislacao("constituicao", "art167")}
+      href={urlLegislacao("lei9717", "art1iii")}
       target="_blank"
       rel="noopener noreferrer"
       className="text-brand-text inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
     >
-      <span>Constituição Federal, art. 167, XI</span>
+      <span>Lei 9.717/1998, art. 1º, III</span>
       <ExternalLink className="h-3 w-3 shrink-0" />
     </a>
   );
@@ -113,7 +113,7 @@ export function SaldoCaixaEntidadesSection({
   const subtituloPrevidencia = (
     <>
       Patrimônio financeiro exclusivo da previdência própria (RPPS), separado do
-      caixa geral do município ({linkConstituicaoArt167}).
+      caixa geral do município ({linkLeiRegimeProprio}).
     </>
   );
   const tituloPadrao = isPrevidencia
@@ -251,7 +251,7 @@ export function SaldoCaixaEntidadesSection({
               </span>{" "}
               Servem para pagar aposentadorias e pensões e formar reservas, e
               não podem cobrir despesas de outros órgãos da prefeitura (
-              {linkConstituicaoArt167}).
+              {linkLeiRegimeProprio}).
             </div>
           </AlertBox>
         ) : (
