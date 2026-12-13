@@ -1005,3 +1005,119 @@ export function buildSituacaoCidadeCards(
     montarCardLicitacoes(params),
   ].filter((card): card is SituacaoCidadeCardModel => card !== null);
 }
+
+export type EstadoRespostaPrevidencia =
+  | "aporte"
+  | "repasse_total"
+  | "sem_repasse"
+  | "caixa";
+
+export type PrevidenciaRespostaEntrada =
+  | {
+      escopo: "aporte";
+      selectedYear: number;
+      isCurrentYear: boolean;
+      siglaInstituto: string;
+      totalAporteExigido: number;
+      totalAporteQuitado: number;
+      totalPago: number;
+    }
+  | {
+      escopo: "caixa";
+      selectedYear: number;
+      isCurrentYear: boolean;
+      saldoCaixa: number;
+    };
+
+export interface RespostaPrevidencia {
+  estado: EstadoRespostaPrevidencia;
+  pergunta: string;
+  frase: string;
+  /** Aporte devido x repassado; vazia fora do estado "aporte". */
+  segmentos: BarraSegmento[];
+  /** Nota de que o aporte exigido é estimativa; só quando o número aparece. */
+  nota: string | null;
+}
+
+const NOTA_APORTE_ESTIMADO =
+  "O valor que o cálculo atuarial pede é uma estimativa do próprio instituto, não um valor medido.";
+
+/** Resposta de `/previdencia`: aporte atuarial devido x repassado, ou o caixa quando a cidade não tem portal municipal. Não há card na home. */
+export const respostaPrevidencia = (
+  entrada: PrevidenciaRespostaEntrada,
+): RespostaPrevidencia => {
+  const { selectedYear, isCurrentYear } = entrada;
+  if (entrada.escopo === "caixa") {
+    return {
+      estado: "caixa",
+      pergunta: pickTense(
+        isCurrentYear,
+        "Quanto dinheiro o instituto de aposentadoria tem em caixa?",
+        `Quanto dinheiro o instituto de aposentadoria tinha em caixa em ${selectedYear}?`,
+      ),
+      frase: `${fmtCompact(entrada.saldoCaixa)} em caixa e aplicações, segundo o que a Prefeitura enviou ao Tesouro Nacional (Siconfi).`,
+      segmentos: [],
+      nota: "Os dados atuariais do instituto vêm do portal da cidade e ainda não estão aqui.",
+    };
+  }
+  const { siglaInstituto, totalAporteExigido, totalAporteQuitado, totalPago } =
+    entrada;
+  if (totalAporteExigido > 0) {
+    const repassadoAteOExigido = Math.min(
+      totalAporteQuitado,
+      totalAporteExigido,
+    );
+    const frase = (() => {
+      if (totalAporteQuitado <= 0) {
+        return `O cálculo atuarial pede ${fmtCompact(totalAporteExigido)} de aporte em ${selectedYear}, e o portal não registra repasse de aporte no ano.`;
+      }
+      if (totalAporteQuitado > totalAporteExigido) {
+        return `A Prefeitura repassou ${fmtCompact(totalAporteQuitado)}, mais do que os ${fmtCompact(totalAporteExigido)} que o cálculo atuarial pede.`;
+      }
+      return `Dos ${fmtCompact(totalAporteExigido)} que o cálculo atuarial pede, a Prefeitura repassou ${fmtCompact(totalAporteQuitado)} (${fmtPercent((totalAporteQuitado / totalAporteExigido) * 100, 0)}).`;
+    })();
+    return {
+      estado: "aporte",
+      pergunta: pickTense(
+        isCurrentYear,
+        "A Prefeitura está repassando ao instituto o que o cálculo atuarial exige?",
+        `A Prefeitura repassou ao instituto o que o cálculo atuarial exigia em ${selectedYear}?`,
+      ),
+      frase,
+      segmentos: [
+        {
+          rotulo: "Repassado",
+          quantidade: repassadoAteOExigido,
+          quantidadeTexto: fmtCompact(repassadoAteOExigido),
+          tom: "ok",
+        },
+        {
+          rotulo: "Ainda falta",
+          quantidade: totalAporteExigido - repassadoAteOExigido,
+          quantidadeTexto: fmtCompact(
+            totalAporteExigido - repassadoAteOExigido,
+          ),
+          tom: "warn",
+        },
+      ],
+      nota: NOTA_APORTE_ESTIMADO,
+    };
+  }
+  const pergunta = `Quanto a Prefeitura repassou ao instituto em ${selectedYear}?`;
+  if (totalPago > 0) {
+    return {
+      estado: "repasse_total",
+      pergunta,
+      frase: `${fmtCompact(totalPago)} repassados ao ${siglaInstituto} em ${selectedYear}. O portal não registra aporte atuarial a cobrar no ano.`,
+      segmentos: [],
+      nota: null,
+    };
+  }
+  return {
+    estado: "sem_repasse",
+    pergunta,
+    frase: `O portal não tem repasses para o ${siglaInstituto} em ${selectedYear}.`,
+    segmentos: [],
+    nota: null,
+  };
+};

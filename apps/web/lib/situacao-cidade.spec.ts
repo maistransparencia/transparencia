@@ -2,6 +2,7 @@ import type { ResumoObrasDTO } from "@transparencia/db";
 import { describe, expect, it } from "vitest";
 import { parsePortalRouteContext } from "@/app/[portalSlug]/loader";
 import { parseObrasContext } from "@/app/[portalSlug]/obras/loader";
+import { parsePrevidenciaContext } from "@/app/[portalSlug]/previdencia/loader";
 import type { EducacaoResumoCardData } from "@/components/educacao-resumo-card";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import type { LrfDividaEntrada } from "./divida-lrf";
@@ -21,6 +22,7 @@ import {
   respostaEducacao,
   respostaExecucaoOrcamento,
   respostaObras,
+  respostaPrevidencia,
 } from "./situacao-cidade";
 
 const minimo = (
@@ -800,5 +802,105 @@ describe("respostaObras", () => {
       "Não iniciadas",
     ]);
     expect(rotulos(obras({ canceladas: 1 }))).toContain("Canceladas");
+  });
+});
+
+describe("respostaPrevidencia", () => {
+  const base = {
+    escopo: "aporte" as const,
+    selectedYear: 2025,
+    isCurrentYear: false,
+    siglaInstituto: "RPPS",
+    totalAporteExigido: 1_000_000,
+    totalAporteQuitado: 600_000,
+    totalPago: 3_000_000,
+  };
+
+  it("ano fechado com aporte: devido x repassado e nota de estimativa", () => {
+    const resposta = respostaPrevidencia(base);
+    expect(resposta.estado).toBe("aporte");
+    expect(resposta.pergunta).toBe(
+      "A Prefeitura repassou ao instituto o que o cálculo atuarial exigia em 2025?",
+    );
+    expect(resposta.frase).toContain("(60%)");
+    expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
+      600_000, 400_000,
+    ]);
+    expect(resposta.nota).toContain("estimativa");
+  });
+
+  it("ano em andamento fala no presente", () => {
+    const resposta = respostaPrevidencia({ ...base, isCurrentYear: true });
+    expect(resposta.pergunta).toBe(
+      "A Prefeitura está repassando ao instituto o que o cálculo atuarial exige?",
+    );
+  });
+
+  it("sem ?ano usa o ano corrente, o mesmo da pergunta no presente", () => {
+    const contexto = parsePrevidenciaContext({});
+    const resposta = respostaPrevidencia({
+      ...base,
+      selectedYear: contexto.selectedYear,
+      isCurrentYear: contexto.isCurrentYear,
+    });
+    expect(contexto.isCurrentYear).toBe(true);
+    expect(resposta.pergunta).toContain("está repassando");
+  });
+
+  it("repasse acima do exigido limita a barra e diz que repassou mais", () => {
+    const resposta = respostaPrevidencia({
+      ...base,
+      totalAporteQuitado: 1_500_000,
+    });
+    expect(resposta.frase).toContain("mais do que");
+    expect(resposta.segmentos.map((item) => item.quantidade)).toEqual([
+      1_000_000, 0,
+    ]);
+  });
+
+  it("nada repassado de aporte não vira 0% nem R$ 0", () => {
+    const resposta = respostaPrevidencia({ ...base, totalAporteQuitado: 0 });
+    expect(resposta.frase).toContain("não registra repasse de aporte");
+    expect(resposta.frase).not.toContain("0%");
+  });
+
+  it("sem aporte exigido, mas com repasse: pergunta de repasse total", () => {
+    const resposta = respostaPrevidencia({
+      ...base,
+      totalAporteExigido: 0,
+      totalAporteQuitado: 0,
+    });
+    expect(resposta.estado).toBe("repasse_total");
+    expect(resposta.pergunta).toBe(
+      "Quanto a Prefeitura repassou ao instituto em 2025?",
+    );
+    expect(resposta.segmentos).toEqual([]);
+    expect(resposta.nota).toBeNull();
+  });
+
+  it("sem nenhum dado no ano diz a causa", () => {
+    const resposta = respostaPrevidencia({
+      ...base,
+      totalAporteExigido: 0,
+      totalAporteQuitado: 0,
+      totalPago: 0,
+    });
+    expect(resposta.estado).toBe("sem_repasse");
+    expect(resposta.frase).toBe(
+      "O portal não tem repasses para o RPPS em 2025.",
+    );
+  });
+
+  it("cidade sem portal municipal responde com o caixa", () => {
+    const resposta = respostaPrevidencia({
+      escopo: "caixa",
+      selectedYear: 2025,
+      isCurrentYear: false,
+      saldoCaixa: 5_000_000,
+    });
+    expect(resposta.estado).toBe("caixa");
+    expect(resposta.pergunta).toContain("tinha em caixa em 2025");
+    expect(resposta.segmentos).toEqual([]);
+    expect(resposta.nota).toContain("portal da cidade");
   });
 });
