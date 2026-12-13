@@ -311,9 +311,9 @@ Três famílias, cada uma com um papel:
 |---|---|---|---|
 | `stat-value-sm` | `text-xl` | `text-2xl` | painéis densos |
 | `stat-value` | `text-2xl` | `text-3xl` | padrão dos painéis |
-| `stat-value-lg` | `text-5xl` | `text-6xl` | um valor principal por página (hero) |
+| `stat-value-lg` | `text-5xl` | `text-6xl` | o número da Resposta, só dentro do `AnswerBlock` (um por página) |
 
-Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading-none`. A cor muda **só** para tom semântico (`-text`). Não há variante em cor de marca.
+Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading-none`. A cor muda **só** para tom semântico (`-text`), com uma exceção: o número da Resposta (`stat-value-lg` dentro do `AnswerBlock`) fica em `{colors.brand-text}` (`brand-text-dark` no tema escuro); o tom semântico (`warn-text`, abaixo do mínimo) continua valendo sobre o azul. Fora da Resposta não há variante em cor de marca.
 
 **Números em tabela.** Papel `numeric` (`{typography.numeric}`): `text-right`, `tabular-nums`, sem quebra de linha. Aplicado no `th` e no `td` numéricos.
 
@@ -485,7 +485,11 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 | `button` | ação do cidadão | copiar, compartilhar, ativar |
 | `list-text` | lista com marcador em texto corrido | termos, privacidade |
 
-**Topo de página (`page-header`):** toda página de tema abre com o componente `PageHeader` (`apps/web/components/page-header.tsx`): eyebrow opcional, `h1` e uma frase-guia (`lede`) em `{colors.mute2}` na largura de leitura (`max-w-measure`), em `space-y-2`. Avisos do topo (ex.: "Ano em andamento") entram como filhos do `PageHeader`.
+**Resposta (`answer-block`):** `AnswerBlock` (`packages/ui/src/components/answer-block.tsx`) monta a Resposta de toda página de tema, na ordem de leitura: eyebrow do exercício (dentro do bloco), pergunta (`h2`), número, o que o número mede, achado, régua, notas e linha de Fonte. Ritmo: pergunta a 12 px do número (`SectionHeader` com `pb-3`), número e "o que mede" a 8 px, "o que mede" e achado a 4 px, número e régua a 16 px, régua e notas a 8 px, notas e Fonte a 16 px, 32 px entre blocos. O número é `stat-value-lg` azul (`brand-text`), `text-balance`, nunca truncado; "o que mede" é `p` nu em tinta, o achado em `{colors.mute}`, as notas e a Fonte em `caption` (notas em `space-y-1`). O selo (ex.: "Estimativa") fica na linha do número no desktop e abaixo dele no celular. Sem dado, o número é "—", nunca "0". O CSV, quando existe, é a ação da linha de Fonte (`CardRodape` com `action`).
+
+**Aviso de fonte (`aviso-fonte`):** dois níveis, calculados em `@transparencia/db`: **leve** (passou do prazo previsto, ou fonte sem registro, não monitorada ou com dado defasado) é uma linha com ícone de 16 px em `brand-text` e texto de 14 px em tinta, sem fundo nem borda; **grave** (atraso maior que 2 ciclos da frequência da fonte) é a faixa `alert-box` `info` com título "Fonte: ...". Ambos levam o link "Como atualizamos". Sem atraso, nada.
+
+**Topo de página (`page-header`):** toda página de tema abre com o componente `PageHeader` (`apps/web/components/page-header.tsx`): eyebrow opcional, `h1` e uma frase-guia (`lede`) em `{colors.mute}` na largura de leitura (`max-w-measure`), em `space-y-2`. Avisos do topo (ex.: "Ano em andamento") entram como filhos do `PageHeader`.
 - **`h1` curto:** o nome do tema ("Despesas", "Saúde", "Licitações e contratos"), sem "&", sem dois-pontos e sem tese. A pergunta fica nas seções; a frase-guia diz em uma linha o que a página responde.
 - **Eyebrow de página:** `PageEyebrow` (`apps/web/components/page-eyebrow.tsx`), papel `eyebrow` em `{colors.brand-text}`, texto em caixa normal (o papel põe em caixa alta). Nas páginas administrativas (Despesas, Receitas, Execução Orçamentária, Licitações, Pessoal) o texto vem de `formatExercisePeriod`: "Exercício {ano}", com "(parcial, {período})" no ano em andamento; nunca "Ano" e sem o grupo do menu ("Administrativo ·"), que é navegação, não escopo. Páginas temáticas (Saúde, Educação, Previdência, Obras, Farmácia) não têm eyebrow de página: misturam exercício e retrato de "hoje", e cada grupo leva o próprio eyebrow ("Exercício {ano} (parcial, {período})" e "Hoje, não muda com o ano escolhido"). Proibido montar o eyebrow com classes soltas (`text-xs uppercase tracking-wider`).
 
@@ -504,7 +508,8 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 - **Don't** escrever `<button>` com classes soltas: usar `Button` (`rounded-md`, `min-h-11`, `cursor-pointer`).
 - **Don't** escrever o subtítulo da seção como parágrafo solto: use a descrição do `section-header`.
 - **Don't** usar `h4` como título de `alert-box` nem passar de duas frases no corpo.
-- **Don't** crescer o `h1` para acomodar um valor grande: usar `stat-value-lg`.
+- **Don't** crescer o `h1` para acomodar um valor grande: usar o `AnswerBlock` (o `stat-value-lg` é dele).
+- **Don't** escrever `stat-value-lg` à mão: o `AnswerBlock` é o único dono, e o segundo valor de uma página usa `stat-value`.
 - **Do** manter o `h1` e o eyebrow das páginas de tema (`/saude`, `/educacao`, `/previdencia`) sem ano. O escopo vai no título de cada bloco, que é uma pergunta: exercício ("Quanto entrou no Fundo de Saúde em {ano}?"), série ("Quanto o Fundo de Saúde gastou a cada ano, de {anoMin} a {anoMax}?", via `perguntaDaSerie`; só o ano quando há um) ou retrato atual ("... hoje?", com a data da coleta). O ano vem do parâmetro ou dos dados, nunca de literal.
 - **Do** mostrar percentual de destaque (valor de indicador, resumo, nota ao lado do número) com **uma casa decimal**: `fmtPercent(valor, 1)`. Duas casas só dentro de `table` e quando a diferença de 0,1 ponto muda a leitura diante de um limite legal (ex.: gasto com pessoal a 53,96% de um teto de 54%). O mesmo número aparece igual em todas as páginas.
 - **Don't** escrever título de seção como afirmação, rótulo de relatório ou em Title Case ("Gastos que merecem acompanhamento", "Licitações Abertas e em Andamento"). Toda `section` abre com a pergunta do cidadão (regra 27).
