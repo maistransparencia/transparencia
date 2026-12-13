@@ -33,7 +33,7 @@ export interface PrevidenciaCausasSectionProps {
 const COLUNAS_SERIE = [
   { header: "Exercício", accessorKey: "ano" as const },
   {
-    header: "Aporte pedido (estimativa)",
+    header: "Aporte reservado",
     accessorKey: "aporteExigido" as const,
     align: "right" as const,
     format: "currency" as const,
@@ -102,16 +102,16 @@ export function PrevidenciaCausasSection({
     <>
       <SectionWithHeader
         id="atuarial"
-        title="Como o aporte do cálculo atuarial evoluiu ano a ano?"
-        summary="O que o cálculo pede e o que a Prefeitura repassou, por exercício"
+        title="Como o aporte atuarial evoluiu ano a ano?"
+        summary="O que a Prefeitura reservou no orçamento e o que repassou, por exercício"
       >
         <div className="space-y-4">
           <div className="space-y-1">
             <p>
-              {periodo}, o cálculo atuarial{" "}
-              {pickTense(isCurrentYear, "pede", "pedia")}{" "}
-              {fmtCompact(diagnostico.totalAporteExigido)} e a Prefeitura
-              repassou {fmtCompact(diagnostico.totalAporteQuitado)}.
+              {periodo}, a Prefeitura reservou{" "}
+              {fmtCompact(diagnostico.totalAporteExigido)} no orçamento para o
+              aporte atuarial e repassou{" "}
+              {fmtCompact(diagnostico.totalAporteQuitado)}.
             </p>
             {diagnostico.hasDeficitAporte ? (
               <p>
@@ -122,10 +122,9 @@ export function PrevidenciaCausasSection({
               </p>
             ) : null}
             <p className="caption">
-              O valor pedido é uma estimativa: o portal usa o que a Prefeitura
-              reservou no orçamento para o aporte, não o resultado do cálculo do
-              instituto. Aporte sem repasse registrado é motivo para perguntar,
-              não prova de erro.
+              O valor reservado é o ponto de partida: não substitui o cálculo
+              atuarial do instituto. Aporte sem repasse registrado é motivo para
+              perguntar, não prova de erro.
             </p>
           </div>
           {trend.length > 0 ? (

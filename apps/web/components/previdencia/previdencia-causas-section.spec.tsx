@@ -53,7 +53,7 @@ describe("PrevidenciaCausasSection", () => {
     });
   });
 
-  it("diz que o aporte pedido é estimativa e usa o intervalo da série", () => {
+  it("diz que o valor reservado é ponto de partida e usa o intervalo da série", () => {
     render(
       <PrevidenciaCausasSection
         ano={2024}
@@ -64,7 +64,9 @@ describe("PrevidenciaCausasSection", () => {
       />,
     );
 
-    expect(screen.getByText(/O valor pedido é uma estimativa/)).toBeTruthy();
+    expect(
+      screen.getByText(/O valor reservado é o ponto de partida/),
+    ).toBeTruthy();
     expect(screen.getByRole("heading", { name: "2017–2027" })).toBeTruthy();
   });
 
