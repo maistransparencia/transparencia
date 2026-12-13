@@ -22,6 +22,7 @@ import {
 } from "@/components/proventos-distribution-chart";
 import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
+import { ShowYourWorkButton } from "@/components/show-your-work-button";
 import { VinculosReclassificados } from "@/components/vinculos-reclassificados";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
@@ -339,7 +340,6 @@ export default async function PessoalPage({
       <PessoalRegimeSection
         data={regimeMetrics}
         ano={selectedYear}
-        portalSlug={portalSlug}
         abertura={
           <>
             <IndicatorPanel>
@@ -364,7 +364,22 @@ export default async function PessoalPage({
             ) : null}
           </>
         }
-        rodape={<CardRodape {...sourceLine} />}
+        rodape={
+          <CardRodape
+            {...sourceLine}
+            stackOnMobile
+            action={
+              <ShowYourWorkButton
+                variante="link"
+                rotulo={`Baixar servidores por tipo de vínculo de ${selectedYear} (planilha CSV)`}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+                tipo="pessoal_regime"
+                tituloContexto="Regimes e Vínculos Funcionais"
+              />
+            }
+          />
+        }
       />
 
       {decimo13 ? (

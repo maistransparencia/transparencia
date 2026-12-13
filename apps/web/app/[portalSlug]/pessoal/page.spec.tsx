@@ -182,6 +182,10 @@ describe("PessoalPage", () => {
     expect(
       screen.getByRole("heading", { name: "Concursados (Efetivos)" }),
     ).toBeInTheDocument();
+    const csv = screen.getByRole("button", {
+      name: /Baixar servidores por tipo de vínculo de 2024/,
+    });
+    expect(csv.closest("[data-testid='card-rodape']")).toHaveClass("flex-col");
   });
 
   it("promove o gasto com pessoal (LRF) ao lado do total pago, com barra em faixas de alerta e prudencial", async () => {

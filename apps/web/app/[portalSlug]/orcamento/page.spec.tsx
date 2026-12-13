@@ -361,6 +361,10 @@ describe("OrcamentoPage", () => {
     expect(
       screen.getByText(/Este saldo é do município todo/i),
     ).toBeInTheDocument();
+    const csv = screen.getByRole("button", {
+      name: /Baixar o caixa por entidade de 2024/,
+    });
+    expect(csv.closest("[data-testid='card-rodape']")).toHaveClass("flex-col");
   });
 
   it("renderiza a seção de evolução mensal e queima de caixa quando evolucaoMensal for fornecido", async () => {

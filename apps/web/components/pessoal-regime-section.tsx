@@ -13,7 +13,6 @@ import {
   Tooltip,
 } from "@transparencia/ui";
 import type { ReactNode } from "react";
-import { ShowYourWorkButton } from "./show-your-work-button";
 
 export interface PessoalRegimeItem extends PessoalRegimeMetricsDTO {
   categoriaRegimeRotulo?: string;
@@ -24,7 +23,6 @@ export interface PessoalRegimeItem extends PessoalRegimeMetricsDTO {
 export interface PessoalRegimeSectionProps {
   data: PessoalRegimeItem[];
   ano: number;
-  portalSlug?: string;
   /** Indicadores de servidores logo abaixo da pergunta. */
   abertura?: ReactNode;
   /** Linha de fonte no fim do bloco. */
@@ -112,7 +110,6 @@ const MESES_NOME: Record<number, string> = {
 export function PessoalRegimeSection({
   data,
   ano,
-  portalSlug,
   abertura,
   rodape,
   className = "",
@@ -339,17 +336,6 @@ export function PessoalRegimeSection({
         })}
       </div>
 
-      {portalSlug ? (
-        <ShowYourWorkButton
-          variante="link"
-          rotulo={`Baixar servidores por tipo de vínculo de ${ano} (planilha CSV)`}
-          legenda="Traz, para cada tipo de vínculo, o número de servidores e quanto a folha paga."
-          portalSlug={portalSlug}
-          ano={ano}
-          tipo="pessoal_regime"
-          tituloContexto="Regimes e Vínculos Funcionais"
-        />
-      ) : null}
       {rodape}
     </section>
   );
