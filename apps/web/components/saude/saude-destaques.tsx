@@ -65,7 +65,7 @@ export function SaudeDestaqueOrigem({
       {temDados ? (
         <>
           <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="stat-value-lg text-brand-text">
+            <span className="stat-value text-brand-text">
               R$ {fontes.percentualUniaoSus}
             </span>
             <span className="text-sm font-semibold">

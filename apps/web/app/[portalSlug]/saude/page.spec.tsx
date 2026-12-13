@@ -128,8 +128,13 @@ describe("SaudePage", () => {
         name: "Saúde",
       }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "A Prefeitura aplicou o mínimo em saúde em 2024?",
+      }),
+    ).toBeInTheDocument();
     [
-      "A Prefeitura aplicou o mínimo em saúde em 2024?",
       "De onde veio o dinheiro da saúde em 2024?",
       "Quantos leitos e profissionais o SUS tem hoje?",
       "Tem o meu remédio na Farmácia SUS hoje?",
