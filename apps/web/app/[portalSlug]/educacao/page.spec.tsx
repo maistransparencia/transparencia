@@ -382,10 +382,10 @@ describe("EducacaoPage (Server Component)", () => {
       screen.getByText("Investimento anual por aluno"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Como vai o ensino do 1º ao 5º ano?"),
+      screen.getByRole("tab", { name: /Anos iniciais \(1º ao 5º\)/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Como vai o ensino do 6º ao 9º ano?"),
+      screen.getByRole("tab", { name: /Anos finais \(6º ao 9º\)/ }),
     ).toBeInTheDocument();
     const etapasDoGasto = within(screen.getByTestId("gasto-educacao"))
       .getAllByRole("term")
@@ -401,7 +401,7 @@ describe("EducacaoPage (Server Component)", () => {
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual([
       "A educação da cidade está melhorando?",
-      "As crianças da rede municipal estão aprendendo, de 2021 a 2025?",
+      "Como o Ideb mudou nas escolas da rede municipal, de 2021 a 2025?",
       "A Prefeitura aplica o mínimo exigido em educação?",
       "Quanto a Prefeitura investe por aluno?",
       "Quanto a Prefeitura reservou e pagou em educação a cada ano, de 2024 a 2025?",
@@ -643,41 +643,37 @@ describe("EducacaoPage (Server Component)", () => {
 
     render(PageComponent);
 
-    const btnIniciais = screen.getByRole("button", {
-      name: "Anos Iniciais",
-    });
-    const btnFinais = screen.getByRole("button", {
-      name: "Anos Finais",
-    });
+    const btnIniciais = screen.getByRole("tab", { name: /Anos iniciais/ });
+    const btnFinais = screen.getByRole("tab", { name: /Anos finais/ });
 
-    expect(btnIniciais).toHaveAttribute("aria-pressed", "true");
-    expect(btnFinais).toHaveAttribute("aria-pressed", "false");
+    expect(btnIniciais).toHaveAttribute("aria-selected", "true");
+    expect(btnFinais).toHaveAttribute("aria-selected", "false");
 
     fireEvent.click(btnFinais);
 
-    expect(btnFinais).toHaveAttribute("aria-pressed", "true");
-    expect(btnIniciais).toHaveAttribute("aria-pressed", "false");
+    expect(btnFinais).toHaveAttribute("aria-selected", "true");
+    expect(btnIniciais).toHaveAttribute("aria-selected", "false");
 
     fireEvent.click(btnIniciais);
-    expect(btnIniciais).toHaveAttribute("aria-pressed", "true");
+    expect(btnIniciais).toHaveAttribute("aria-selected", "true");
   });
 
-  it("deixa SAEB e aprovação só em Detalhes do IDEB", async () => {
+  it("mostra SAEB e aprovação num painel abaixo do ranking, sem modal", async () => {
     const secao = await renderizarAprendizado();
-    expect(within(secao).queryByText("SAEB — Língua Portuguesa")).toBeNull();
-    fireEvent.click(
-      within(secao).getByRole("button", { name: "Ver detalhes: IDEB" }),
-    );
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Detalhes do IDEB")).toBeInTheDocument();
-    expect(within(dialog).getByText("SAEB — Língua Portuguesa")).toBeTruthy();
-    expect(within(dialog).getByText("SAEB — Matemática")).toBeTruthy();
-    expect(within(dialog).getByText("Taxa de aprovação escolar")).toBeTruthy();
+    const painel = within(secao).getByTestId("ideb-detalhes");
     expect(
-      within(dialog).getByRole("heading", {
-        name: "Como ler as médias do IDEB",
+      within(painel).getByRole("heading", {
+        name: "O que está por trás da nota dos anos iniciais?",
       }),
     ).toBeInTheDocument();
+    expect(within(painel).getByText("Português")).toBeTruthy();
+    expect(within(painel).getByText("Matemática")).toBeTruthy();
+    expect(within(painel).getByText("Aprovação")).toBeTruthy();
+    expect(within(painel).getByText(/aprovação dos alunos/)).toBeTruthy();
+    expect(
+      within(secao).queryByRole("button", { name: "Ver detalhes: IDEB" }),
+    ).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("exibe cards por categoria e abre a lista da categoria no modal", async () => {

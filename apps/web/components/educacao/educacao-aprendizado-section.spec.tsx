@@ -10,14 +10,10 @@ vi.mock("./educacao-historico-section", () => ({
   EducacaoHistoricoSection: () => <div data-testid="historico" />,
 }));
 
-vi.mock("./educacao-destaques", () => ({
-  DestaqueIdeb: () => <div data-testid="destaque-ideb" />,
-}));
-
 const etapa = {} as AprendizadoEtapa;
 
 describe("EducacaoAprendizadoSection", () => {
-  it("abre com duas linhas e entrega o resto ao gráfico de histórico", () => {
+  it("abre com a pergunta do gráfico e entrega o resto ao gráfico de histórico", () => {
     const { container } = render(
       <EducacaoAprendizadoSection
         aprendizado={{ anosIniciais: etapa, anosFinais: etapa }}
@@ -35,13 +31,13 @@ describe("EducacaoAprendizadoSection", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("heading", {
-        name: "As crianças da rede municipal estão aprendendo, de 2019 a 2023?",
+        name: "Como o Ideb mudou nas escolas da rede municipal, de 2019 a 2023?",
       }),
     ).toBeTruthy();
     expect(
-      screen.getByText(/Nota do IDEB, de 0 a 10, medida a cada dois anos/),
+      screen.getByText(/Nota do Ideb, de 0 a 10, medida a cada dois anos/),
     ).toBeTruthy();
-    expect(screen.getAllByTestId("destaque-ideb")).toHaveLength(2);
+    expect(screen.queryByTestId("destaque-ideb-anosIniciais")).toBeNull();
     expect(screen.getByTestId("historico")).toBeTruthy();
     expect(container.querySelector("dt")).toBeNull();
   });

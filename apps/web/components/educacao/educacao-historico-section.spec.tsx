@@ -47,6 +47,9 @@ const etapaAprendizado = (
 ): AprendizadoEtapa =>
   ({
     etapaEnsino,
+    titulo: etapaEnsino === "anosIniciais" ? "Anos iniciais" : "Anos finais",
+    notaIdeb: 6.4,
+    variacaoPontos: 0.3,
     classificacao: null,
     anoAnterior: null,
   }) as unknown as AprendizadoEtapa;
@@ -93,7 +96,7 @@ describe("EducacaoHistoricoSection", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Anos Finais" }));
+    fireEvent.click(screen.getByRole("tab", { name: /Anos finais/ }));
 
     expect(
       container.querySelectorAll(".recharts-line-dots circle"),

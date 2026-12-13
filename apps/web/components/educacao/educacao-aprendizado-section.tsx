@@ -2,7 +2,6 @@ import type { EtapaEnsino } from "@transparencia/db";
 import { SectionHeader } from "@transparencia/ui";
 import type { EducacaoViewModel } from "@/app/[portalSlug]/educacao/view-model";
 import { perguntaDaSerie } from "@/lib/escopo-bloco";
-import { DestaqueIdeb } from "./educacao-destaques";
 import { EducacaoHistoricoSection } from "./educacao-historico-section";
 
 export interface EducacaoAprendizadoSectionProps {
@@ -24,18 +23,14 @@ export function EducacaoAprendizadoSection({
     >
       <SectionHeader
         title={perguntaDaSerie(
-          "As crianças da rede municipal estão aprendendo",
+          "Como o Ideb mudou nas escolas da rede municipal",
           [
             ...historico.anosIniciais.pontos,
             ...historico.anosFinais.pontos,
           ].map((ponto) => ponto.ano),
         )}
-        description="Nota do IDEB, de 0 a 10, medida a cada dois anos. Junta o que os alunos aprendem nas provas com quantos são aprovados."
+        description="Nota do Ideb, de 0 a 10, medida a cada dois anos. Junta o que os alunos aprendem nas provas com quantos são aprovados."
       />
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-        <DestaqueIdeb etapa={aprendizado.anosIniciais} />
-        <DestaqueIdeb etapa={aprendizado.anosFinais} />
-      </div>
       <EducacaoHistoricoSection
         historico={historico}
         aprendizado={aprendizado}
