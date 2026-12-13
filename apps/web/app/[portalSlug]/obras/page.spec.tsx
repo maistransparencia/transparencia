@@ -419,7 +419,9 @@ describe("ObrasPage Component", () => {
 
     // Ao alternar para a aba 'Lista' no mobile
     fireEvent.click(btnLista);
-    expect(screen.getByText("Maior valor primeiro")).toBeInTheDocument();
+    expect(
+      screen.getByText("Por situação, maior valor primeiro"),
+    ).toBeInTheDocument();
   });
 
   it("renderiza a seção de disclaimer cívico com orientação para cobrança de vereadores e link do ObrasGov.br", async () => {

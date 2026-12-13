@@ -21,6 +21,32 @@ import type { FonteDaPaginaViewModel } from "@/lib/frescor-fontes";
 import type { RespostaObras } from "@/lib/situacao-cidade";
 import type { RawObrasData } from "./loader";
 
+/** Ordem das situações da obra: a mesma dos filtros e da lista em `/obras`. */
+export const ORDEM_SITUACAO_OBRA = [
+  "em_execucao",
+  "paralisada",
+  "concluida",
+  "cadastrada",
+  "cancelada",
+] as const;
+
+const posicaoDaSituacao = (situacao: string): number => {
+  const posicao = (ORDEM_SITUACAO_OBRA as readonly string[]).indexOf(situacao);
+  return posicao === -1 ? ORDEM_SITUACAO_OBRA.length : posicao;
+};
+
+/** Por situação, na ordem de `ORDEM_SITUACAO_OBRA`; dentro de cada uma, maior valor primeiro. Empate mantém a ordem recebida. */
+export const ordenarObrasPorSituacao = <
+  T extends { situacao: string; valorInvestimentoPrevisto: number },
+>(
+  obras: readonly T[],
+): T[] =>
+  obras.toSorted(
+    (a, b) =>
+      posicaoDaSituacao(a.situacao) - posicaoDaSituacao(b.situacao) ||
+      b.valorInvestimentoPrevisto - a.valorInvestimentoPrevisto,
+  );
+
 export interface SituacaoVisual {
   label: string;
   corPreenchimento: string;
@@ -501,8 +527,8 @@ export function buildObrasViewModel(rawData: RawObrasData): ObrasViewModel {
 
   const [centerLat, centerLng] = getMedianCenter(validCoords);
 
-  const obrasViewModels = obras.map((o) =>
-    mapObraToViewModel(o, centerLat, centerLng),
+  const obrasViewModels = ordenarObrasPorSituacao(
+    obras.map((o) => mapObraToViewModel(o, centerLat, centerLng)),
   );
 
   const markers: ObraMarkerItem[] = obrasViewModels

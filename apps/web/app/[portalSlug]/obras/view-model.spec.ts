@@ -13,6 +13,8 @@ import {
   getSituacaoVisual,
   mapContratoToViewModel,
   mapEmpenhoFederalToViewModel,
+  ORDEM_SITUACAO_OBRA,
+  ordenarObrasPorSituacao,
 } from "./view-model";
 
 describe("obras/view-model", () => {
@@ -827,5 +829,62 @@ describe("obras/view-model", () => {
     expect(modulosComValor.join("\n")).not.toMatch(
       /frescor-fontes|resumo-cidade|situacao-cidade|@transparencia\/db/,
     );
+  });
+
+  describe("ordem das obras por situação", () => {
+    const obra = (
+      idProjeto: string,
+      situacao: string,
+      valorInvestimentoPrevisto: number,
+    ) => ({ idProjeto, situacao, valorInvestimentoPrevisto });
+    const ids = (lista: { idProjeto: string }[]) =>
+      lista.map((item) => item.idProjeto);
+
+    it("segue a ordem dos filtros e, dentro de cada situação, o maior valor primeiro", () => {
+      const ordenadas = ordenarObrasPorSituacao([
+        obra("cad-alta", "cadastrada", 900),
+        obra("exec-baixa", "em_execucao", 10),
+        obra("canc", "cancelada", 500),
+        obra("conc", "concluida", 300),
+        obra("exec-alta", "em_execucao", 200),
+        obra("para", "paralisada", 50),
+      ]);
+      expect(ids(ordenadas)).toEqual([
+        "exec-alta",
+        "exec-baixa",
+        "para",
+        "conc",
+        "cad-alta",
+        "canc",
+      ]);
+    });
+
+    it("situações sem obra não deixam buraco e empate de valor mantém a ordem recebida", () => {
+      const ordenadas = ordenarObrasPorSituacao([
+        obra("b", "concluida", 100),
+        obra("a", "concluida", 100),
+        obra("x", "em_execucao", 1),
+      ]);
+      expect(ids(ordenadas)).toEqual(["x", "b", "a"]);
+    });
+
+    it("situação desconhecida vai para o fim e a lista original não muda", () => {
+      const original = [
+        obra("novo", "situacao_nova", 999),
+        obra("exec", "em_execucao", 1),
+      ];
+      expect(ids(ordenarObrasPorSituacao(original))).toEqual(["exec", "novo"]);
+      expect(ids(original)).toEqual(["novo", "exec"]);
+    });
+
+    it("a ordem dos filtros é a mesma constante", () => {
+      expect(ORDEM_SITUACAO_OBRA).toEqual([
+        "em_execucao",
+        "paralisada",
+        "concluida",
+        "cadastrada",
+        "cancelada",
+      ]);
+    });
   });
 });
