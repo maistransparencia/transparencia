@@ -1,7 +1,7 @@
 import {
+  AnswerBlock,
   CardRodape,
   fmtCompact,
-  SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
 import type { Metadata } from "next";
@@ -111,50 +111,53 @@ export default async function OrcamentoPage({
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow={formatExercisePeriod(
-          selectedYear,
-          isCurrentYear,
-          partialPeriod,
-        )}
         title="Execução do orçamento"
         lede="Todo ano a Prefeitura tem um orçamento: o limite do que pode gastar. Aqui você vê quanto desse limite já foi reservado, entregue e pago, e quanto dinheiro há em caixa."
       >
         <AvisoFonte selo={seloFonte} />
       </PageHeader>
 
-      <section className="space-y-4" data-testid="orcamento-destaque">
-        <SectionHeader title={resposta.pergunta} />
-        <div className="space-y-2">
-          <p className="stat-value-lg text-brand-text">
-            {resposta.temOrcamento ? resposta.totalPagoTexto : "—"}
-          </p>
-          {resposta.temOrcamento ? (
-            <p className="caption">{resposta.rotuloPago}</p>
-          ) : null}
-        </div>
-        {resposta.temOrcamento ? (
-          <ThresholdMeter
-            value={resposta.larguraBarra}
-            label="Pago em relação ao orçamento autorizado"
-            valueText={`${resposta.percentualTexto} do orçamento autorizado`}
-          />
-        ) : null}
-        <div className="space-y-1">
-          <p className="caption">{resposta.contexto}</p>
-          {resposta.comparacaoAnoAnterior ? (
-            <p className="caption" data-testid="orcamento-ano-anterior">
-              {resposta.comparacaoAnoAnterior}
-            </p>
-          ) : null}
-          {restosPagosNoAno > 0 ? (
-            <p className="caption" data-testid="orcamento-restos-pagos">
-              Fora desse percentual: {fmtCompact(restosPagosNoAno)} pagos em{" "}
-              {selectedYear} por contas de anos anteriores (restos a pagar).
-            </p>
-          ) : null}
-        </div>
-        {rodape}
-      </section>
+      <AnswerBlock
+        testId="orcamento-destaque"
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+        question={resposta.pergunta}
+        value={resposta.temOrcamento ? resposta.totalPagoTexto : "—"}
+        measure={
+          resposta.temOrcamento ? resposta.rotuloPago : resposta.contexto
+        }
+        gauge={
+          resposta.temOrcamento ? (
+            <ThresholdMeter
+              value={resposta.larguraBarra}
+              label="Pago em relação ao orçamento autorizado"
+              valueText={`${resposta.percentualTexto} do orçamento autorizado`}
+            />
+          ) : undefined
+        }
+        notes={[
+          ...(resposta.temOrcamento ? [resposta.contexto] : []),
+          ...(resposta.comparacaoAnoAnterior
+            ? [
+                <span key="ano-anterior" data-testid="orcamento-ano-anterior">
+                  {resposta.comparacaoAnoAnterior}
+                </span>,
+              ]
+            : []),
+          ...(restosPagosNoAno > 0
+            ? [
+                <span key="restos-pagos" data-testid="orcamento-restos-pagos">
+                  Fora desse percentual: {fmtCompact(restosPagosNoAno)} pagos em{" "}
+                  {selectedYear} por contas de anos anteriores (restos a pagar).
+                </span>,
+              ]
+            : []),
+        ]}
+        footer={rodape}
+      />
 
       <SectionWithHeader
         id="orcamento-ao-pagamento"
