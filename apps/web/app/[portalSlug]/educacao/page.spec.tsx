@@ -962,7 +962,7 @@ describe("EducacaoPage (Server Component)", () => {
       ).toBeInTheDocument();
     });
 
-    it("o ano em andamento fica dito no período do topo, sem parágrafo solto", async () => {
+    it("o ano em andamento fica dito no período dentro do bloco da resposta, sem parágrafo solto", async () => {
       loadEducacaoDataMock.mockResolvedValue(
         makeRawEducacaoData({
           context: {
@@ -978,7 +978,12 @@ describe("EducacaoPage (Server Component)", () => {
           searchParams: Promise.resolve({}),
         }),
       );
-      expect(container.textContent).toMatch(/^Exercício 2025/);
+      expect(
+        within(screen.getByTestId("educacao-destaque")).getByText(
+          /^Exercício 2025/,
+        ),
+      ).toBeInTheDocument();
+      expect(document.querySelectorAll(".stat-value-lg")).toHaveLength(1);
       expect(container.textContent).not.toMatch(/não dá para compará-los/);
     });
   });

@@ -87,7 +87,7 @@ export function DestaqueMinimo({
       <h3>{textos.pergunta(ano, parcial || anoEmAndamento)}</h3>
       <p className="flex flex-wrap items-baseline gap-x-4">
         <span
-          className={`stat-value-lg ${abaixo ? "text-warn-text" : "text-brand-text"}`}
+          className={`stat-value ${abaixo ? "text-warn-text" : "text-brand-text"}`}
         >
           {percentualAplicado === null ? "—" : fmtPercent(percentualAplicado)}
         </span>

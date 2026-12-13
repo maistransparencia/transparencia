@@ -16,8 +16,6 @@ const AINDA_NAO_MIGRADOS = [
   "app/[portalSlug]/pessoal/pessoal-sem-provedor.tsx",
   "app/[portalSlug]/pessoal/page.tsx",
   "components/hero-dois-valores.tsx",
-  "components/educacao/educacao-destaques.tsx",
-  "components/educacao/educacao-resposta.tsx",
   "components/saude/saude-minimo-destaque.tsx",
   "components/saude/saude-destaques.tsx",
 ];
