@@ -34,6 +34,8 @@ describe("AnswerBlock", () => {
     expect(numero.tagName).toBe("P");
     rerender(<AnswerBlock {...base} valueTone="warn" />);
     expect(screen.getByText("72%")).toHaveClass("text-warn-text");
+    rerender(<AnswerBlock {...base} valueTone="ink" />);
+    expect(screen.getByText("72%")).toHaveClass("text-ink");
     expect(screen.getByText("72%")).not.toHaveClass("text-brand-text");
   });
 

@@ -9,8 +9,8 @@ export interface AnswerBlockProps {
   question: ReactNode;
   /** Número já formatado ou manchete curta. "—" quando não há dado, nunca "0". */
   value: ReactNode;
-  /** Cor do número: "brand" (padrão) ou "warn" (abaixo do mínimo). */
-  valueTone?: "brand" | "warn";
+  /** Cor do número: "brand" (padrão), "warn" (abaixo do mínimo) ou "ink" (sem veredito, dado a conferir). */
+  valueTone?: "brand" | "warn" | "ink";
   /** Selo ao lado do número ("Estimativa", veredito do tema). Sem veredito objetivo, sem selo. */
   badge?: ReactNode;
   /** O que o número mede, em tinta ("do aporte reservado foi repassado"). */
@@ -30,6 +30,7 @@ export interface AnswerBlockProps {
 const COR_DO_NUMERO = {
   brand: "text-brand-text",
   warn: "text-warn-text",
+  ink: "text-ink",
 } as const;
 
 /**

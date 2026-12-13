@@ -313,7 +313,7 @@ Três famílias, cada uma com um papel:
 | `stat-value` | `text-2xl` | `text-3xl` | padrão dos painéis |
 | `stat-value-lg` | `text-5xl` | `text-6xl` | o número da Resposta, só dentro do `AnswerBlock` (um por página) |
 
-Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading-none`. A cor muda **só** para tom semântico (`-text`), com uma exceção: o número da Resposta (`stat-value-lg` dentro do `AnswerBlock`) fica em `{colors.brand-text}` (`brand-text-dark` no tema escuro); o tom semântico (`warn-text`, abaixo do mínimo) continua valendo sobre o azul. Fora da Resposta não há variante em cor de marca.
+Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading-none`. A cor muda **só** para tom semântico (`-text`), com uma exceção: o número da Resposta (`stat-value-lg` dentro do `AnswerBlock`) fica em `{colors.brand-text}` (`brand-text-dark` no tema escuro); o tom semântico (`warn-text`, abaixo do mínimo) continua valendo sobre o azul, e `valueTone="ink"` deixa o número em `{colors.ink}` quando o dado está a conferir e não há veredito. Fora da Resposta não há variante em cor de marca.
 
 **Números em tabela.** Papel `numeric` (`{typography.numeric}`): `text-right`, `tabular-nums`, sem quebra de linha. Aplicado no `th` e no `td` numéricos.
 
