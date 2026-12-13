@@ -5352,3 +5352,21 @@ So that I see the answer at a glance and the source notices do not compete with 
 **AC:** novo `AnswerBlock` em `packages/ui` (eyebrow, pergunta, número em `stat-value-lg`, texto, régua, notas em `space-y-1`, Fonte) usado por todas as Respostas; `AvisoFonte` com gravidade calculada em `frescor-fontes` (não na tela); `RespostaPrevidencia` troca `frase` por manchete, unidade, achado e estimativa; `DESIGN.md` e `EXPERIENCE.md` registram o padrão; mesmo número e mesma ordem de leitura em todas as páginas; sem literal de município, UF ou ano; textos com `editor-cidadao`; testes de paridade existentes continuam verdes; `llms` pelos modelos.
 
 **Dependências:** 29.3 a 29.9.
+
+### Story 29.17: Previdência: Quantos Servidores Contribuem para o Instituto
+
+As a citizen,  
+I want to know how many public servants pay into the city's pension institute and, in time, how many contribute for each retiree,  
+So that I can see whether the pension plan can sustain itself.
+
+**Origem:** pedido do Julio em 2026-12-13, ao ver o bloco "Quantos servidores contribuem para o instituto?" dentro de "Para fiscalizar" em /previdencia: a informação é relevante demais para ficar recolhida. Levantamento da analista (Mary): o bloco de hoje mostra efetivos x temporários/comissionados (contagem por tipo de vínculo em `fct_previdencia_historia_metricas`, CTE `pessoal_previdencia`), que não é a razão contribuintes por aposentado; o portal **não tem** o número de aposentados e pensionistas em nenhuma fonte ingerida (`rpps_inativos` quase não aparece na folha; o `fct_previdencia_cadprev_metricas` só soma despesa de aporte). `fct_pessoal.regime_previdenciario` ('rpps', 'rgps', 'sem_regime') mede os contribuintes reais do instituto (Porciúncula 2026: ~784 no RPPS, contra os 787 "efetivos" do bloco, que inclui efetivos no RGPS e deixa de fora comissionados do RPPS).
+
+**Decisão do Julio (2026-12-13):** duas fases, com story própria depois da 29.16.
+
+**Fase 1 (pequena, mexe em dbt):** contar os contribuintes do instituto por `regime_previdenciario = 'rpps'` (coluna nova, nome sem abreviação, ex. `servidores_contribuintes_instituto`), query em `@transparencia/db`, e promover o bloco de "Para fiscalizar" para a Explicação, logo depois da Resposta, dizendo só o que o portal mede (sem razão por aposentado). Texto pelo `editor-cidadao`, régua pelo `contador-publico`. Teste de paridade; `make test` completo antes do merge (muda mart). Município sem RPPS: bloco oculto.
+
+**Fase 2 (grande, depois de um spike de 1 dia):** razão contribuintes por beneficiário. Fonte conceitual: DRAA no CADPREV (Secretaria de Regimes Próprios), cobertura nacional por CNPJ/IBGE, atraso anual, API pausada. Spike: confirmar se há arquivo baixável com ativos, aposentados e pensionistas por RPPS e o ano mais recente. Depois: extractor ou carga manual anual, raw/staging/mart por `portal_slug`, query, UI e estado sem dado; o limiar de referência só entra rotulado se o `jurista-fiscal` confirmar. A tela diz a defasagem do dado.
+
+**AC:** comuns da epic; sem literal de município, UF ou ano; nunca exibir razão calculada com `rpps_inativos` da folha nem com efetivos x temporários.
+
+**Dependências:** 29.9, 29.16 (o bloco novo já nasce no padrão).
