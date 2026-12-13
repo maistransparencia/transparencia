@@ -237,6 +237,20 @@ export function EmendasEstaduaisBloco({
             onFilteredDataChange={aoFiltrar}
             searchableKeys={["autor", "objeto", "modalidadeRotulo"]}
             rowKey="id"
+            renderMobileRow={(row) => ({
+              resumo: (
+                <div>
+                  <strong>{row.autor}</strong>
+                  <span className="caption block">{row.modalidadeRotulo}</span>
+                  <span className="caption block">Objeto: {row.objeto}</span>
+                  <span className="numeric block">
+                    Valor indicado:{" "}
+                    {row.valor === null ? "—" : fmtCurrency(row.valor)}
+                  </span>
+                </div>
+              ),
+              detalhes: null,
+            })}
             renderExpandedRow={(row) => (
               <Detalhes
                 emenda={row}
