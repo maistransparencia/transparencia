@@ -129,3 +129,13 @@ D1 a D6 aprovadas como recomendadas.
 
 **Manual checks:**
 - Prints antes/depois de `/obras` em Porciúncula e numa cidade sem obras no ano (390px e desktop), ano fechado, em andamento, com `?status=paralisada` e com `?idProjeto=`.
+
+## Implementation Notes (2026-12-13)
+
+- **Resposta compartilhada:** `respostaObras` em `lib/situacao-cidade.ts` (pergunta, manchete, complemento, selo, segmentos da barra); `montarCardObras` e a página usam o mesmo. Barra extraída para `components/obras/barra-situacao-obras.tsx`. Selo da página: `seloDeObras` em `lib/resumo-cidade.ts`, que roda `buildResumoCidade` só com o resumo de obras e devolve a linha do tema. Paridade testada (ano fechado, em andamento, só não iniciadas, e mesmo ano sem `?ano`) em `lib/situacao-cidade.spec.ts`.
+- **Cliente x servidor:** `resposta` e `seloFonte` são calculados no `loader.ts` (servidor). O `view-model.ts` só repassa, porque o modal de cliente o importa e `frescor-fontes`/`situacao-cidade` puxam `@transparencia/db` (pg). Um teste em `view-model.spec.ts` impede import de valor desses módulos.
+- **`editor-cidadao` (invocado):** frase-guia "quanto devem custar" (e não "quanto custam", que afirmaria um custo); aviso "O portal não mede esses números" no lugar de "não são medidos por nós"; avanço rotulado "Avanço médio informado", com o escopo na nota (em andamento, paradas e concluídas) e "—" com a causa ("Nenhuma obra tem avanço informado"); obra parada segue como indício ("motivo para perguntar, não prova de erro"). Glossário: "não iniciada", "parada", "avanço físico" e "valor previsto".
+- **Removidos:** `ObrasResumoCard` e o spec (D1), `ObrasHeroSection` e o spec. `ObraMiniMapMarker` passou para `situacao-cidade-section.tsx`.
+- **Ordem da lista (pedido do Julio):** `ORDEM_SITUACAO_OBRA` em `view-model.ts` define a ordem dos filtros e da lista; dentro de cada situação, maior valor primeiro; empate mantém a ordem da query; situação desconhecida vai para o fim. "Não iniciada" é a situação `cadastrada` (rótulo do selo; o filtro diz "Cadastrada"), 4ª posição.
+- **Não tocado:** `packages/db`, `packages/ui`, dbt/elt, modal-dialog. `llms:generate` sem diferença.
+

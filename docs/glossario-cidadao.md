@@ -148,3 +148,8 @@ Tradução de termos da administração pública para o texto exibido no portal.
 1. Definir o texto ao cidadão em até uma frase, sem sigla não explicada.
 2. Listar a formulação enganosa a evitar.
 3. Se o termo envolve limite legal, referenciar a chave em `seed_constantes_fiscais.csv`; não copiar o valor.
+| Obra "não iniciada" (cadastrada) | Obra que consta no cadastro do ObrasGov.br, mas ainda não começou. No filtro da lista aparece como "Cadastrada" | "Obra parada", "Abandonada" |
+| Obra "parada" (paralisada) | Obra que a Prefeitura registrou como paralisada no ObrasGov.br. É motivo para perguntar, não prova de erro | "Abandonada", "Irregular", "Desvio" |
+| Avanço físico | Quanto da obra já está feita, em %, como a Prefeitura informou no ObrasGov.br. O portal não mede. A média da cidade inclui obras em andamento, paradas e concluídas | "Avanço real", "Obra X% pronta" (como fato medido) |
+| Valor previsto da obra | Quanto a Prefeitura informou que a obra deve custar. Não é o que já foi pago | "Gasto", "Custo da obra" |
+
