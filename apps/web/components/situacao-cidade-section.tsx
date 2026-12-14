@@ -303,6 +303,11 @@ function SituacaoCard({
       selo={card.selo}
       fontes={card.fontes}
       fonteLinha={card.fonteLinha}
+      leis={
+        card.apoio?.baseLegal && card.apoio.urlBaseLegal
+          ? [{ label: card.apoio.baseLegal, url: card.apoio.urlBaseLegal }]
+          : []
+      }
       href={card.detailUrl}
       rotuloDetalhe={card.rotuloDetalhe}
     >
