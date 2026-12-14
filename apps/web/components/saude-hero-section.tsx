@@ -95,7 +95,20 @@ export function SaudeHeroSection({
             minimoSaude={minimoSaude}
             isCurrentYear={isCurrentYear}
           />
-          {!semPortalMunicipal && (
+          {semPortalMunicipal ? (
+            <SaudeDestaqueRede
+              standalone
+              rede={redePorMilMoradores}
+              className="md:col-span-5 md:col-start-8 md:row-start-1"
+              eyebrow="Hoje, não muda com o ano escolhido"
+              source={
+                <LeiLink
+                  label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
+                  url={FONTES_OFICIAIS.dadosAbertosSaude.url}
+                />
+              }
+            />
+          ) : (
             <SaudeDestaqueOrigem
               className="md:col-span-5 md:col-start-8 md:row-start-1"
               fontes={fontesReceita}
@@ -109,44 +122,44 @@ export function SaudeHeroSection({
         </div>
       </section>
 
-      <section
-        aria-label="Retrato da saúde hoje"
-        data-testid="saude-retrato-hoje"
-        className="space-y-4"
-      >
-        <p className="eyebrow after:border-line flex items-center gap-4 after:flex-1 after:border-t after:content-['']">
-          <span>
-            Hoje, não muda com o ano escolhido
-            {dataColeta && !semPortalMunicipal
-              ? ` · verificado em ${fmtDate(dataColeta)}`
-              : ""}
-          </span>
-        </p>
-        <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-12 md:gap-y-4">
-          <SaudeDestaqueRede
-            rede={redePorMilMoradores}
-            className="md:col-span-7 md:col-start-1"
+      {!semPortalMunicipal && (
+        <section
+          aria-label="Retrato da saúde hoje"
+          data-testid="saude-retrato-hoje"
+          className="space-y-4"
+        >
+          <p className="eyebrow after:border-line flex items-center gap-4 after:flex-1 after:border-t after:content-['']">
+            <span>
+              Hoje, não muda com o ano escolhido
+              {dataColeta && !semPortalMunicipal
+                ? ` · verificado em ${fmtDate(dataColeta)}`
+                : ""}
+            </span>
+          </p>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-12 md:gap-y-4">
+            <SaudeDestaqueRede
+              rede={redePorMilMoradores}
+              className="md:col-span-7 md:col-start-1"
+            />
+            {!semPortalMunicipal && (
+              <SaudeDestaqueFarmacia
+                farmacia={farmacia}
+                portalSlug={portalSlug}
+                className="md:col-span-5 md:col-start-8"
+              />
+            )}
+          </div>
+          <CardRodape
+            source={
+              <LeiLink
+                label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
+                url={FONTES_OFICIAIS.dadosAbertosSaude.url}
+              />
+            }
+            verifiedOn={dataColeta ? fmtDate(dataColeta) : null}
           />
-          {!semPortalMunicipal && (
-            <SaudeDestaqueFarmacia
-              farmacia={farmacia}
-              portalSlug={portalSlug}
-              className="md:col-span-5 md:col-start-8"
-            />
-          )}
-        </div>
-        <CardRodape
-          source={
-            <LeiLink
-              label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
-              url={FONTES_OFICIAIS.dadosAbertosSaude.url}
-            />
-          }
-          verifiedOn={
-            dataColeta && !semPortalMunicipal ? fmtDate(dataColeta) : null
-          }
-        />
-      </section>
+        </section>
+      )}
 
       {!semPortalMunicipal && (
         <SaudeMemoriaCalculo

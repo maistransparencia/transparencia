@@ -154,6 +154,28 @@ describe("SaudeDestaqueRede", () => {
   });
 });
 
+describe("SaudeDestaqueRede ao lado da Resposta", () => {
+  it("standalone: fora das 4 faixas, com eyebrow e Fonte no rodapé", () => {
+    render(
+      <SaudeDestaqueRede
+        standalone
+        eyebrow="Hoje, não muda com o ano escolhido"
+        source="Ministério da Saúde"
+        rede={rede([anoRede({})])}
+      />,
+    );
+    const bloco = screen.getByTestId("saude-destaque-rede");
+    expect(bloco).toHaveClass("md:flex-col");
+    expect(bloco).not.toHaveClass("md:grid-rows-subgrid");
+    expect(
+      screen.getByText("Hoje, não muda com o ano escolhido"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("card-rodape")).toHaveTextContent(
+      "Fonte: Ministério da Saúde",
+    );
+  });
+});
+
 describe("SaudeDestaqueFarmacia", () => {
   it("conforme: mostra unidades e essenciais, com o aviso e o botão", () => {
     render(<SaudeDestaqueFarmacia farmacia={farmacia({})} portalSlug="x" />);

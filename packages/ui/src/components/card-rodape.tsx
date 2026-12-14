@@ -124,7 +124,9 @@ export function CardRodape({
         <span
           className={cn(
             "max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:items-center",
-            !action && "sm:max-w-[45%]",
+            parts.length > 0
+              ? "sm:max-w-[55%] sm:text-balance"
+              : "sm:whitespace-nowrap",
           )}
         >
           {acao}

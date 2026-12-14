@@ -591,7 +591,7 @@ describe("SaudePage", () => {
     expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
   });
 
-  it("sem portal municipal: Resposta sozinha em cima e a rede na faixa de hoje, sem herdar as faixas da Resposta", async () => {
+  it("sem portal municipal: rede ao lado da Resposta, fora das 4 faixas dela, sem faixa de hoje nem Farmácia", async () => {
     loadSaudeDataMock.mockResolvedValue(
       makeRaw({
         semPortalMunicipal: true,
@@ -602,20 +602,16 @@ describe("SaudePage", () => {
     render(await SaudePage(props));
 
     const resumo = screen.getByTestId("saude-resumo-destaque");
-    const hoje = screen.getByTestId("saude-retrato-hoje");
     expect(within(resumo).getByTestId("saude-minimo-destaque")).toHaveClass(
       "md:grid-rows-subgrid",
     );
+    const rede = within(resumo).getByTestId("saude-destaque-rede");
+    expect(rede).toHaveClass("md:col-span-5", "md:col-start-8", "md:flex-col");
+    expect(rede).not.toHaveClass("md:grid-rows-subgrid");
     expect(within(resumo).queryByTestId("saude-destaque-origem")).toBeNull();
-    expect(within(resumo).queryByTestId("saude-destaque-rede")).toBeNull();
-    expect(within(hoje).getByTestId("saude-destaque-rede")).toHaveClass(
-      "md:col-span-7",
-      "md:col-start-1",
-    );
-    expect(within(hoje).queryByTestId("saude-destaque-farmacia")).toBeNull();
-    expect(hoje).toHaveTextContent("Hoje, não muda com o ano escolhido");
-    expect(hoje).not.toHaveTextContent("verificado em");
-    expect(within(hoje).getByTestId("card-rodape")).toHaveTextContent("Fonte:");
+    expect(screen.queryByTestId("saude-retrato-hoje")).toBeNull();
+    expect(screen.queryByTestId("saude-destaque-farmacia")).toBeNull();
+    expect(rede).toHaveTextContent("Hoje, não muda com o ano escolhido");
   });
 
   it("com portal municipal: a Resposta e a origem dividem as 4 faixas; rede e farmácia dividem as da faixa de hoje", async () => {

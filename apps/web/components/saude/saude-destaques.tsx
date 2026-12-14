@@ -148,19 +148,33 @@ export function SaudeDestaqueOrigem({
 export function SaudeDestaqueRede({
   rede,
   className,
+  standalone = false,
+  eyebrow,
+  source,
 }: {
   rede: SaudeRedePorMilMoradoresDTO | null;
   className?: string;
+  /** Ao lado da Resposta, sem dividir as 4 faixas dela: o rodapé desce até o fim do bloco. */
+  standalone?: boolean;
+  eyebrow?: ReactNode;
+  /** Fonte do rodapé (o cadastro do Ministério da Saúde) quando não há linha de Fonte da faixa "hoje". */
+  source?: ReactNode;
 }) {
   const titulo = "Quantos leitos e profissionais o SUS tem hoje?";
+  const classeDoBloco = cn(
+    standalone
+      ? "space-y-4 md:row-span-4 md:flex md:flex-col md:gap-4 md:space-y-0 md:[&>:last-child]:mt-auto"
+      : BLOCO_EM_QUATRO_FAIXAS,
+    className,
+  );
   if (!rede) {
     return (
       <section
         aria-label={titulo}
-        className={cn(BLOCO_EM_QUATRO_FAIXAS, className)}
+        className={classeDoBloco}
         data-testid="saude-destaque-rede"
       >
-        <SectionHeader title={titulo} className="pb-3" />
+        <SectionHeader eyebrow={eyebrow} title={titulo} className="pb-3" />
         <p className="caption">O portal ainda não tem esse dado.</p>
       </section>
     );
@@ -182,10 +196,10 @@ export function SaudeDestaqueRede({
   return (
     <section
       aria-label={titulo}
-      className={cn(BLOCO_EM_QUATRO_FAIXAS, className)}
+      className={classeDoBloco}
       data-testid="saude-destaque-rede"
     >
-      <SectionHeader title={titulo} className="pb-3" />
+      <SectionHeader eyebrow={eyebrow} title={titulo} className="pb-3" />
       <IndicatorPanel columns={2}>
         <Indicator
           label="Leitos do SUS"
@@ -207,6 +221,7 @@ export function SaudeDestaqueRede({
       <CardRodape
         stackOnMobile
         narrow
+        source={source}
         action={<SaudeRedeDetalhes rede={rede} />}
       />
     </section>

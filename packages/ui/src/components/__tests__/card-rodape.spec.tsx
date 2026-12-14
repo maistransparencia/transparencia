@@ -168,10 +168,20 @@ describe("CardRodape", () => {
     expect(acao.parentElement).toHaveClass(
       "max-sm:w-full",
       "max-sm:min-h-11",
-      "sm:max-w-[45%]",
+      "sm:max-w-[55%]",
+      "sm:text-balance",
     );
     expect(screen.getByText("verificado em 29/11/2026")).toHaveClass(
       "whitespace-nowrap",
     );
+  });
+});
+
+describe("CardRodape narrow sem Fonte", () => {
+  it("a ação sem Fonte ao lado não quebra no desktop", () => {
+    render(<CardRodape stackOnMobile narrow href="#x" actionLabel="Buscar" />);
+    expect(
+      screen.getByRole("link", { name: "Buscar" }).parentElement,
+    ).toHaveClass("sm:whitespace-nowrap");
   });
 });
