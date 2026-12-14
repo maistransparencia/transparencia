@@ -2,7 +2,7 @@
 title: 'Saúde e Home: ajustes finais (hero da Saúde 7/5, títulos, OG, Radar, Fonte da home)'
 type: 'feature'
 created: '2026-12-13'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
 context:
   - '{project-root}/DESIGN.md'
