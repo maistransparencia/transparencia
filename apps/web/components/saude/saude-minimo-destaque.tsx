@@ -108,6 +108,7 @@ export function SaudeMinimoDestaque({
   const mensagem = descreverResultado(minimoSaude);
   const alerta = ALERTAS[resultado];
 
+  const mostrarAlerta = Boolean(mensagem && alerta && resultado !== "parcial");
   const comBarra =
     percentualAplicado !== null &&
     limite !== null &&
@@ -118,7 +119,7 @@ export function SaudeMinimoDestaque({
       : `em ${ano}`;
 
   return (
-    <div className="space-y-4 md:contents md:space-y-0">
+    <>
       <AnswerBlock
         className={className}
         id="saude-minimo"
@@ -137,25 +138,43 @@ export function SaudeMinimoDestaque({
             : "Receita de impostos aplicada em saúde"
         }
         gauge={
-          comBarra ? (
-            <div className="space-y-2">
-              <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-                <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
-                <span>Exigido por lei: {formatarLimite(limite)}</span>
-              </p>
-              <ThresholdMeter
-                value={percentualAplicado}
-                threshold={limite}
-                tone={abaixo ? "warn" : "brand"}
-                label="Aplicado em saúde"
-                valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
-              />
+          comBarra || mostrarAlerta ? (
+            <div className="space-y-4">
+              {comBarra && (
+                <div className="space-y-2">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
+                    <span>Aplicado: {fmtPercent(percentualAplicado, 1)}</span>
+                    <span>Exigido por lei: {formatarLimite(limite)}</span>
+                  </p>
+                  <ThresholdMeter
+                    value={percentualAplicado}
+                    threshold={limite}
+                    tone={abaixo ? "warn" : "brand"}
+                    label="Aplicado em saúde"
+                    valueText={`${fmtPercent(percentualAplicado, 1)} aplicado; mínimo de ${formatarLimite(limite)}`}
+                  />
+                </div>
+              )}
+              {mostrarAlerta && alerta && (
+                <AlertBox
+                  type={alerta.tipo}
+                  title={tituloDoAlerta({
+                    resultado,
+                    ano,
+                    limite,
+                    tituloPadrao: alerta.titulo,
+                  })}
+                >
+                  {mensagem}
+                </AlertBox>
+              )}
             </div>
           ) : undefined
         }
         notes={mensagem && !alerta ? [mensagem] : []}
         footer={
           <CardRodape
+            stackOnMobile
             laws={leis}
             source={
               <LeiLink
@@ -163,31 +182,19 @@ export function SaudeMinimoDestaque({
                 url={FONTES_OFICIAIS.siops.url}
               />
             }
+            action={
+              atual ? (
+                <VerDetalhesLink
+                  onClick={() => setDetalhesAbertos(true)}
+                  context="mínimo da saúde"
+                  testId="saude-minimo-ver-detalhes"
+                  className="shrink-0 whitespace-nowrap"
+                />
+              ) : undefined
+            }
           />
         }
       />
-      <div className="space-y-4 empty:hidden md:col-span-7 md:col-start-1 md:row-start-5">
-        {mensagem && alerta && resultado !== "parcial" && (
-          <AlertBox
-            type={alerta.tipo}
-            title={tituloDoAlerta({
-              resultado,
-              ano,
-              limite,
-              tituloPadrao: alerta.titulo,
-            })}
-          >
-            {mensagem}
-          </AlertBox>
-        )}
-        {atual && (
-          <VerDetalhesLink
-            onClick={() => setDetalhesAbertos(true)}
-            context="mínimo da saúde"
-            testId="saude-minimo-ver-detalhes"
-          />
-        )}
-      </div>
       {atual && (
         <ModalDialog
           isOpen={detalhesAbertos}
@@ -323,7 +330,7 @@ export function SaudeMinimoDestaque({
           </div>
         </ModalDialog>
       )}
-    </div>
+    </>
   );
 }
 

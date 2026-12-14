@@ -9,6 +9,7 @@ import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { formatExercisePeriod, PageHeader } from "./page-header";
 import {
+  BLOCO_EM_QUATRO_FAIXAS,
   SaudeDestaqueFarmacia,
   SaudeDestaqueOrigem,
   SaudeDestaqueRede,
@@ -89,7 +90,7 @@ export function SaudeHeroSection({
       >
         <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-12 md:gap-y-4">
           <SaudeMinimoDestaque
-            className="md:col-span-7 md:col-start-1 md:row-start-1"
+            className={`${BLOCO_EM_QUATRO_FAIXAS} md:col-span-7 md:col-start-1 md:row-start-1`}
             eyebrow={eyebrow}
             minimoSaude={minimoSaude}
             isCurrentYear={isCurrentYear}

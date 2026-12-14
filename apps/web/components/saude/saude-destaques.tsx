@@ -117,6 +117,8 @@ export function SaudeDestaqueOrigem({
             Saúde em {ano}.
           </p>
           <CardRodape
+            stackOnMobile
+            wrap
             source={
               portalUrl ? (
                 <LeiLink
@@ -202,9 +204,7 @@ export function SaudeDestaqueRede({
         Cadastro do Ministério da Saúde (CNES). Não mostra se os leitos estão
         ocupados.
       </p>
-      <div>
-        <SaudeRedeDetalhes rede={rede} />
-      </div>
+      <CardRodape stackOnMobile action={<SaudeRedeDetalhes rede={rede} />} />
     </section>
   );
 }
@@ -264,9 +264,10 @@ export function SaudeDestaqueFarmacia({
           a unidade.
         </p>
       </div>
-      <div>
-        <SaudeFarmaciaBotao portalSlug={portalSlug} />
-      </div>
+      <CardRodape
+        stackOnMobile
+        action={<SaudeFarmaciaBotao portalSlug={portalSlug} />}
+      />
     </section>
   );
 }

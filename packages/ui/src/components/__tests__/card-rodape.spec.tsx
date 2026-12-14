@@ -149,4 +149,28 @@ describe("CardRodape", () => {
     );
     expect(screen.getByTestId("card-rodape")).not.toHaveClass("flex-col");
   });
+
+  it("wrap: no desktop a ação desce quando não cabe; no celular empilha com a ação inteira de 44 px", () => {
+    render(
+      <CardRodape
+        stackOnMobile
+        wrap
+        source="Portal"
+        verifiedOn="29/11/2026"
+        href="#x"
+        actionLabel="Ver de onde veio"
+      />,
+    );
+    const rodape = screen.getByTestId("card-rodape");
+    expect(rodape).toHaveClass("flex-col", "sm:flex-row", "sm:flex-wrap");
+    const acao = screen.getByRole("link", { name: "Ver de onde veio" });
+    expect(acao.parentElement).toHaveClass(
+      "max-sm:w-full",
+      "max-sm:min-h-11",
+      "sm:ml-auto",
+    );
+    expect(screen.getByText("verificado em 29/11/2026")).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
 });

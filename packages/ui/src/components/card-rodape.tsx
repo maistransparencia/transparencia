@@ -26,6 +26,8 @@ export interface CardRodapeProps {
   action?: ReactNode;
   /** No celular, empilha a fonte em cima e a ação embaixo (largura inteira); no desktop, a ação segue à direita. */
   stackOnMobile?: boolean;
+  /** No desktop, quando Fonte e ação não cabem na mesma linha (bloco estreito), a ação desce para a linha de baixo, à direita, em vez de espremer a Fonte. No celular, vale `stackOnMobile` e a ação ocupa a largura inteira. */
+  wrap?: boolean;
   linkComponent?: LinkComponent;
 }
 
@@ -48,6 +50,7 @@ export function CardRodape({
   actionLabel = "Ver detalhes",
   action,
   stackOnMobile = false,
+  wrap = false,
   linkComponent: Link = LinkPadrao,
 }: CardRodapeProps) {
   const uniqueLaws = laws.filter(
@@ -66,7 +69,13 @@ export function CardRodape({
   const parts: ReactNode[] = [
     ...(source ? [<span key="fonte">Fonte: {source}</span>] : []),
     ...labeledLaws,
-    ...(date ? [<span key="data">{date}</span>] : []),
+    ...(date
+      ? [
+          <span key="data" className="whitespace-nowrap">
+            {date}
+          </span>,
+        ]
+      : []),
   ];
   if (parts.length === 0 && !href && !action) return null;
 
@@ -83,6 +92,15 @@ export function CardRodape({
       </p>
     ) : null;
 
+  const acao = action ?? (
+    <Link
+      href={href ?? ""}
+      className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+    >
+      {actionLabel}
+    </Link>
+  );
+
   if (!href && !action) {
     return <footer data-testid="card-rodape">{line}</footer>;
   }
@@ -95,16 +113,16 @@ export function CardRodape({
         stackOnMobile
           ? "flex-col items-start py-1 sm:flex-row sm:items-center sm:justify-between sm:py-0"
           : "items-center justify-between",
+        wrap && "sm:flex-wrap sm:gap-y-0",
       )}
     >
       {line ?? <span />}
-      {action ?? (
-        <Link
-          href={href ?? ""}
-          className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
-        >
-          {actionLabel}
-        </Link>
+      {wrap ? (
+        <span className="max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:items-center sm:ml-auto">
+          {acao}
+        </span>
+      ) : (
+        acao
       )}
     </footer>
   );

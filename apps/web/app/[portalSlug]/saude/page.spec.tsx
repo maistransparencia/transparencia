@@ -585,7 +585,9 @@ describe("SaudePage", () => {
     expect(within(hoje).getByTestId("saude-destaque-farmacia")).toHaveClass(
       "md:col-span-5",
     );
-    expect(within(hoje).getByTestId("card-rodape")).toHaveTextContent("Fonte:");
+    expect(within(hoje).getAllByTestId("card-rodape").at(-1)).toHaveTextContent(
+      "Fonte:",
+    );
     expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
   });
 });
