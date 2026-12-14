@@ -182,7 +182,7 @@ describe("RadarAnomaliaCard", () => {
       tipoMetodologia: "estoque",
       esperadoLabel: "Reservado no orçamento",
       textoFactual:
-        "Em 2024, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento para o aporte atuarial.",
+        "Em 2024, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento (valor empenhado, não a dotação) para o aporte atuarial.",
       desvioPercentual: 35,
       desvioPercentualFormatted: "-35%",
       valorObservadoFormatted: "R$ 650,0 mil",

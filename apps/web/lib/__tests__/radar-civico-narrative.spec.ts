@@ -256,7 +256,24 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento para o aporte atuarial, e o repasse ficou 35% abaixo do reservado.",
+        "Em 2024, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento (valor empenhado, não a dotação) para o aporte atuarial, e o repasse ficou 35% abaixo do reservado. É um indício a conferir: o pagamento pode ocorrer depois.",
+      );
+    });
+
+    it("inadimplencia_aporte_rpps no ano em andamento diz até agora e não dá como fato consumado", () => {
+      const narrative = formatFactualNarrative(
+        {
+          tipoAnomalia: "inadimplencia_aporte_rpps",
+          ano: 2026,
+          valorObservado: 650000,
+          valorEsperado: 1000000,
+          desvioPercentual: 35.0,
+          mesFinal: 9,
+        },
+        2026,
+      );
+      expect(narrative).toBe(
+        "Em 2026, até agora, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento (valor empenhado, não a dotação) para o aporte atuarial, e o repasse está 35% abaixo do reservado. É um indício a acompanhar: o pagamento pode ocorrer depois.",
       );
     });
 
