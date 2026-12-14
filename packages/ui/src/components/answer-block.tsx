@@ -17,6 +17,8 @@ export interface AnswerBlockProps {
   measure: ReactNode;
   /** Achado ou régua em texto, em cinza ("Faltam R$ 1,2 mi"). */
   finding?: ReactNode;
+  /** Ferramenta da pergunta (campo de busca), com rótulo visível; vem depois do achado e antes da régua. */
+  tool?: ReactNode;
   /** Barra, medidor de limite ou barra segmentada, já com `aria-label`. */
   gauge?: ReactNode;
   /** Notas de leitura (`caption`), agrupadas em sequência. */
@@ -37,7 +39,7 @@ const COR_DO_NUMERO = {
 
 /**
  * Resposta de topo de página: o número que responde domina o bloco. Ordem de
- * leitura fixa: exercício, pergunta, número, o que mede, achado, régua, notas e Fonte.
+ * leitura fixa: exercício, pergunta, número, o que mede, achado, ferramenta, régua, notas e Fonte.
  * É o único dono do `stat-value-lg`.
  */
 export function AnswerBlock({
@@ -48,6 +50,7 @@ export function AnswerBlock({
   badge,
   measure,
   finding,
+  tool,
   gauge,
   notes = [],
   footer,
@@ -87,6 +90,7 @@ export function AnswerBlock({
           {finding ? <p className="text-mute">{finding}</p> : null}
         </div>
       </div>
+      {tool ? <div>{tool}</div> : null}
       {gauge ? <div>{gauge}</div> : null}
       {notes.length > 0 ? (
         <div className="space-y-1">
