@@ -590,4 +590,49 @@ describe("SaudePage", () => {
     );
     expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
   });
+
+  it("sem portal municipal: Resposta sozinha em cima e a rede na faixa de hoje, sem herdar as faixas da Resposta", async () => {
+    loadSaudeDataMock.mockResolvedValue(
+      makeRaw({
+        semPortalMunicipal: true,
+        context: { selectedYear: 2026, isCurrentYear: false },
+      }),
+    );
+
+    render(await SaudePage(props));
+
+    const resumo = screen.getByTestId("saude-resumo-destaque");
+    const hoje = screen.getByTestId("saude-retrato-hoje");
+    expect(within(resumo).getByTestId("saude-minimo-destaque")).toHaveClass(
+      "md:grid-rows-subgrid",
+    );
+    expect(within(resumo).queryByTestId("saude-destaque-origem")).toBeNull();
+    expect(within(resumo).queryByTestId("saude-destaque-rede")).toBeNull();
+    expect(within(hoje).getByTestId("saude-destaque-rede")).toHaveClass(
+      "md:col-span-7",
+      "md:col-start-1",
+    );
+    expect(within(hoje).queryByTestId("saude-destaque-farmacia")).toBeNull();
+    expect(hoje).toHaveTextContent("Hoje, não muda com o ano escolhido");
+    expect(hoje).not.toHaveTextContent("verificado em");
+    expect(within(hoje).getByTestId("card-rodape")).toHaveTextContent("Fonte:");
+  });
+
+  it("com portal municipal: a Resposta e a origem dividem as 4 faixas; rede e farmácia dividem as da faixa de hoje", async () => {
+    loadSaudeDataMock.mockResolvedValue(makeRaw());
+
+    render(await SaudePage(props));
+
+    for (const id of [
+      "saude-minimo-destaque",
+      "saude-destaque-origem",
+      "saude-destaque-rede",
+      "saude-destaque-farmacia",
+    ]) {
+      expect(screen.getByTestId(id)).toHaveClass(
+        "md:row-span-4",
+        "md:grid-rows-subgrid",
+      );
+    }
+  });
 });
