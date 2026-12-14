@@ -137,3 +137,10 @@ Verificação: `pnpm test` e `pnpm typecheck` (apps/web e packages/db/ui). Sem d
 ## 8. Fora de escopo
 
 dbt e `packages/db` (nomes `aporte_exigido`, severidade do alerta), OG de outras páginas (D3), rodapé único das Obras, régua histórica do aporte, `modal-dialog`.
+
+## Implementation Notes
+
+### Item 1: hero da Saúde (feito)
+- Origem sem `AnswerBlock` (D1), `AnswerBlock` só ganhou `className`. Blocos do hero usam `BLOCO_EM_QUATRO_FAIXAS` (subgrid de 4 faixas; a última filha vai à faixa 4). Rede e Farmácia passaram a `SectionHeader` (h2, mesma régua); o "Ver detalhes" do mínimo e o alerta ficam na faixa 5 sob a Resposta.
+- Fonte da origem: "Portal da Transparência da Prefeitura" + verificado em (D2). Fonte final só da faixa "hoje" (dados abertos da Saúde); SIOPS e LC 141 ficam no rodapé da Resposta; sem portal municipal o rodapé final some.
+- Sem texto novo de cidadão neste item (títulos e rótulos já existiam).

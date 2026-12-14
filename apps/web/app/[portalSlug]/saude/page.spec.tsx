@@ -533,7 +533,8 @@ describe("SaudePage", () => {
       within(exercicio).queryByTestId("saude-destaque-farmacia"),
     ).toBeNull();
     expect(within(retrato).queryByTestId("saude-destaque-origem")).toBeNull();
-    expect(within(exercicio).getByText("Exercício 2030")).toBeInTheDocument();
+    // O eyebrow repete na Resposta e na origem (a origem o esconde só no celular).
+    expect(within(exercicio).getAllByText("Exercício 2030")).toHaveLength(2);
   });
 
   it("mostra a data de coleta no grupo Hoje e o aviso de parcial no grupo do exercício", async () => {
@@ -552,9 +553,39 @@ describe("SaudePage", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByTestId("saude-resumo-destaque")).getByText(
+      within(screen.getByTestId("saude-resumo-destaque")).getAllByText(
         /^Exercício 2026 \(parcial, .+\)$/,
       ),
-    ).toBeInTheDocument();
+    ).toHaveLength(2);
+  });
+
+  it("hero: Resposta, origem, faixa de hoje (rede, farmácia) e Fonte, com um só stat-value-lg", async () => {
+    loadSaudeDataMock.mockResolvedValue(
+      makeRaw({ context: { selectedYear: 2026, isCurrentYear: false } }),
+    );
+
+    const { container } = render(await SaudePage(props));
+
+    const ids = [
+      "saude-minimo-destaque",
+      "saude-destaque-origem",
+      "saude-destaque-rede",
+      "saude-destaque-farmacia",
+    ].map((id) => screen.getByTestId(id));
+    ids.slice(1).forEach((no, indice) => {
+      expect(
+        ids[indice].compareDocumentPosition(no) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+    const hoje = screen.getByTestId("saude-retrato-hoje");
+    expect(within(hoje).getByTestId("saude-destaque-rede")).toHaveClass(
+      "md:col-span-7",
+    );
+    expect(within(hoje).getByTestId("saude-destaque-farmacia")).toHaveClass(
+      "md:col-span-5",
+    );
+    expect(within(hoje).getByTestId("card-rodape")).toHaveTextContent("Fonte:");
+    expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
   });
 });

@@ -22,6 +22,8 @@ export interface SaudeMinimoDestaqueProps {
   isCurrentYear?: boolean;
   /** Exercício do dado, dentro da Resposta. */
   eyebrow?: ReactNode;
+  /** Posição do bloco na grade do hero (colunas); o ritmo interno vem do AnswerBlock. */
+  className?: string;
 }
 
 const formatarLimite = (limite: number) =>
@@ -87,6 +89,7 @@ export function SaudeMinimoDestaque({
   minimoSaude,
   isCurrentYear = true,
   eyebrow,
+  className,
 }: SaudeMinimoDestaqueProps) {
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
   const { ano, atual, minimo, serie, anoInicial, anoFinal } = minimoSaude;
@@ -115,8 +118,9 @@ export function SaudeMinimoDestaque({
       : `em ${ano}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:contents md:space-y-0">
       <AnswerBlock
+        className={className}
         id="saude-minimo"
         testId="saude-minimo-destaque"
         eyebrow={eyebrow}
@@ -162,26 +166,28 @@ export function SaudeMinimoDestaque({
           />
         }
       />
-      {mensagem && alerta && resultado !== "parcial" && (
-        <AlertBox
-          type={alerta.tipo}
-          title={tituloDoAlerta({
-            resultado,
-            ano,
-            limite,
-            tituloPadrao: alerta.titulo,
-          })}
-        >
-          {mensagem}
-        </AlertBox>
-      )}
-      {atual && (
-        <VerDetalhesLink
-          onClick={() => setDetalhesAbertos(true)}
-          context="mínimo da saúde"
-          testId="saude-minimo-ver-detalhes"
-        />
-      )}
+      <div className="space-y-4 empty:hidden md:col-span-7 md:col-start-1 md:row-start-5">
+        {mensagem && alerta && resultado !== "parcial" && (
+          <AlertBox
+            type={alerta.tipo}
+            title={tituloDoAlerta({
+              resultado,
+              ano,
+              limite,
+              tituloPadrao: alerta.titulo,
+            })}
+          >
+            {mensagem}
+          </AlertBox>
+        )}
+        {atual && (
+          <VerDetalhesLink
+            onClick={() => setDetalhesAbertos(true)}
+            context="mínimo da saúde"
+            testId="saude-minimo-ver-detalhes"
+          />
+        )}
+      </div>
       {atual && (
         <ModalDialog
           isOpen={detalhesAbertos}
