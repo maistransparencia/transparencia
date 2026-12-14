@@ -828,3 +828,9 @@ status: open
 - Post social do Radar: o gabarito ("ALERTA CRÍTICO", "audite as contas", "Valor Esperado (Referência)") é igual para todos os alertas e não traz "indício, não conclusão"; no alerta de aporte o texto factual já traz. Revisar o gabarito com o editor-cidadao e o jurista-fiscal.
 - Alerta de aporte: o art. 1º da Lei 9.717/1998 como fundamentação do link foi conferido pelo texto oficial e pelo jurista-fiscal, mas não está no seed de constantes; risco aceito sem parecer de advogado (2026-12-14). Se quiser fechar, incluir a lei no seed de constantes.
 
+## Deferred from: implementation of spec-29-11-farmacia-sus-e-radar-civico.md (2026-12-14)
+
+- **Seed do catálogo de fontes ainda diz "BNAFAR/Hórus" e "os remédios disponíveis na farmácia do SUS"** (`elt/transform/seeds/seed_fontes_coleta.csv`, linhas `farmacia_sus` e `farmacia_sus_uf`). Alimenta "Como atualizamos" e o aviso de fonte. A story não toca em dbt/seed; a tela da Farmácia usa o nome de `FONTES_OFICIAIS.bnafar`. Correção: duas linhas no seed (nome e descrição neutros), `make test` completo e recarga do seed em produção.
+- **Alarme de queda de municípios com estoque** (troca Hórus → e-SUS AF, ~15/12/2026): se várias cidades passarem a `apagao` ao mesmo tempo, a causa provável é o Ministério, não as Prefeituras. A tela já não acusa; falta um alerta interno para a equipe (leitura de dados).
+- **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
+

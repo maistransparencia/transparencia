@@ -1033,7 +1033,7 @@ describe("buildVisaoGeralViewModel - farmacia", () => {
       makeRawVisaoGeral({ resumoFarmacia: resumo("apagao") }),
     );
     expect(vm.farmaciaRequerimento).toContain("Porciúncula");
-    expect(vm.farmaciaRequerimento).toContain("Art. 6º-A");
+    expect(vm.farmaciaRequerimento).toContain("art. 6º-A");
     expect(vm.farmaciaTextoWhatsApp).toContain("Porciúncula");
   });
 

@@ -2,6 +2,7 @@ import type { ResumoObrasDTO } from "@transparencia/db";
 import {
   estadoDoMinimoLegal,
   pessoalAcimaDoPrudencial,
+  TEXTO_FARMACIA_FORA_DA_BASE,
 } from "@transparencia/db";
 import type {
   BarraSegmento,
@@ -308,7 +309,7 @@ const FONTES_EDUCACAO: FonteOficial[] = [
   FONTES_OFICIAIS.siope,
 ];
 
-const PERGUNTA_SAUDE = "Tem remédio no posto de saúde?";
+export const PERGUNTA_REMEDIOS = "Tem remédio no posto de saúde?";
 const PERGUNTA_MINIMO_SAUDE = "A Prefeitura aplica o mínimo exigido em saúde?";
 const PERGUNTA_OBRAS = "As obras da cidade estão andando?";
 const PERGUNTA_EDUCACAO = "A educação da cidade está melhorando?";
@@ -354,7 +355,7 @@ export const montarCardRemedios = (
   if (farmaciaStatus !== "conforme" && farmaciaStatus !== "apagao") return null;
   return {
     status: farmaciaStatus,
-    pergunta: PERGUNTA_SAUDE,
+    pergunta: PERGUNTA_REMEDIOS,
     legenda: mancheteRemedios(farmaciaStatus, farmaciaDataPosicao),
     notaPeriodo: params.isCurrentYear
       ? null
@@ -1197,5 +1198,145 @@ export const respostaPrevidencia = (
     estimativa: false,
     segmentos: [],
     notas: [],
+  };
+};
+
+export interface FarmaciaRespostaEntrada {
+  status: StatusFarmaciaCard;
+  /** Só vale com `status: "indisponivel"`: a cidade não está na base nacional de estoque. */
+  foraDaBaseNacional: boolean;
+  /** Data (ISO) da lista de estoque mais recente. */
+  dataAtualizacao: string | null;
+  /** Termo buscado (já sem espaços nas pontas). */
+  busca: string;
+  buscaMinimoCaracteres: number;
+  /** Unidades que informaram a lista de estoque mais recente. */
+  totalUnidadesAtivas: number;
+  /** Unidades em que o termo aparece na lista; só vale com busca de 2+ letras. */
+  totalUnidadesComBusca: number;
+}
+
+export interface RespostaFarmacia {
+  pergunta: string;
+  /** "Lista de estoque de {data}"; nulo quando não há lista em dia. */
+  eyebrow: string | null;
+  valor: string;
+  /** "Nenhuma" fica em tinta: é resultado da busca, não veredito. */
+  tomValor: "brand" | "ink";
+  medida: string;
+  notas: string[];
+  /** Só os estados com lista em dia têm o que buscar. */
+  mostrarBusca: boolean;
+  /** Busca de 1 letra: o aviso fica dentro do bloco. */
+  avisoBuscaCurta: boolean;
+  /** Busca de 2+ letras sem nenhuma unidade: a tela sugere o princípio ativo e o índice A–Z. */
+  semResultadoNaBusca: boolean;
+}
+
+const NOTA_CONFIRME_NA_UNIDADE =
+  "Confirme com a unidade antes de ir: a lista pode não refletir o que há na prateleira hoje.";
+
+const respostaSemLista = (
+  medida: string,
+  notas: string[] = [],
+): RespostaFarmacia => ({
+  pergunta: PERGUNTA_REMEDIOS,
+  eyebrow: null,
+  valor: "—",
+  tomValor: "brand",
+  medida,
+  notas,
+  mostrarBusca: false,
+  avisoBuscaCurta: false,
+  semResultadoNaBusca: false,
+});
+
+const respostaSemBusca = (totalUnidadesAtivas: number) =>
+  totalUnidadesAtivas > 0
+    ? {
+        valor: fmtNumber(totalUnidadesAtivas),
+        medida:
+          totalUnidadesAtivas === 1
+            ? "unidade informou a lista de estoque mais recente"
+            : "unidades informaram a lista de estoque mais recente",
+        notas: [NOTA_CONFIRME_NA_UNIDADE],
+      }
+    : {
+        valor: "—",
+        medida: "A lista de estoque mais recente não traz unidades",
+        notas: [],
+      };
+
+/** Resposta de "Tem remédio no posto de saúde?" em `/farmacia`: só diz o que a lista mostra, nunca que o remédio está na prateleira. */
+export const respostaFarmacia = (
+  entrada: FarmaciaRespostaEntrada,
+): RespostaFarmacia => {
+  const { status, busca, totalUnidadesAtivas, totalUnidadesComBusca } = entrada;
+  const dataTexto = entrada.dataAtualizacao
+    ? fmtDate(entrada.dataAtualizacao)
+    : null;
+  if (status === "apagao") {
+    return respostaSemLista(
+      dataTexto
+        ? `A lista de estoque desta cidade não foi atualizada desde ${dataTexto}`
+        : "Não há lista de estoque recente desta cidade",
+    );
+  }
+  if (status === "indisponivel") {
+    return respostaSemLista(
+      entrada.foraDaBaseNacional
+        ? TEXTO_FARMACIA_FORA_DA_BASE
+        : "As informações sobre o estoque não estão disponíveis no momento",
+      entrada.foraDaBaseNacional
+        ? [
+            "Esta página usa a base nacional de estoque do Ministério da Saúde, que mostra só o que a cidade envia a ela. Isso não diz se há ou não remédio nas unidades de saúde. Para saber, procure a unidade de saúde ou a Secretaria de Saúde.",
+          ]
+        : [],
+    );
+  }
+  if (status === "sem_unidade_municipal") {
+    return respostaSemLista(
+      "A Prefeitura não informa o estoque das unidades por esta fonte",
+      [
+        "O único estoque que aparece na base nacional vem do Governo do Estado, e não das unidades da Prefeitura. Isso não diz se há ou não remédio nos postos. Para saber, procure a unidade de saúde ou a Secretaria de Saúde.",
+      ],
+    );
+  }
+  const base = {
+    pergunta: PERGUNTA_REMEDIOS,
+    eyebrow: dataTexto ? `Lista de estoque de ${dataTexto}` : null,
+    mostrarBusca: true,
+  };
+  if (busca.length < entrada.buscaMinimoCaracteres) {
+    return {
+      ...base,
+      ...respostaSemBusca(totalUnidadesAtivas),
+      tomValor: "brand",
+      avisoBuscaCurta: busca.length > 0,
+      semResultadoNaBusca: false,
+    };
+  }
+  if (totalUnidadesComBusca === 0) {
+    return {
+      ...base,
+      valor: "Nenhuma",
+      tomValor: "ink",
+      medida: `unidade trouxe “${busca}” na lista de estoque. Isso não prova que falta: a unidade pode não ter informado`,
+      notas: [],
+      avisoBuscaCurta: false,
+      semResultadoNaBusca: true,
+    };
+  }
+  return {
+    ...base,
+    valor:
+      totalUnidadesAtivas > 0
+        ? `${fmtNumber(totalUnidadesComBusca)} de ${fmtNumber(totalUnidadesAtivas)}`
+        : fmtNumber(totalUnidadesComBusca),
+    tomValor: "brand",
+    medida: `unidades com “${busca}” na lista de estoque`,
+    notas: [NOTA_CONFIRME_NA_UNIDADE],
+    avisoBuscaCurta: false,
+    semResultadoNaBusca: false,
   };
 };

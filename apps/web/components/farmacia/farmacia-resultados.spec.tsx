@@ -83,7 +83,9 @@ describe("FarmaciaResultados", () => {
   it("por unidade: titulo com o termo, resumo, cards numerados e mapa", () => {
     render(<FarmaciaResultados {...props} />);
     expect(
-      screen.getByRole("heading", { name: "Onde encontrar “omeprazol”" }),
+      screen.getByRole("heading", {
+        name: "Em quais unidades aparece “omeprazol”?",
+      }),
     ).toBeInTheDocument();
     expect(screen.getByText(props.resumo)).toBeInTheDocument();
     expect(screen.getByText("Farmácia Básica")).toBeInTheDocument();
@@ -91,7 +93,9 @@ describe("FarmaciaResultados", () => {
       screen.getByRole("link", { name: "(22) 3333-0000" }),
     ).toHaveAttribute("href", "tel:2233330000");
     expect(screen.getByTestId("mapa-mock")).toBeInTheDocument();
-    expect(screen.getByText("Tem o remédio")).toBeInTheDocument();
+    expect(
+      screen.getByText("Unidade com “omeprazol” na lista de estoque"),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/Filtrar por esta unidade/)).toBeNull();
   });
 
@@ -138,7 +142,9 @@ describe("FarmaciaResultados", () => {
   it("alterna para a visao por remedio", () => {
     render(<FarmaciaResultados {...props} />);
     fireEvent.click(screen.getByRole("button", { name: "Por remédio" }));
-    expect(screen.getByText(/130 em estoque · 2 unidades/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/quantidade informada: 130 · 2 unidades/),
+    ).toBeInTheDocument();
   });
 
   it("hover no card destaca a unidade", () => {

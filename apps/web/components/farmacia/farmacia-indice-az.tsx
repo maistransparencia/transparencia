@@ -1,4 +1,3 @@
-import { SectionHeader } from "@transparencia/ui";
 import Link from "next/link";
 import { FarmaciaDisponibilidadeUnidades } from "./farmacia-disponibilidade-unidades";
 import {
@@ -237,21 +236,13 @@ export function FarmaciaIndiceAz({ indice, idSecao }: FarmaciaIndiceAzProps) {
   return (
     <section
       id={idSecao}
-      aria-labelledby={`${idSecao}-titulo`}
+      aria-label="Remédios da lista de estoque, de A a Z"
       className="flex scroll-mt-20 flex-col gap-4 lg:scroll-mt-4"
     >
-      <div className="space-y-1">
-        <SectionHeader
-          className="border-t-0"
-          title={<span id={`${idSecao}-titulo`}>Procurar por letra</span>}
-          description={
-            <>
-              Escolha a inicial do remédio. Os quadradinhos mostram em quantas
-              unidades ele consta na lista de estoque.
-            </>
-          }
-        />
-      </div>
+      <p>
+        Escolha a inicial do remédio. Os quadradinhos mostram em quantas
+        unidades ele consta na lista de estoque.
+      </p>
       <FarmaciaIndiceChips chips={indice.chips} />
       <Corpo indice={indice} />
     </section>

@@ -168,8 +168,10 @@ describe("buildFarmaciaViewModel indicadores", () => {
         diasDesdePosicaoMaisRecente: 5,
       }),
     );
-    const [unidades, essenciais] = vm.indicadores;
-    expect(unidades.valor).toBe("7");
+    const [essenciais] = vm.indicadoresEssenciais;
+    expect(vm.indicadoresEssenciais.map((i) => i.codigo)).not.toContain(
+      "unidades_informaram",
+    );
     expect(essenciais.valor).toBe("2 de 4");
     expect(essenciais.nota).toBe(
       "1 não aparece na lista de estoque · 1 só em combinação",
@@ -186,8 +188,10 @@ describe("buildFarmaciaViewModel indicadores", () => {
         },
       }),
     );
-    expect(vm.indicadores[1].nota).toBe("Todos aparecem na lista de estoque");
-    expect(vm.indicadores[1].notaAtencao).toBe(false);
+    expect(vm.indicadoresEssenciais[0].nota).toBe(
+      "Todos aparecem na lista de estoque",
+    );
+    expect(vm.indicadoresEssenciais[0].notaAtencao).toBe(false);
   });
 
   it("plural quando mais de um essencial nao aparece", () => {
@@ -199,16 +203,16 @@ describe("buildFarmaciaViewModel indicadores", () => {
         },
       }),
     );
-    expect(vm.indicadores[1].nota).toBe("2 não aparecem na lista de estoque");
+    expect(vm.indicadoresEssenciais[0].nota).toBe(
+      "2 não aparecem na lista de estoque",
+    );
   });
 
   it("sem essenciais o cartao e omitido", () => {
     const vm = buildFarmaciaViewModel(
       makeRaw({ indicadores: { totalEssenciais: 0 } }),
     );
-    expect(vm.indicadores.map((i) => i.codigo)).toEqual([
-      "unidades_informaram",
-    ]);
+    expect(vm.indicadoresEssenciais).toEqual([]);
   });
 
   it("a data da lista mais recente nao e indicador, ja aparece no topo da pagina", () => {
@@ -218,14 +222,14 @@ describe("buildFarmaciaViewModel indicadores", () => {
         diasDesdePosicaoMaisRecente: 5,
       }),
     );
-    expect(vm.indicadores.map((i) => i.codigo)).not.toContain(
+    expect(vm.indicadoresEssenciais.map((i) => i.codigo)).not.toContain(
       "ultima_atualizacao",
     );
   });
 
   it("sem unidades ativas o bloco de indicadores e omitido", () => {
     const vm = buildFarmaciaViewModel(makeRaw({ totalUnidadesAtivas: 0 }));
-    expect(vm.indicadores).toEqual([]);
+    expect(vm.indicadoresEssenciais).toEqual([]);
   });
 });
 
@@ -339,15 +343,20 @@ describe("buildFatoApagao", () => {
   it("com data e dias cita a data e os dias", () => {
     const fato = buildFatoApagao("2026-01-10", 20);
     expect(fato).toContain("há 20 dias");
-    expect(fato).toContain("BNAFAR/Hórus");
+    expect(fato).toContain("(BNAFAR)");
+    expect(fato).not.toContain("Hórus");
   });
 
-  it("sem data ou sem dias informa ausencia de divulgacao", () => {
-    expect(buildFatoApagao(null, null)).toContain("não consta divulgação");
-    expect(buildFatoApagao("2026-01-10", null)).toContain(
-      "não consta divulgação",
+  it("sem data ou sem dias informa ausencia de lista recente", () => {
+    expect(buildFatoApagao(null, null)).toContain(
+      "não há lista de estoque recente",
     );
-    expect(buildFatoApagao(null, 20)).toContain("não consta divulgação");
+    expect(buildFatoApagao("2026-01-10", null)).toContain(
+      "não há lista de estoque recente",
+    );
+    expect(buildFatoApagao(null, 20)).toContain(
+      "não há lista de estoque recente",
+    );
   });
 });
 
@@ -358,12 +367,26 @@ describe("buildRequerimentoFiscalizacao", () => {
       dataPosicaoMaisRecente: "2026-01-10",
       diasDesdePosicaoMaisRecente: 20,
     });
-    expect(texto).toContain("Ouvidoria de Cidade Exemplo.");
-    expect(texto).toContain("Art. 6º-A da Lei nº 8.080/1990");
+    expect(texto).toContain(
+      "Secretaria Municipal de Saúde de Cidade Exemplo, com cópia à Ouvidoria.",
+    );
+    expect(texto).toContain("art. 6º-A da Lei nº 8.080/1990");
+    expect(texto).toContain("Lei nº 12.527/2011");
     expect(texto).toContain(LEI_ORGANICA_SAUDE_URL);
     expect(texto).toContain(LEI_FARMACIA_SUS_URL);
     expect(LEI_FARMACIA_SUS_URL).toContain("l14654");
     expect(texto).toContain("há 20 dias");
+  });
+
+  it("pede informação sem afirmar infração nem nomear o Hórus", () => {
+    const texto = buildRequerimentoFiscalizacao({
+      portalName: "Prefeitura de Cidade Exemplo",
+      dataPosicaoMaisRecente: "2026-01-10",
+      diasDesdePosicaoMaisRecente: 20,
+    });
+    expect(texto).toMatch(/^PEDIDO DE INFORMAÇÃO/);
+    expect(texto).not.toMatch(/descumpr|infra[çc]|apura[çc]|Hórus|Requeiro/i);
+    expect(texto).toContain("Em que página da internet");
   });
 
   it("sem portalName usa 'o município' e sem data usa fato generico", () => {
@@ -372,8 +395,8 @@ describe("buildRequerimentoFiscalizacao", () => {
       dataPosicaoMaisRecente: null,
       diasDesdePosicaoMaisRecente: null,
     });
-    expect(texto).toContain("Ouvidoria do município.");
-    expect(texto).toContain("não consta divulgação recente");
+    expect(texto).toContain("Secretaria Municipal de Saúde do município");
+    expect(texto).toContain("Não há lista de estoque recente");
   });
 });
 
@@ -420,7 +443,8 @@ describe("buildTextoWhatsApp", () => {
     });
     expect(texto).toContain("Prefeitura X:");
     expect(texto).toContain("tem 20 dias");
-    expect(texto).toContain("Lei nº 14.654/2023");
+    expect(texto).toContain("peça informação à Prefeitura");
+    expect(texto).not.toMatch(/alerta|fiscalize|descumpr/i);
   });
 
   it("sem portalName e sem dias usa textos neutros", () => {
@@ -429,7 +453,7 @@ describe("buildTextoWhatsApp", () => {
       diasDesdePosicaoMaisRecente: null,
     });
     expect(texto).toContain("Este município:");
-    expect(texto).toContain("Não há divulgação recente");
+    expect(texto).toContain("Não há lista recente");
   });
 });
 
@@ -514,9 +538,9 @@ describe("buildFarmaciaViewModel lotes a vencer", () => {
     >[0];
 
   it("mostra o indicador com lotes, remedios e vencimento mais proximo", () => {
-    const indicador = buildFarmaciaViewModel(comLotes(lotes)).indicadores.find(
-      (i) => i.codigo === "lotes_a_vencer",
-    );
+    const indicador = buildFarmaciaViewModel(
+      comLotes(lotes),
+    ).indicadoresLotes.find((i) => i.codigo === "lotes_a_vencer");
     expect(indicador?.valor).toBe("2");
     expect(indicador?.rotulo).toContain("60");
     expect(indicador?.nota).toBe(
@@ -528,7 +552,7 @@ describe("buildFarmaciaViewModel lotes a vencer", () => {
   it("explica que lotes e remedios sao contagens diferentes", () => {
     const indicador = buildFarmaciaViewModel(
       comLotes({ ...lotes, totalLotesAVencer: 36, totalRemediosAVencer: 23 }),
-    ).indicadores.find((i) => i.codigo === "lotes_a_vencer");
+    ).indicadoresLotes.find((i) => i.codigo === "lotes_a_vencer");
     expect(indicador?.valor).toBe("36");
     expect(indicador?.nota).toContain("36 lotes, de 23 remédios diferentes.");
   });
@@ -545,7 +569,7 @@ describe("buildFarmaciaViewModel lotes a vencer", () => {
           totalRemediosSomenteVencidos: remedios,
           totalLotesRemediosSomenteVencidos: lotesVencidos,
         }),
-      ).indicadores.find((i) => i.codigo === "lotes_a_vencer");
+      ).indicadoresLotes.find((i) => i.codigo === "lotes_a_vencer");
       expect(indicador?.nota).not.toContain("Na lista de estoque");
       expect(indicador?.detalhe?.paragrafos[0]).toBe(
         `Na lista de estoque mais recente, ${trecho}`,
@@ -568,7 +592,7 @@ describe("buildFarmaciaViewModel lotes a vencer", () => {
         totalLotesRemediosSomenteVencidos: 2,
         dataVencimentoMaisProxima: null,
       }),
-    ).indicadores.find((i) => i.codigo === "lotes_a_vencer");
+    ).indicadoresLotes.find((i) => i.codigo === "lotes_a_vencer");
     expect(indicador?.valor).toBe("0");
     expect(indicador?.nota).toContain("Nenhum vence em até 60 dias");
     expect(indicador?.detalhe?.resumo).toBe("2 remédios só com lote vencido");
@@ -583,7 +607,7 @@ describe("buildFarmaciaViewModel lotes a vencer", () => {
     ["sem validade", { ...lotes, totalLotesComValidade: 0 }],
   ])("omite o card quando %s", (_nome, valor) => {
     const vm = buildFarmaciaViewModel(comLotes(valor));
-    expect(vm.indicadores.some((i) => i.codigo === "lotes_a_vencer")).toBe(
+    expect(vm.indicadoresLotes.some((i) => i.codigo === "lotes_a_vencer")).toBe(
       false,
     );
   });
@@ -824,7 +848,7 @@ describe("remedio so com lote vencido", () => {
       rotuloSituacao: "Sem lote dentro da validade na lista",
     });
     expect(vm.essenciais[0]?.pedido?.texto).toContain("validade vencida");
-    const cartao = vm.indicadores.find(
+    const cartao = vm.indicadoresEssenciais.find(
       (i) => i.codigo === "essenciais_no_estoque",
     );
     expect(cartao?.valor).toBe("0 de 1");

@@ -22,7 +22,7 @@ export const FONTES_OFICIAIS = {
     url: "https://siconfi.tesouro.gov.br/",
   },
   bnafar: {
-    nome: "BNAFAR/Hórus",
+    nome: "BNAFAR (Ministério da Saúde)",
     url: "https://opendatasus.saude.gov.br/dataset/bnafar-posicao-de-estoque",
   },
   siope: {

@@ -1,4 +1,7 @@
-import type { ResumoObrasDTO } from "@transparencia/db";
+import {
+  type ResumoObrasDTO,
+  TEXTO_FARMACIA_FORA_DA_BASE,
+} from "@transparencia/db";
 import { describe, expect, it } from "vitest";
 import { parsePortalRouteContext } from "@/app/[portalSlug]/loader";
 import { parseObrasContext } from "@/app/[portalSlug]/obras/loader";
@@ -18,9 +21,11 @@ import {
   type LrfPessoalEntrada,
   mancheteLrfPessoal,
   montarCardRemedios,
+  PERGUNTA_REMEDIOS,
   respostaArrecadacao,
   respostaEducacao,
   respostaExecucaoOrcamento,
+  respostaFarmacia,
   respostaObras,
   respostaPrevidencia,
 } from "./situacao-cidade";
@@ -991,5 +996,125 @@ describe("respostaPrevidencia", () => {
     expect(resposta.estimativa).toBe(false);
     expect(resposta.segmentos).toEqual([]);
     expect(resposta.notas[0]).toContain("portal da cidade");
+  });
+});
+
+describe("respostaFarmacia", () => {
+  const entrada = {
+    status: "conforme" as const,
+    foraDaBaseNacional: false,
+    dataAtualizacao: "2026-12-10",
+    busca: "",
+    buscaMinimoCaracteres: 2,
+    totalUnidadesAtivas: 8,
+    totalUnidadesComBusca: 0,
+  };
+
+  it("usa a mesma pergunta do card de remédios da home", () => {
+    const card = montarCardRemedios({
+      ano: 2026,
+      isCurrentYear: true,
+      farmaciaStatus: "conforme",
+      farmaciaDataPosicao: "2026-12-10",
+      farmaciaDetailUrl: "/x/farmacia",
+    });
+    expect(respostaFarmacia(entrada).pergunta).toBe(PERGUNTA_REMEDIOS);
+    expect(card?.pergunta).toBe(respostaFarmacia(entrada).pergunta);
+  });
+
+  it("a data da legenda do card é a mesma do eyebrow da Resposta", () => {
+    const card = montarCardRemedios({
+      ano: 2026,
+      isCurrentYear: true,
+      farmaciaStatus: "conforme",
+      farmaciaDataPosicao: "2026-12-10",
+      farmaciaDetailUrl: "/x/farmacia",
+    });
+    const dataDoCard = card?.legenda?.replace("Estoque atualizado em ", "");
+    expect(respostaFarmacia(entrada).eyebrow).toBe(
+      `Lista de estoque de ${dataDoCard}`,
+    );
+  });
+
+  it("(a) sem busca, o número é de unidades que informaram a lista, não de unidades com estoque", () => {
+    const resposta = respostaFarmacia(entrada);
+    expect(resposta).toMatchObject({
+      valor: "8",
+      tomValor: "brand",
+      mostrarBusca: true,
+      avisoBuscaCurta: false,
+    });
+    expect(resposta.medida).toBe(
+      "unidades informaram a lista de estoque mais recente",
+    );
+    expect(resposta.notas.join(" ")).toContain("Confirme com a unidade");
+  });
+
+  it("(b) com busca e resultado, o número é 'N de M' e fala em lista de estoque", () => {
+    const resposta = respostaFarmacia({
+      ...entrada,
+      busca: "dipirona",
+      totalUnidadesComBusca: 3,
+    });
+    expect(resposta.valor).toBe("3 de 8");
+    expect(resposta.medida).toBe("unidades com “dipirona” na lista de estoque");
+  });
+
+  it("(b) sem resultado, o valor é a palavra 'Nenhuma' em tinta e diz que não prova falta", () => {
+    const resposta = respostaFarmacia({ ...entrada, busca: "xyz" });
+    expect(resposta.valor).toBe("Nenhuma");
+    expect(resposta.tomValor).toBe("ink");
+    expect(resposta.medida).toContain("Isso não prova que falta");
+    expect(resposta.valor).not.toBe("0");
+  });
+
+  it("(c) busca de 1 letra mantém o aviso e o número de unidades", () => {
+    const resposta = respostaFarmacia({ ...entrada, busca: "a" });
+    expect(resposta.avisoBuscaCurta).toBe(true);
+    expect(resposta.valor).toBe("8");
+  });
+
+  it("(d) lista parada: traço, data da última lista, sem busca", () => {
+    const resposta = respostaFarmacia({ ...entrada, status: "apagao" });
+    expect(resposta).toMatchObject({ valor: "—", mostrarBusca: false });
+    expect(resposta.medida).toBe(
+      "A lista de estoque desta cidade não foi atualizada desde 10/12/2026",
+    );
+    expect(resposta.medida).not.toMatch(/descumpr|n[aã]o divulga/i);
+  });
+
+  it("(e) fora da base nacional diz a causa; (f) falha passageira; (g) sem unidade municipal", () => {
+    const fora = respostaFarmacia({
+      ...entrada,
+      status: "indisponivel",
+      foraDaBaseNacional: true,
+    });
+    const falha = respostaFarmacia({ ...entrada, status: "indisponivel" });
+    const semUnidade = respostaFarmacia({
+      ...entrada,
+      status: "sem_unidade_municipal",
+    });
+    expect(fora.medida).toBe(TEXTO_FARMACIA_FORA_DA_BASE);
+    expect(falha.medida).toContain("não estão disponíveis no momento");
+    expect(semUnidade.medida).toContain("A Prefeitura não informa o estoque");
+    for (const resposta of [fora, falha, semUnidade]) {
+      expect(resposta).toMatchObject({ valor: "—", mostrarBusca: false });
+    }
+  });
+
+  it("nenhum estado promete estoque sem 'na lista'", () => {
+    const textos = [
+      respostaFarmacia(entrada),
+      respostaFarmacia({
+        ...entrada,
+        busca: "dipirona",
+        totalUnidadesComBusca: 2,
+      }),
+      respostaFarmacia({ ...entrada, busca: "xyz" }),
+      respostaFarmacia({ ...entrada, status: "apagao" }),
+    ].map((resposta) => `${resposta.medida} ${resposta.notas.join(" ")}`);
+    for (const texto of textos) {
+      expect(texto).not.toMatch(/\bdispon[ií]vel\b|em estoque/i);
+    }
   });
 });

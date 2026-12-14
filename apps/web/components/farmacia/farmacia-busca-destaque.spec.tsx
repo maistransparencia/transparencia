@@ -16,12 +16,38 @@ const exemplos = [
 describe("FarmaciaBuscaDestaque", () => {
   it("formulario GET com campo q e chips de remédios comuns", () => {
     render(<FarmaciaBuscaDestaque action="/p/farmacia" exemplos={exemplos} />);
-    const form = screen.getByRole("form", { name: "Busca de remédios" });
+    const form = screen.getByRole("search", { name: "Busca de remédios" });
     expect(form).toHaveAttribute("data-next-form", "true");
     expect(screen.getByRole("searchbox")).toHaveAttribute("name", "q");
     expect(screen.getByRole("link", { name: "Losartana" })).toHaveAttribute(
       "href",
       "/p/farmacia?q=Losartana",
+    );
+  });
+
+  it("o campo tem rótulo visível e os alvos têm 44 px", () => {
+    render(
+      <FarmaciaBuscaDestaque
+        action="/p/farmacia"
+        defaultValue="dip"
+        exemplos={exemplos}
+      />,
+    );
+    const rotulo = screen.getByText("Qual remédio você procura?");
+    expect(rotulo).not.toHaveClass("sr-only");
+    expect(
+      screen.getByRole("searchbox", { name: "Qual remédio você procura?" }),
+    ).toHaveClass("min-h-11");
+    expect(screen.getByRole("link", { name: "Limpar busca" })).toHaveClass(
+      "h-11",
+      "w-11",
+    );
+    expect(screen.getByRole("button", { name: "Buscar" })).toHaveClass(
+      "min-h-11",
+      "min-w-11",
+    );
+    expect(screen.getByRole("link", { name: "Losartana" })).toHaveClass(
+      "min-h-11",
     );
   });
 
@@ -80,7 +106,7 @@ describe("FarmaciaBuscaDestaque ancora de resultados", () => {
   it("envia o formulario para a secao de resultados", () => {
     render(<FarmaciaBuscaDestaque action="/p/farmacia" exemplos={[]} />);
     expect(
-      screen.getByRole("form", { name: "Busca de remédios" }),
+      screen.getByRole("search", { name: "Busca de remédios" }),
     ).toHaveAttribute("action", "/p/farmacia#resultados");
   });
 });

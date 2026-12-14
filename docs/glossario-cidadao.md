@@ -66,6 +66,9 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Combinação em dose fixa | Remédio misturado com outro no mesmo comprimido | |
 | Unidade ativa (farmácia SUS) | Posto ou unidade de saúde que enviou a lista de estoque recentemente | |
 | Posição de estoque | A lista de estoque de um dia específico | |
+| Lista de estoque | O que as unidades de saúde informaram ter, enviado ao Ministério da Saúde; mostra o que foi informado, não o que há na prateleira hoje | "Estoque disponível", "tem remédio" sem "na lista" |
+| Unidade que informou | Unidade de saúde que enviou a lista de estoque mais recente; não quer dizer que tem o remédio procurado | "Unidade com estoque" |
+| Quantidade informada | Número que a unidade colocou na lista para aquele remédio | "Em estoque" |
 | SUS (Sistema Único de Saúde) | A rede pública e gratuita de saúde do país: postos, hospitais e farmácias mantidos com dinheiro público | |
 | Lista oficial de medicamentos do SUS | Relação de remédios que o SUS se compromete a oferecer. Cada município pode ter uma lista complementar | "RENAME" sem explicação |
 | Remédio de maior custo (Componente Especializado) | Remédio para doenças específicas ou de tratamento contínuo, entregue pelo estado em farmácia de referência | "Medicamento excepcional", "alto custo" sem contexto |

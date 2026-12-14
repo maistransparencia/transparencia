@@ -27,8 +27,8 @@ const BOTAO_BASE =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 font-semibold text-sm transition-colors";
 const BOTOES_CLASS = {
   alerta: {
-    principal: `${BOTAO_BASE} border-danger-text bg-page text-danger-text hover:bg-line2`,
-    secundario: `${BOTAO_BASE} border-danger-text bg-page text-danger-text hover:bg-line2`,
+    principal: `${BOTAO_BASE} border-line bg-page text-ink hover:bg-line2`,
+    secundario: `${BOTAO_BASE} border-line bg-page text-ink hover:bg-line2`,
     copiado: `${BOTAO_BASE} border-ok-text bg-page text-ok-text hover:bg-line2`,
   },
   pedido: {
@@ -42,10 +42,10 @@ export function FarmaciaAcoesCivicas({
   requerimento,
   textoWhatsApp,
   caminhoCompartilhamento,
-  rotuloCopiar = "Copiar Requerimento de Fiscalização",
+  rotuloCopiar = "Copiar pedido de informação",
   rotuloWhatsApp = "Compartilhar no WhatsApp",
-  mensagemCopiado = "Requerimento copiado.",
-  mensagemErro = "Não foi possível copiar o requerimento. Tente novamente.",
+  mensagemCopiado = "Pedido copiado.",
+  mensagemErro = "Não foi possível copiar o pedido. Tente novamente.",
   variante = "alerta",
   onAcao,
 }: FarmaciaAcoesCivicasProps) {

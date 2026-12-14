@@ -209,13 +209,6 @@ function buildIndicadoresEstoque(raw: FarmaciaRawData): FarmaciaIndicador[] {
   ].filter((parte): parte is string => parte !== null);
 
   const cartoes: (FarmaciaIndicador | null)[] = [
-    {
-      codigo: "unidades_informaram",
-      rotulo: "Unidades que informaram estoque",
-      valor: fmtNumber(totalUnidadesAtivas),
-      nota: "Enviaram a lista mais recente",
-      notaAtencao: false,
-    },
     indicadores.totalEssenciais > 0
       ? {
           codigo: "essenciais_no_estoque",
@@ -280,13 +273,6 @@ function buildIndicadorLotesAVencer(
   ];
 }
 
-function buildIndicadores(raw: FarmaciaRawData): FarmaciaIndicador[] {
-  return [
-    ...buildIndicadoresEstoque(raw),
-    ...buildIndicadorLotesAVencer(raw.lotesAVencer),
-  ];
-}
-
 export function buildTelefoneHref(telefone: string | null): string | null {
   const primeiro = telefone?.split(/[/;,]/)[0] ?? "";
   const numero = primeiro.replace(/[^\d+]/g, "");
@@ -317,9 +303,9 @@ export function buildFatoApagao(
   diasDesdePosicaoMaisRecente: number | null,
 ): string {
   if (dataPosicaoMaisRecente && diasDesdePosicaoMaisRecente != null) {
-    return `a última posição de estoque de medicamentos divulgada nos dados oficiais do Ministério da Saúde (BNAFAR/Hórus) é de ${fmtDate(dataPosicaoMaisRecente)}, há ${diasDesdePosicaoMaisRecente} dias`;
+    return `a última lista de estoque desta cidade na base nacional do Ministério da Saúde (BNAFAR) é de ${fmtDate(dataPosicaoMaisRecente)}, há ${diasDesdePosicaoMaisRecente} dias`;
   }
-  return "não consta divulgação recente da posição de estoque de medicamentos nos dados oficiais do Ministério da Saúde (BNAFAR/Hórus)";
+  return "não há lista de estoque recente desta cidade na base nacional do Ministério da Saúde (BNAFAR)";
 }
 
 /** `displayName` vem como "Prefeitura de X"; o pedido e o requerimento citam só o município. */
@@ -334,6 +320,7 @@ function destinatarioDoMunicipio(portalName: string): string {
   return nome ? `de ${nome}` : "do município";
 }
 
+/** Pedido de informação opcional: pergunta onde a Prefeitura divulga o estoque e o que mudou; não afirma infração. */
 export function buildRequerimentoFiscalizacao(params: {
   portalName: string;
   dataPosicaoMaisRecente: string | null;
@@ -344,20 +331,20 @@ export function buildRequerimentoFiscalizacao(params: {
     params.diasDesdePosicaoMaisRecente,
   );
   return [
-    "REQUERIMENTO DE FISCALIZAÇÃO - DISPONIBILIDADE DE MEDICAMENTOS NA FARMÁCIA SUS",
+    "PEDIDO DE INFORMAÇÃO - LISTA DE ESTOQUE DE MEDICAMENTOS DA FARMÁCIA DO SUS",
     "",
-    `Aos gabinetes de vereadores, ao Ministério Público e à Ouvidoria ${destinatarioDoMunicipio(params.portalName)}.`,
+    `À Secretaria Municipal de Saúde ${destinatarioDoMunicipio(params.portalName)}, com cópia à Ouvidoria.`,
     "",
-    `Considerando o Art. 6º-A da Lei nº 8.080/1990 (${LEI_ORGANICA_SAUDE_URL}) e a Lei nº 14.654/2023 (${LEI_FARMACIA_SUS_URL}), que tratam da divulgação da disponibilidade de medicamentos;`,
+    `Com base nos arts. 10 e 11 da Lei nº 12.527/2011 (Lei de Acesso à Informação) e no art. 6º-A da Lei nº 8.080/1990 (${LEI_ORGANICA_SAUDE_URL}), incluído pela Lei nº 14.654/2023 (${LEI_FARMACIA_SUS_URL}), que prevê que os gestores do SUS divulguem em suas páginas na internet o estoque de medicamentos das farmácias públicas, com atualização quinzenal, solicito informação.`,
     "",
-    `Considerando que ${fato};`,
+    `${fato.charAt(0).toUpperCase()}${fato.slice(1)}.`,
     "",
-    "Requeiro a apuração de possível descumprimento da obrigação de divulgação quinzenal e que sejam prestadas as seguintes informações:",
-    "1. O motivo da ausência de divulgação atualizada do estoque de medicamentos;",
-    "2. As providências adotadas para regularizar a transmissão dos dados;",
-    "3. O prazo para a divulgação periódica da disponibilidade de medicamentos nas unidades de saúde.",
+    "Peço informar:",
+    "1. Em que página da internet a Prefeitura divulga hoje o estoque de medicamentos das farmácias públicas, e com que frequência ela é atualizada;",
+    "2. Se houve mudança no sistema de controle de estoque ou no envio dos dados ao Ministério da Saúde, e desde quando;",
+    "3. Quando a lista enviada ao Ministério da Saúde será atualizada.",
     "",
-    "Nestes termos, aguardo resposta.",
+    "Nestes termos, aguardo resposta no prazo da Lei nº 12.527/2011.",
   ].join("\n");
 }
 
@@ -401,9 +388,9 @@ export function buildTextoWhatsApp(params: {
   const municipio = params.portalName || "Este município";
   const detalhe =
     params.diasDesdePosicaoMaisRecente != null
-      ? `A última posição de estoque divulgada tem ${params.diasDesdePosicaoMaisRecente} dias.`
-      : "Não há divulgação recente da posição de estoque.";
-  return `${municipio}: alerta sobre a disponibilidade de medicamentos na Farmácia SUS (Lei nº 14.654/2023). ${detalhe} Confira e fiscalize:`;
+      ? `A lista de estoque de medicamentos da Farmácia SUS enviada ao Ministério da Saúde tem ${params.diasDesdePosicaoMaisRecente} dias.`
+      : "Não há lista recente de estoque de medicamentos da Farmácia SUS enviada ao Ministério da Saúde.";
+  return `${municipio}: ${detalhe} Pode ser atraso no envio ou troca de sistema. Veja os dados e, se quiser, peça informação à Prefeitura:`;
 }
 
 const LETRAS_DO_ALFABETO = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
@@ -693,7 +680,11 @@ export function buildFarmaciaViewModel(raw: FarmaciaRawData) {
         }),
       }),
     ),
-    indicadores: buildIndicadores(raw),
+    // "Unidades que informaram" vive na Resposta; os essenciais ficam no bloco 2 e os lotes em "Para fiscalizar".
+    indicadoresEssenciais: buildIndicadoresEstoque(raw),
+    indicadoresLotes: buildIndicadorLotesAVencer(raw.lotesAVencer),
+    resposta: raw.resposta,
+    seloFonte: raw.seloFonte,
     resumoBusca: buildResumoBusca({
       totalApresentacoes: farmacia.totalApresentacoes,
       totalUnidades: farmacia.totalUnidades,

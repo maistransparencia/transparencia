@@ -1,14 +1,18 @@
-import { TEXTO_FARMACIA_FORA_DA_BASE } from "@transparencia/db";
-import { AlertCircle } from "lucide-react";
+import { CardRodape, LeiLink } from "@transparencia/ui";
 import type { Metadata } from "next";
-import { FarmaciaCabecalho } from "@/components/farmacia/farmacia-cabecalho";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { FarmaciaDireitoRemedios } from "@/components/farmacia/farmacia-direito-remedios";
-import { FarmaciaFonteDados } from "@/components/farmacia/farmacia-fonte-dados";
 import { FarmaciaIndicadores } from "@/components/farmacia/farmacia-indicadores";
 import { FarmaciaIndiceAz } from "@/components/farmacia/farmacia-indice-az";
+import { FarmaciaResposta } from "@/components/farmacia/farmacia-resposta";
 import { FarmaciaResultados } from "@/components/farmacia/farmacia-resultados";
 import { FarmaciaSentinelas } from "@/components/farmacia/farmacia-sentinelas";
 import { FarmaciaSusSentinelaBanner } from "@/components/farmacia/farmacia-sus-sentinela-banner";
+import { PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
+import { SectionWithHeader } from "@/components/section-with-header";
+import { ShowYourWorkButton } from "@/components/show-your-work-button";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createPortalMetadata } from "@/lib/metadata";
 import { type FarmaciaSearchParams, loadFarmaciaData } from "./loader";
 import {
@@ -22,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 interface FarmaciaPageProps {
   params: Promise<{ portalSlug: string }>;
-  searchParams: Promise<FarmaciaSearchParams>;
+  searchParams: Promise<FarmaciaSearchParams & { ano?: string | string[] }>;
 }
 
 export async function generateMetadata({
@@ -31,7 +35,7 @@ export async function generateMetadata({
   const { portalSlug } = await params;
   return createPortalMetadata("Farmácia SUS", portalSlug, {
     description:
-      "Consulte em qual unidade de saúde há o remédio que você procura e acompanhe a divulgação do estoque de medicamentos prevista na Lei 14.654/2023.",
+      "Veja em quais unidades de saúde da cidade o remédio aparece na lista de estoque enviada ao Ministério da Saúde. A Lei 14.654/2023 prevê a divulgação do estoque dos medicamentos.",
     path: "/farmacia",
     keywords: [
       "farmácia SUS",
@@ -42,95 +46,86 @@ export async function generateMetadata({
   });
 }
 
+const primeiroValor = (valor: string | string[] | undefined): string =>
+  (Array.isArray(valor) ? valor[0] : valor) ?? "";
+
 export default async function FarmaciaPage({
   params,
   searchParams,
 }: FarmaciaPageProps) {
   const { portalSlug } = await params;
-  const resolvedSearchParams = await searchParams;
-  const rawData = await loadFarmaciaData(portalSlug, resolvedSearchParams);
+  const { ano, ...buscaParams } = await searchParams;
+  const rawData = await loadFarmaciaData(portalSlug, buscaParams);
   const viewModel = buildFarmaciaViewModel(rawData);
   const conforme = viewModel.status === "conforme";
 
-  return (
-    <div className="mx-auto flex max-w-full flex-col gap-9 pb-16 sm:gap-12">
-      <div className="space-y-5">
-        <FarmaciaCabecalho
-          conforme={conforme}
-          foraDaBaseNacional={viewModel.foraDaBaseNacional}
-          dataAtualizacao={viewModel.dataAtualizacao}
-          action={viewModel.formAction}
-          busca={viewModel.busca}
-          exemplos={viewModel.exemplos}
+  // A lista de estoque é a de hoje: com o seletor em outro ano, a Resposta avisa.
+  const anoSelecionado = Number.parseInt(primeiroValor(ano), 10);
+  const notaPeriodo =
+    Number.isFinite(anoSelecionado) &&
+    anoSelecionado !== new Date().getFullYear()
+      ? `Situação atual, não de ${anoSelecionado}.`
+      : null;
+
+  const planilha = (
+    <ShowYourWorkButton
+      portalSlug={portalSlug}
+      tipo="estoque_farmacia"
+      variante="link"
+      rotulo="Baixar a lista de estoque (planilha CSV)"
+    />
+  );
+  const rodape = (
+    <CardRodape
+      {...sourceLineProps(viewModel.seloFonte)}
+      source={
+        <LeiLink
+          label={FONTES_OFICIAIS.bnafar.nome}
+          url={FONTES_OFICIAIS.bnafar.url}
         />
-        {conforme && viewModel.hasBuscaCurta && (
-          <p className="text-mute2 text-xs">
-            Digite pelo menos 2 letras para buscar.
-          </p>
-        )}
-        {conforme && !viewModel.hasBusca && (
-          <FarmaciaIndicadores indicadores={viewModel.indicadores} />
-        )}
-      </div>
+      }
+      action={conforme ? planilha : undefined}
+      stackOnMobile
+    />
+  );
+  // Sem unidade e sem remédio vencido, a Resposta já diz "Nenhuma": o bloco não repete.
+  const temResultados =
+    viewModel.unidades.length > 0 ||
+    viewModel.medicamentosSemLoteValido.length > 0;
+  const temParaFiscalizar =
+    conforme &&
+    (viewModel.indiceAz !== null || viewModel.indicadoresLotes.length > 0);
 
-      {viewModel.status === "indisponivel" && (
-        <div className="border-line flex flex-col items-center border-y px-4 py-8 text-center">
-          <AlertCircle className="text-mute3 mb-2 h-6 w-6" aria-hidden="true" />
-          {viewModel.foraDaBaseNacional ? (
-            <>
-              <p className="text-ink text-sm font-medium">
-                {TEXTO_FARMACIA_FORA_DA_BASE}
-              </p>
-              <p className="caption mt-1">
-                Esta página usa a base nacional de estoque do Ministério da
-                Saúde, que mostra só o que a cidade envia a ela. Isso não diz se
-                há ou não remédio nas unidades de saúde. Para saber, procure a
-                unidade de saúde ou a Secretaria de Saúde.
-              </p>
-            </>
-          ) : (
-            <p className="text-ink text-sm font-medium">
-              As informações sobre o estoque de medicamentos não estão
-              disponíveis no momento.
-            </p>
-          )}
-        </div>
-      )}
+  return (
+    <div className="space-y-8 pb-12">
+      <PageHeader
+        title="Farmácia SUS"
+        lede="Veja em quais unidades de saúde da cidade o remédio aparece na lista de estoque enviada ao Ministério da Saúde."
+      >
+        <AvisoFonte selo={viewModel.seloFonte} />
+      </PageHeader>
 
-      {viewModel.status === "sem_unidade_municipal" && (
-        <div className="border-line flex flex-col items-center border-y px-4 py-8 text-center">
-          <AlertCircle className="text-mute3 mb-2 h-6 w-6" aria-hidden="true" />
-          <p className="text-ink text-sm font-medium">
-            A Prefeitura não informa o estoque das unidades de saúde por esta
-            fonte.
-          </p>
-          <p className="caption mt-1">
-            O único estoque que aparece na base nacional vem do Governo do
-            Estado, e não das unidades da Prefeitura. Isso não diz se há ou não
-            remédio nos postos. Para saber, procure a unidade de saúde ou a
-            Secretaria de Saúde.
-          </p>
-        </div>
-      )}
+      <FarmaciaResposta
+        resposta={viewModel.resposta}
+        busca={viewModel.busca}
+        action={viewModel.formAction}
+        exemplos={viewModel.exemplos}
+        hrefIndice={`${viewModel.formAction}#${ID_SECAO_INDICE}`}
+        notaPeriodo={notaPeriodo}
+        rodape={rodape}
+      />
 
       {viewModel.status === "apagao" && (
         <FarmaciaSusSentinelaBanner
           leiUrl={LEI_FARMACIA_SUS_URL}
           leiOrganicaUrl={LEI_ORGANICA_SAUDE_URL}
-          diasDesdePosicaoMaisRecente={viewModel.diasDesdePosicaoMaisRecente}
+          dataPosicaoMaisRecente={viewModel.dataPosicaoMaisRecente}
           requerimento={viewModel.requerimento}
           textoWhatsApp={viewModel.textoWhatsApp}
         />
       )}
 
-      {conforme && viewModel.indiceAz && (
-        <FarmaciaIndiceAz
-          indice={viewModel.indiceAz}
-          idSecao={ID_SECAO_INDICE}
-        />
-      )}
-
-      {conforme && viewModel.hasBusca && (
+      {conforme && viewModel.hasBusca && temResultados && (
         <FarmaciaResultados
           busca={viewModel.busca}
           resumo={viewModel.resumoBusca}
@@ -146,6 +141,11 @@ export default async function FarmaciaPage({
           essenciais={viewModel.essenciais}
           categorias={viewModel.categoriasEssenciais}
           totalUnidadesAtivas={viewModel.totalUnidadesAtivas}
+          resumo={
+            <FarmaciaIndicadores
+              indicadores={viewModel.indicadoresEssenciais}
+            />
+          }
         />
       )}
 
@@ -154,12 +154,45 @@ export default async function FarmaciaPage({
           <FarmaciaDireitoRemedios />
         )}
 
-      {conforme && (
-        <FarmaciaFonteDados
-          dataAtualizacao={viewModel.dataAtualizacao}
-          leiUrl={LEI_FARMACIA_SUS_URL}
-          portalSlug={portalSlug}
-        />
+      {temParaFiscalizar && (
+        <ParaFiscalizarSection description="Para conferir a lista de estoque remédio por remédio.">
+          {viewModel.indiceAz && (
+            <SectionWithHeader
+              id={ID_SECAO_INDICE}
+              title="Quais remédios estão na lista, de A a Z?"
+              summary="Índice de todos os remédios da lista, por letra"
+            >
+              <FarmaciaIndiceAz
+                indice={viewModel.indiceAz}
+                idSecao="indice-az"
+              />
+            </SectionWithHeader>
+          )}
+          {viewModel.indicadoresLotes.length > 0 && (
+            <SectionWithHeader
+              id="lotes-a-vencer"
+              title="Há remédios com a validade perto do fim?"
+              summary="Lotes que vencem nos próximos dias, segundo a lista"
+            >
+              <FarmaciaIndicadores indicadores={viewModel.indicadoresLotes} />
+            </SectionWithHeader>
+          )}
+          <SectionWithHeader
+            id="planilha-estoque"
+            title="Posso baixar a lista de estoque inteira?"
+            summary="Planilha com lote, quantidade informada e validade"
+          >
+            <div className="space-y-2">
+              <p>
+                A planilha traz o que cada unidade informou na lista mais
+                recente, com lote, quantidade informada e validade quando
+                existe. Se um remédio não aparece, isso não prova que faltou: a
+                unidade pode não ter informado.
+              </p>
+              {planilha}
+            </div>
+          </SectionWithHeader>
+        </ParaFiscalizarSection>
       )}
     </div>
   );

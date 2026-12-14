@@ -47,7 +47,7 @@ describe("RemediosCard", () => {
     ).toHaveAttribute("href", "/p/farmacia#indice");
     expect(card).toHaveTextContent("Fonte:");
     const fonteBnafar = within(card).getByRole("link", {
-      name: "BNAFAR/Hórus",
+      name: "BNAFAR (Ministério da Saúde)",
     });
     expect(fonteBnafar).toHaveAttribute(
       "href",
