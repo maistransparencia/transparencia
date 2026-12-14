@@ -239,7 +239,7 @@ describe("dadosAteTexto", () => {
       linha({ ultimaColetaEm: coletada, periodoMaisRecente: null }),
     ]);
     expect(linhaSemPeriodo.dadosAteTexto).toBe(
-      "Coletado em 12/11/2026; a fonte não informa até que mês vão os dados",
+      "Verificado em 12/11/2026; a fonte não informa até que mês vão os dados",
     );
   });
 

@@ -127,7 +127,7 @@ export function textoDadosAte(
 ): string {
   if (dadosAte) return dadosAte;
   if (dataVerificacao) {
-    return `Coletado em ${dataVerificacao}; a fonte não informa até que mês vão os dados`;
+    return `Verificado em ${dataVerificacao}; a fonte não informa até que mês vão os dados`;
   }
   return "Ainda não disponível";
 }
