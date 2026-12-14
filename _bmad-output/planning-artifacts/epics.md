@@ -5369,4 +5369,6 @@ So that I can see whether the pension plan can sustain itself.
 
 **AC:** comuns da epic; sem literal de município, UF ou ano; nunca exibir razão calculada com `rpps_inativos` da folha nem com efetivos x temporários.
 
+**Junto (decisão do Julio, 2026-12-14, na 29.11):** corrigir no `seed_fontes_coleta.csv` as linhas `farmacia_sus` e `farmacia_sus_uf`, que ainda dizem "BNAFAR/Hórus" e "os remédios disponíveis na farmácia do SUS" (alimentam "Como atualizamos"): nome neutro "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"; exige `make test` completo e recarga do seed em produção (com autorização).
+
 **Dependências:** 29.9, 29.16 (o bloco novo já nasce no padrão).
