@@ -631,4 +631,15 @@ describe("SaudePage", () => {
       );
     }
   });
+
+  it("Para fiscalizar: títulos em pergunta, no tempo certo e com o ano ativo", async () => {
+    loadSaudeDataMock.mockResolvedValue(
+      makeRaw({ context: { selectedYear: 2026, isCurrentYear: false } }),
+    );
+    const { container } = render(await SaudePage(props));
+    expect(container.textContent).toContain("Como o Fundo contratou em 2026?");
+    expect(container.textContent).toContain(
+      "Que emendas parlamentares foram destinadas à saúde em 2026?",
+    );
+  });
 });

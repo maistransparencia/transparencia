@@ -93,14 +93,14 @@ export function SaudeContratacaoSection({
   return (
     <SectionWithHeader
       id="contratacao-saude"
-      title={tituloDoExercicio(
+      title={`${tituloDoExercicio(
         pickTense(
           isCurrentYear,
           "Como o Fundo contrata",
           "Como o Fundo contratou",
         ),
         ano,
-      )}
+      )}?`}
       description="Por qual caminho o Fundo comprou: licitou, aderiu a uma ata de registro de preços ou contratou sem licitação identificada. Os caminhos podem se sobrepor e não se somam."
       summary={resumo}
       defaultOpen={defaultOpen}
