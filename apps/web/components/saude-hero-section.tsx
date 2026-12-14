@@ -131,9 +131,7 @@ export function SaudeHeroSection({
           <p className="eyebrow after:border-line flex items-center gap-4 after:flex-1 after:border-t after:content-['']">
             <span>
               Hoje, não muda com o ano escolhido
-              {dataColeta && !semPortalMunicipal
-                ? ` · verificado em ${fmtDate(dataColeta)}`
-                : ""}
+              {dataColeta ? ` · verificado em ${fmtDate(dataColeta)}` : ""}
             </span>
           </p>
           <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-12 md:gap-y-4">
