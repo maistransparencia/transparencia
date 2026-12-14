@@ -175,6 +175,7 @@ export function SaudeMinimoDestaque({
         footer={
           <CardRodape
             stackOnMobile
+            narrow
             laws={leis}
             source={
               <LeiLink

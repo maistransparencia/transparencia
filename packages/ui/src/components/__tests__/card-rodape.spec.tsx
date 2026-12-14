@@ -150,11 +150,11 @@ describe("CardRodape", () => {
     expect(screen.getByTestId("card-rodape")).not.toHaveClass("flex-col");
   });
 
-  it("wrap: no desktop a ação desce quando não cabe; no celular empilha com a ação inteira de 44 px", () => {
+  it("narrow: respiro acima e abaixo do filete, ação que quebra à direita e, no celular, empilhada em 44 px", () => {
     render(
       <CardRodape
         stackOnMobile
-        wrap
+        narrow
         source="Portal"
         verifiedOn="29/11/2026"
         href="#x"
@@ -162,12 +162,13 @@ describe("CardRodape", () => {
       />,
     );
     const rodape = screen.getByTestId("card-rodape");
-    expect(rodape).toHaveClass("flex-col", "sm:flex-row", "sm:flex-wrap");
+    expect(rodape).toHaveClass("flex-col", "sm:flex-row", "py-3", "sm:py-3");
     const acao = screen.getByRole("link", { name: "Ver de onde veio" });
+    expect(acao).toHaveClass("sm:text-right");
     expect(acao.parentElement).toHaveClass(
       "max-sm:w-full",
       "max-sm:min-h-11",
-      "sm:ml-auto",
+      "sm:max-w-[45%]",
     );
     expect(screen.getByText("verificado em 29/11/2026")).toHaveClass(
       "whitespace-nowrap",

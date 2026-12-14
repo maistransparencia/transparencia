@@ -26,8 +26,8 @@ export interface CardRodapeProps {
   action?: ReactNode;
   /** No celular, empilha a fonte em cima e a ação embaixo (largura inteira); no desktop, a ação segue à direita. */
   stackOnMobile?: boolean;
-  /** No desktop, quando Fonte e ação não cabem na mesma linha (bloco estreito), a ação desce para a linha de baixo, à direita, em vez de espremer a Fonte. No celular, vale `stackOnMobile` e a ação ocupa a largura inteira. */
-  wrap?: boolean;
+  /** Rodapé de bloco estreito (hero em 7/5): respiro de 12 px acima e abaixo do filete, ação centrada na altura da linha e, no desktop, ação que pode quebrar em duas linhas à direita para a Fonte quebrar dentro da própria faixa. No celular vale `stackOnMobile`, com a ação em largura inteira de 44 px. */
+  narrow?: boolean;
   linkComponent?: LinkComponent;
 }
 
@@ -50,7 +50,7 @@ export function CardRodape({
   actionLabel = "Ver detalhes",
   action,
   stackOnMobile = false,
-  wrap = false,
+  narrow = false,
   linkComponent: Link = LinkPadrao,
 }: CardRodapeProps) {
   const uniqueLaws = laws.filter(
@@ -95,7 +95,10 @@ export function CardRodape({
   const acao = action ?? (
     <Link
       href={href ?? ""}
-      className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+      className={cn(
+        "text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2",
+        narrow && "sm:text-right",
+      )}
     >
       {actionLabel}
     </Link>
@@ -113,12 +116,17 @@ export function CardRodape({
         stackOnMobile
           ? "flex-col items-start py-1 sm:flex-row sm:items-center sm:justify-between sm:py-0"
           : "items-center justify-between",
-        wrap && "sm:flex-wrap sm:gap-y-0",
+        narrow && "py-3 sm:py-3",
       )}
     >
       {line ?? <span />}
-      {wrap ? (
-        <span className="max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:items-center sm:ml-auto">
+      {narrow ? (
+        <span
+          className={cn(
+            "max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:items-center",
+            !action && "sm:max-w-[45%]",
+          )}
+        >
           {acao}
         </span>
       ) : (
