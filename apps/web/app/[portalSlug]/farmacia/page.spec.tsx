@@ -201,19 +201,33 @@ describe("FarmaciaPage", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("Para fiscalizar fica recolhido, no fim, com o A–Z na âncora #indice", async () => {
+  it("o A–Z fica visível no corpo, logo depois da busca, e #indice aponta para ele", async () => {
     loadFarmaciaDataMock.mockResolvedValue(comIndice({}));
     const { container } = render(await FarmaciaPage(props));
-    const secao = container.querySelector("#para-fiscalizar");
-    expect(secao).not.toBeNull();
-    expect(secao?.querySelector("#indice")).not.toBeNull();
+    const indice = container.querySelector("#indice");
+    expect(indice).not.toBeNull();
+    expect(indice?.closest("details")).toBeNull();
+    expect(indice?.closest("#para-fiscalizar")).toBeNull();
     expect(
-      screen.getByText("Quais remédios estão na lista, de A a Z?"),
+      screen.getByRole("heading", {
+        name: "Não sei o nome do remédio. Como procuro?",
+      }),
     ).toBeInTheDocument();
-    expect(secao?.nextElementSibling).toBeNull();
+    const busca = screen.getByRole("search", { name: "Busca de remédios" });
+    expect(
+      busca.compareDocumentPosition(indice as Element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const essenciais = screen.getByText(
+      "Os remédios essenciais aparecem na lista de estoque?",
+    );
+    expect(
+      (indice as Element).compareDocumentPosition(essenciais) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it("fora de conforme: sem Para fiscalizar e sem A–Z", async () => {
+  it("fora de conforme: sem A–Z", async () => {
     loadFarmaciaDataMock.mockResolvedValue(comIndice({ status: "apagao" }));
     const { container } = render(await FarmaciaPage(props));
     expect(container.querySelector("#para-fiscalizar")).toBeNull();

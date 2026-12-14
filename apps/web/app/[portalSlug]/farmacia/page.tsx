@@ -92,9 +92,7 @@ export default async function FarmaciaPage({
   const temResultados =
     viewModel.unidades.length > 0 ||
     viewModel.medicamentosSemLoteValido.length > 0;
-  const temParaFiscalizar =
-    conforme &&
-    (viewModel.indiceAz !== null || viewModel.indicadoresLotes.length > 0);
+  const temParaFiscalizar = conforme && viewModel.indicadoresLotes.length > 0;
 
   return (
     <div className="space-y-8 pb-12">
@@ -136,6 +134,13 @@ export default async function FarmaciaPage({
         />
       )}
 
+      {conforme && viewModel.indiceAz && (
+        <FarmaciaIndiceAz
+          indice={viewModel.indiceAz}
+          idSecao={ID_SECAO_INDICE}
+        />
+      )}
+
       {conforme && (
         <FarmaciaSentinelas
           essenciais={viewModel.essenciais}
@@ -155,19 +160,7 @@ export default async function FarmaciaPage({
         )}
 
       {temParaFiscalizar && (
-        <ParaFiscalizarSection description="Para conferir a lista de estoque remédio por remédio.">
-          {viewModel.indiceAz && (
-            <SectionWithHeader
-              id={ID_SECAO_INDICE}
-              title="Quais remédios estão na lista, de A a Z?"
-              summary="Índice de todos os remédios da lista, por letra"
-            >
-              <FarmaciaIndiceAz
-                indice={viewModel.indiceAz}
-                idSecao="indice-az"
-              />
-            </SectionWithHeader>
-          )}
+        <ParaFiscalizarSection description="Para conferir a lista de estoque com mais detalhe.">
           {viewModel.indicadoresLotes.length > 0 && (
             <SectionWithHeader
               id="lotes-a-vencer"
