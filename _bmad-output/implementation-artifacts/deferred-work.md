@@ -826,5 +826,5 @@ status: open
 - Fonte da home: a lei do limite já sai na linha dos cards de Saúde e Educação; "verificado em"/"dados até" só entra onde o DTO da home traz a data (hoje só Licitações). Obras e Emendas não têm a data na entrada de `buildSituacaoCidade`; levar a data de `frescorFontes` para os cards quando a home for revista.
 - `CardRodape`: `stackOnMobile` + `narrow` valem para blocos estreitos (hero da Saúde em 7/5) e para ação longa; as demais páginas seguem sem `narrow`. Rever se a regra deve virar padrão quando o rodapé único das Obras for decidido.
 - Post social do Radar: o gabarito ("ALERTA CRÍTICO", "audite as contas", "Valor Esperado (Referência)") é igual para todos os alertas e não traz "indício, não conclusão"; no alerta de aporte o texto factual já traz. Revisar o gabarito com o editor-cidadao e o jurista-fiscal.
-- Alerta de aporte: confirmar com advogado que o art. 1º da Lei 9.717/1998 é a fundamentação adequada do link (NÃO VERIFICADO; não está no seed de constantes).
+- Alerta de aporte: o art. 1º da Lei 9.717/1998 como fundamentação do link foi conferido pelo texto oficial e pelo jurista-fiscal, mas não está no seed de constantes; risco aceito sem parecer de advogado (2026-12-14). Se quiser fechar, incluir a lei no seed de constantes.
 
