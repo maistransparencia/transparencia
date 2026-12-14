@@ -25,6 +25,9 @@ import {
 /** Chave da fonte no catálogo de coleta (`seed_fontes_coleta`). */
 export const FONTE_FARMACIA = "farmacia_sus";
 
+/** A tela nunca diz que o remédio está "disponível": a descrição do catálogo é trocada pela do que a fonte mostra. */
+const DESCRICAO_FONTE_FARMACIA = "a lista de estoque das farmácias do SUS";
+
 export interface FarmaciaSearchParams {
   q?: string | string[];
   letra?: string | string[];
@@ -161,6 +164,7 @@ async function fetchRawFarmaciaData(
 
   const foraDaBaseNacional = farmaciaForaDaBaseNacional(cobertura);
   // A Resposta é calculada aqui, no servidor: os componentes de cliente só a repassam.
+  const seloFonte = buildSourceSeal(frescorFontes, FONTE_FARMACIA, tenantSlug);
   const resposta = respostaFarmacia({
     status: farmacia.status,
     foraDaBaseNacional:
@@ -174,7 +178,10 @@ async function fetchRawFarmaciaData(
 
   return {
     resposta,
-    seloFonte: buildSourceSeal(frescorFontes, FONTE_FARMACIA, tenantSlug),
+    seloFonte: seloFonte && {
+      ...seloFonte,
+      descricao: DESCRICAO_FONTE_FARMACIA,
+    },
     portalSlug: tenantSlug,
     portalName: portalConfig?.displayName ?? "",
     portalUf: portalConfig?.uf ?? "",
