@@ -15,9 +15,9 @@ import {
   SectionHeader,
   ThresholdMeter,
 } from "@transparencia/ui";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { LeiLink } from "@/components/lei-e-fonte";
-import { SaudeFarmaciaBotao } from "./saude-farmacia-botao";
 import { SaudeRedeDetalhes } from "./saude-rede-sus";
 
 /**
@@ -271,7 +271,9 @@ export function SaudeDestaqueFarmacia({
       <CardRodape
         stackOnMobile
         narrow
-        action={<SaudeFarmaciaBotao portalSlug={portalSlug} />}
+        href={`/${portalSlug}/farmacia`}
+        actionLabel="Buscar remédio na Farmácia SUS"
+        linkComponent={Link}
       />
     </section>
   );

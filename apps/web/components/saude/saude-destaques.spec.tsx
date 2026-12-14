@@ -166,12 +166,12 @@ describe("SaudeDestaqueFarmacia", () => {
       screen.getByText(/Antes de ir, confirme com a unidade/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Buscar remédio na Farmácia SUS" }),
+      screen.getByRole("link", { name: "Buscar remédio na Farmácia SUS" }),
     ).toBeInTheDocument();
   });
 
   it.each(["apagao", "indisponivel"] as const)(
-    "%s: só texto e botão, sem números",
+    "%s: só texto e link, sem números",
     (status) => {
       render(
         <SaudeDestaqueFarmacia
@@ -187,7 +187,7 @@ describe("SaudeDestaqueFarmacia", () => {
       expect(screen.queryByText(/informaram estoque/)).toBeNull();
       expect(screen.queryByText(/essenciais/)).toBeNull();
       expect(
-        screen.getByRole("button", { name: "Buscar remédio na Farmácia SUS" }),
+        screen.getByRole("link", { name: "Buscar remédio na Farmácia SUS" }),
       ).toBeInTheDocument();
     },
   );
