@@ -699,16 +699,8 @@ status: open
   evidence: review da 29.2.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
-  summary: O título do `AvisoFonte` é "Fonte: {descricao}" e não diz qual é o problema; o estado `nao_monitorado` vira banner fixo. Passar pelo `editor-cidadao` (candidata: Story 29.12).
-  evidence: review da 29.2.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
   summary: Em `/licitacoes`, "Comprado sem licitação própria" também conta compras "sem processo informado", e o glossário não define esse caso. Definir na Story 29.3.
   evidence: review da 29.2; composição anterior ao rótulo novo.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
-  summary: `textoDadosAte` em `apps/web/lib/frescor-fontes.ts` ainda escreve "Coletado em" e parece código morto (só o próprio spec o usa). Remover ou alinhar.
-  evidence: review da 29.2.
 
 ## Deferred from: code review of spec-29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar.md (2026-12-10)
 
@@ -793,8 +785,6 @@ status: open
 - A página não tem CSV de obras (D6); se vier, `ShowYourWorkButton variante="link"` no fim do bloco 2.
 - O selo de obras da página é calculado por `seloDeObras` (só com o resumo de obras); a home continua lendo dos vereditos. A paridade é testada, mas são dois caminhos até o mesmo `calcularVereditosCidade`.
 - Rodapé de fonte repetido 4 vezes em `obras/page.tsx` (mesmo `CardRodape` em cada bloco); avaliar um rodapé único por página quando a anatomia das outras páginas for revista.
-- O link "Ver no mapa" do bloco de obras paradas leva a `?ano=&status=paralisada` e descarta a busca (`?busca=`) ativa.
-- A imagem OG de `/obras` ainda usa "Em Execução" e "Paralisadas" (fora do escopo da 29.8); alinhar aos nomes "Em andamento" e "Paradas" quando a OG for revista.
 
 
 ## Deferred from: implementation of spec-29-9-previdencia.md (2026-12-13)
@@ -823,11 +813,15 @@ status: open
 ## Deferred from: análise da Mary sobre o aporte reservado (2026-12-13)
 
 - Régua melhor para o aporte: comparar o valor reservado do ano com o dos anos anteriores (a série já está em "Para fiscalizar"). Se o reservado cai de um ano para o outro, é indício que o dado sustenta sem o cálculo atuarial. Pergunta de produto para story futura.
-- Radar: `lib/radar-civico-narrative.ts:208` ("aporte atuarial exigido") e o rótulo "Aporte Exigido" em `app/[portalSlug]/view-model.tsx:1099` descrevem como exigido o que é o empenho do elemento 97; alinhar ao vocabulário "reservado".
 - Renomear `totalAporteExigido`/`aporteExigido` (DTO de `packages/db`, regra 9) numa limpeza própria.
 
 ## Deferred from: Story 29.16 (Ondas 0 e 1) (2026-12-13)
 
 - O selo "Estimativa" da Previdência pode ser lido como previsão atuarial; a nota explica que o reservado é o empenho do elemento 97. Se a leitura errada aparecer em teste com cidadão, trocar por "Reservado no orçamento" ou acrescentar um `title` ao selo.
 - O pago do ano anterior (régua do estado sem aporte a cobrar) inclui encargos (INSS, plano de saúde) como o pago do ano; é comparável entre si, mas não é "repassado ao instituto".
-- `answer-block-unico.spec.ts` ainda lista as páginas não migradas (Onda 2 em diante); ao fim da story a lista fica vazia.
+
+## Deferred from: implementation of spec-29-12-saude-e-home-ajustes-finais.md (2026-12-13)
+
+- Alinhar a imagem de compartilhamento (OG) das outras páginas ao vocabulário do glossário: despesas ("Total Pago", "Opacidade .99", "Combustíveis & Frotas"), educação ("Evolução Bienal", "Ranking Estadual"), licitações ("Total Homologado"), orçamento ("Dotação Atualizada", "Empenhado", "Liquidado", "Pago"), pessoal ("Limite LRF Pessoal"), previdência ("Aportes Quitados", "Patronal Pago"), receitas e saúde. Cada troca muda a imagem de compartilhamento e pede conferência visual própria (D3).
+- Fonte da home: a lei do limite já sai na linha dos cards de Saúde e Educação; "verificado em"/"dados até" só entra onde o DTO da home traz a data (hoje só Licitações). Obras e Emendas não têm a data na entrada de `buildSituacaoCidade`; levar a data de `frescorFontes` para os cards quando a home for revista.
+- `CardRodape`: `stackOnMobile` + `narrow` valem para blocos estreitos (hero da Saúde em 7/5) e para ação longa; as demais páginas seguem sem `narrow`. Rever se a regra deve virar padrão quando o rodapé único das Obras for decidido.

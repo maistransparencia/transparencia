@@ -150,6 +150,7 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Liquidado (repasse ao instituto) | Valor que a Prefeitura já conferiu como devido ao instituto, mesmo que ainda não tenha pago. Quando ainda não foi pago, é motivo para perguntar, não prova de atraso | "Atraso", "Retenção" |
 | Estimativa (selo) | Selo do percentual de aporte repassado na Previdência: o número deriva do valor que a Prefeitura reservou no orçamento, não do cálculo atuarial do instituto. A nota ao lado diz isso | "Previsão atuarial", "Déficit" |
 | Repassado / falta repassar | "Repassado" é o aporte atuarial que a Prefeitura pagou ao instituto no ano; "falta repassar" é o reservado menos o repassado. Vale o mesmo termo na Resposta, na barra e na nota | "Quitado", "Devido", "Em atraso" |
+| Alerta do Radar: aporte ao instituto abaixo do reservado | Indício de que o repasse do aporte atuarial ficou abaixo do que a Prefeitura reservou no orçamento. Título "Aporte ao instituto abaixo do reservado", valor esperado "Reservado no orçamento", selo "Reservado x repassado", ação "Conferir o repasse do aporte" | "Inadimplência no aporte", "Aporte exigido", "Meta atuarial", "Auditar", "Quitou", "Déficit de recolhimento" |
 
 ## Como acrescentar um termo
 1. Definir o texto ao cidadão em até uma frase, sem sigla não explicada.
