@@ -175,19 +175,19 @@ describe("RadarAnomaliaCard", () => {
     const mockItemAtuarial: RadarCivicoCardItem = {
       anomaliaId: "anomalia-atuarial",
       tipoAnomalia: "inadimplencia_aporte_rpps",
-      titulo: "Inadimplência no Aporte Atuarial (RPPS)",
+      titulo: "Aporte ao instituto abaixo do reservado",
       dimensaoReferencia: "aporte_atuarial",
       grauSeveridade: "critico",
-      metodologiaBadge: "Meta Atuarial",
+      metodologiaBadge: "Reservado x repassado",
       tipoMetodologia: "estoque",
-      esperadoLabel: "Aporte Exigido",
+      esperadoLabel: "Reservado no orçamento",
       textoFactual:
-        "Em 2024, o município quitou R$ 650,0 mil do aporte atuarial exigido de R$ 1,0 mi.",
+        "Em 2024, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento para o aporte atuarial.",
       desvioPercentual: 35,
       desvioPercentualFormatted: "-35%",
       valorObservadoFormatted: "R$ 650,0 mil",
       valorEsperadoFormatted: "R$ 1,0 mi",
-      ctaLabel: "Auditar Aporte Atuarial",
+      ctaLabel: "Conferir o repasse do aporte",
       ctaUrl: "/porciuncula/previdencia?ano=2024#atuarial",
       whatsappShareUrl: "https://api.whatsapp.com/send?text=Atuarial",
       fundamentacaoLegal: {
@@ -199,10 +199,10 @@ describe("RadarAnomaliaCard", () => {
     render(<RadarAnomaliaCard item={mockItemAtuarial} />);
 
     expect(
-      screen.getByText("Inadimplência no Aporte Atuarial (RPPS)"),
+      screen.getByText("Aporte ao instituto abaixo do reservado"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Meta Atuarial")).toBeInTheDocument();
-    expect(screen.getByText("Aporte Exigido")).toBeInTheDocument();
+    expect(screen.getByText("Reservado x repassado")).toBeInTheDocument();
+    expect(screen.getByText("Reservado no orçamento")).toBeInTheDocument();
     expect(screen.getByText("R$ 650,0 mil")).toBeInTheDocument();
     expect(screen.getByText("R$ 1,0 mi")).toBeInTheDocument();
     expect(screen.getByText("-35%")).toBeInTheDocument();

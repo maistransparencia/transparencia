@@ -256,7 +256,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, o município quitou R$ 650,0 mil do aporte atuarial exigido de R$ 1,0 mi, registrando déficit de recolhimento de 35% no plano de amortização previdenciária.",
+        "Em 2024, a Prefeitura repassou R$ 650,0 mil ao instituto de previdência. Tinha reservado R$ 1,0 mi no orçamento para o aporte atuarial, e o repasse ficou 35% abaixo do reservado.",
       );
     });
 

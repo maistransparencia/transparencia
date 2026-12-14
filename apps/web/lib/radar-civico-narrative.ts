@@ -205,7 +205,7 @@ export function formatFactualNarrative(
     const obs = fmtCompact(alerta.valorObservado ?? 0);
     const esp = fmtCompact(alerta.valorEsperado ?? 0);
     const desvio = formatDesvioPercentual(alerta.desvioPercentual ?? 0);
-    return `Em ${ano}, o município quitou ${obs} do aporte atuarial exigido de ${esp}, registrando déficit de recolhimento de ${desvio}% no plano de amortização previdenciária.`;
+    return `Em ${ano}, a Prefeitura repassou ${obs} ao instituto de previdência. Tinha reservado ${esp} no orçamento para o aporte atuarial, e o repasse ficou ${desvio}% abaixo do reservado.`;
   }
 
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {

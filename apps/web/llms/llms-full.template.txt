@@ -74,7 +74,7 @@ A página inicial abre com "Prefeitura de {cidade}" e a legenda "Dados de {ano},
 - **Contexto Temporal e Metodologia Declarada:**
   - *Média Histórica:* Confronto com a série histórica plurianual consolidada da contabilidade municipal.
   - *Quadro Atual:* Apuração pontual da situação vigente no exercício de referência (estoque instantâneo).
-  - *Meta Atuarial / Fluxo em Aberto:* Apuração estrutural de conformidade do plano de amortização e repasses correntes da previdência própria.
+  - *Reservado x repassado / Fluxo em Aberto:* Compara o aporte atuarial que a Prefeitura reservou no orçamento com o que repassou ao instituto de previdência própria; é um indício a conferir, não uma conclusão de descumprimento.
   - *Competitividade PNCP / Risco de Inexequibilidade:* Análise granular de itens homologados e lances vencedores via integração com a base de dados do Portal Nacional de Contratações Públicas.
   - *Harmonização Cadastral:* Confronto entre categorias de regime jurídico reportadas e atribuições funcionais descritas no cadastro do servidor perante os preceitos do Art. 37 da CF/88.
   - *Variação Trienal:* Avaliação da oscilação patrimonial acumulada em janela móvel de 3 exercícios financeiros.

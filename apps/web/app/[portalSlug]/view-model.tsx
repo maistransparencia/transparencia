@@ -875,7 +875,7 @@ export function getBadgeMetodologia(
   }
 
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-    return "Meta Atuarial";
+    return "Reservado x repassado";
   }
 
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
@@ -941,7 +941,7 @@ export function getCardTitulo(
     return "Elevada Opacidade em Gastos Genéricos";
   }
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-    return "Inadimplência no Aporte Atuarial (RPPS)";
+    return "Aporte ao instituto abaixo do reservado";
   }
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
     return "Retenção de Contribuição Patronal (RPPS)";
@@ -984,7 +984,7 @@ export function getCardCtaLabel(
     return "Fiscalizar Gastos Genéricos";
   }
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-    return "Auditar Aporte Atuarial";
+    return "Conferir o repasse do aporte";
   }
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
     return "Verificar Repasse Patronal";
@@ -1096,7 +1096,7 @@ export function buildRadarCivicoCards(
         return "Limite de Alerta";
       }
       if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-        return "Aporte Exigido";
+        return "Reservado no orçamento";
       }
       if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
         return "Passivo Tolerado";
