@@ -102,4 +102,10 @@ describe("AnswerBlock", () => {
       nota.compareDocumentPosition(fonte) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  it("aceita className para a posição na grade sem perder o ritmo interno", () => {
+    render(<AnswerBlock {...base} className="md:col-span-7" />);
+    const secao = screen.getByRole("region");
+    expect(secao).toHaveClass("space-y-4", "md:col-span-7");
+  });
 });

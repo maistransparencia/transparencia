@@ -571,21 +571,21 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Inadimplência no Aporte Atuarial (RPPS)");
-    expect(card.metodologiaBadge).toBe("Meta Atuarial");
-    expect(card.esperadoLabel).toBe("Aporte Exigido");
+    expect(card.titulo).toBe("Aporte ao instituto abaixo do reservado");
+    expect(card.metodologiaBadge).toBe("Reservado x repassado");
+    expect(card.esperadoLabel).toBe("Reservado no orçamento");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.valorObservadoFormatted).toBe("R$ 650,0 mil");
     expect(card.valorEsperadoFormatted).toBe("R$ 1,0 mi");
     expect(card.desvioPercentualFormatted).toBe("-35%");
-    expect(card.ctaLabel).toBe("Auditar Aporte Atuarial");
+    expect(card.ctaLabel).toBe("Conferir o repasse do aporte");
     expect(card.ctaUrl).toBe("/porciuncula/previdencia?ano=2024#atuarial");
     expect(card.fundamentacaoLegal).toEqual({
       label: "Lei nº 9.717/1998",
       url: "https://www.planalto.gov.br/ccivil_03/leis/l9717.htm#art1",
     });
     expect(card.textoFactual).toContain(
-      "déficit de recolhimento de 35% no plano de amortização previdenciária",
+      "o repasse ficou 35% abaixo do reservado",
     );
   });
 

@@ -149,4 +149,39 @@ describe("CardRodape", () => {
     );
     expect(screen.getByTestId("card-rodape")).not.toHaveClass("flex-col");
   });
+
+  it("narrow: respiro acima e abaixo do filete, ação que quebra à direita e, no celular, empilhada em 44 px", () => {
+    render(
+      <CardRodape
+        stackOnMobile
+        narrow
+        source="Portal"
+        verifiedOn="29/11/2026"
+        href="#x"
+        actionLabel="Ver de onde veio"
+      />,
+    );
+    const rodape = screen.getByTestId("card-rodape");
+    expect(rodape).toHaveClass("flex-col", "sm:flex-row", "py-3", "sm:py-3");
+    const acao = screen.getByRole("link", { name: "Ver de onde veio" });
+    expect(acao).toHaveClass("sm:text-right");
+    expect(acao.parentElement).toHaveClass(
+      "max-sm:w-full",
+      "max-sm:min-h-11",
+      "sm:max-w-[55%]",
+      "sm:text-balance",
+    );
+    expect(screen.getByText("verificado em 29/11/2026")).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
+});
+
+describe("CardRodape narrow sem Fonte", () => {
+  it("a ação sem Fonte ao lado não quebra no desktop", () => {
+    render(<CardRodape stackOnMobile narrow href="#x" actionLabel="Buscar" />);
+    expect(
+      screen.getByRole("link", { name: "Buscar" }).parentElement,
+    ).toHaveClass("sm:whitespace-nowrap");
+  });
 });

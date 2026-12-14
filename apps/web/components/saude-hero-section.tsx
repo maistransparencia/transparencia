@@ -9,6 +9,7 @@ import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { formatExercisePeriod, PageHeader } from "./page-header";
 import {
+  BLOCO_EM_QUATRO_FAIXAS,
   SaudeDestaqueFarmacia,
   SaudeDestaqueOrigem,
   SaudeDestaqueRede,
@@ -60,7 +61,7 @@ export function SaudeHeroSection({
   resumoFiscalizacao,
   semPortalMunicipal = false,
 }: SaudeHeroSectionProps) {
-  const { baseLegal, urlBaseLegal } = minimoSaude.minimo;
+  const eyebrow = formatExercisePeriod(ano, isCurrentYear, partialPeriod);
 
   return (
     <div className="space-y-8">
@@ -85,21 +86,37 @@ export function SaudeHeroSection({
       <section
         aria-label={`Resumo da saúde em ${ano}`}
         data-testid="saude-resumo-destaque"
-        className="space-y-4"
+        className="space-y-8"
       >
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-12 md:gap-y-4">
           <SaudeMinimoDestaque
-            eyebrow={formatExercisePeriod(ano, isCurrentYear, partialPeriod)}
+            className={`${BLOCO_EM_QUATRO_FAIXAS} md:col-span-7 md:col-start-1 md:row-start-1`}
+            eyebrow={eyebrow}
             minimoSaude={minimoSaude}
             isCurrentYear={isCurrentYear}
           />
           {semPortalMunicipal ? (
-            <SaudeDestaqueRede rede={redePorMilMoradores} />
+            <SaudeDestaqueRede
+              standalone
+              rede={redePorMilMoradores}
+              className="md:col-span-5 md:col-start-8 md:row-start-1"
+              eyebrow="Hoje, não muda com o ano escolhido"
+              source={
+                <LeiLink
+                  label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
+                  url={FONTES_OFICIAIS.dadosAbertosSaude.url}
+                />
+              }
+            />
           ) : (
             <SaudeDestaqueOrigem
+              className="md:col-span-5 md:col-start-8 md:row-start-1"
               fontes={fontesReceita}
               ano={ano}
               isCurrentYear={isCurrentYear}
+              eyebrow={eyebrow}
+              portalUrl={portalUrl}
+              dataColeta={dataColeta}
             />
           )}
         </div>
@@ -111,43 +128,36 @@ export function SaudeHeroSection({
           data-testid="saude-retrato-hoje"
           className="space-y-4"
         >
-          <p className="eyebrow">
-            Hoje, não muda com o ano escolhido
-            {dataColeta ? ` · verificado em ${fmtDate(dataColeta)}` : ""}
+          <p className="eyebrow after:border-line flex items-center gap-4 after:flex-1 after:border-t after:content-['']">
+            <span>
+              Hoje, não muda com o ano escolhido
+              {dataColeta ? ` · verificado em ${fmtDate(dataColeta)}` : ""}
+            </span>
           </p>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            <SaudeDestaqueRede rede={redePorMilMoradores} />
-            <SaudeDestaqueFarmacia
-              farmacia={farmacia}
-              portalSlug={portalSlug}
+          <div className="grid grid-cols-1 gap-x-8 gap-y-8 md:grid-cols-12 md:gap-y-4">
+            <SaudeDestaqueRede
+              rede={redePorMilMoradores}
+              className="md:col-span-7 md:col-start-1"
             />
+            {!semPortalMunicipal && (
+              <SaudeDestaqueFarmacia
+                farmacia={farmacia}
+                portalSlug={portalSlug}
+                className="md:col-span-5 md:col-start-8"
+              />
+            )}
           </div>
+          <CardRodape
+            source={
+              <LeiLink
+                label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
+                url={FONTES_OFICIAIS.dadosAbertosSaude.url}
+              />
+            }
+            verifiedOn={dataColeta ? fmtDate(dataColeta) : null}
+          />
         </section>
       )}
-
-      <CardRodape
-        laws={
-          baseLegal && urlBaseLegal
-            ? [{ label: baseLegal, url: urlBaseLegal }]
-            : []
-        }
-        source={
-          <>
-            <LeiLink
-              label={FONTES_OFICIAIS.siops.nome}
-              url={FONTES_OFICIAIS.siops.url}
-            />
-            {" · "}
-            <LeiLink
-              label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
-              url={FONTES_OFICIAIS.dadosAbertosSaude.url}
-            />
-          </>
-        }
-        verifiedOn={
-          dataColeta && !semPortalMunicipal ? fmtDate(dataColeta) : null
-        }
-      />
 
       {!semPortalMunicipal && (
         <SaudeMemoriaCalculo

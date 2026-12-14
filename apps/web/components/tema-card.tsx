@@ -1,6 +1,7 @@
 import {
   CardRodape,
   type CardRodapeProps,
+  type LeiLinkProps,
   VereditoBadge,
 } from "@transparencia/ui";
 import Link from "next/link";
@@ -29,6 +30,8 @@ export interface TemaCardProps {
     CardRodapeProps,
     "source" | "dataUntil" | "verifiedOn"
   > | null;
+  /** Lei do limite que o card cita; sai na linha de Fonte, depois da fonte oficial. */
+  leis?: LeiLinkProps[];
   href: string;
   rotuloDetalhe?: string;
 }
@@ -42,6 +45,7 @@ export function TemaCard({
   children,
   fontes = null,
   fonteLinha = null,
+  leis = [],
   href,
   rotuloDetalhe = "Ver detalhes",
 }: TemaCardProps) {
@@ -49,7 +53,7 @@ export function TemaCard({
   // para a data de uma não aparecer sob o nome da outra.
   const rodapeDaFonte =
     fontes && fontes.length > 0
-      ? { source: <FontesLinks fontes={fontes} /> }
+      ? { source: <FontesLinks fontes={fontes} />, laws: leis }
       : {
           source: fonteLinha?.source ?? null,
           dataUntil: fonteLinha?.dataUntil ?? null,

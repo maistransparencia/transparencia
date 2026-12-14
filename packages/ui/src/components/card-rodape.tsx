@@ -26,6 +26,8 @@ export interface CardRodapeProps {
   action?: ReactNode;
   /** No celular, empilha a fonte em cima e a ação embaixo (largura inteira); no desktop, a ação segue à direita. */
   stackOnMobile?: boolean;
+  /** Rodapé de bloco estreito (hero em 7/5): respiro de 12 px acima e abaixo do filete, ação centrada na altura da linha e, no desktop, ação que pode quebrar em duas linhas à direita para a Fonte quebrar dentro da própria faixa. No celular vale `stackOnMobile`, com a ação em largura inteira de 44 px. */
+  narrow?: boolean;
   linkComponent?: LinkComponent;
 }
 
@@ -48,6 +50,7 @@ export function CardRodape({
   actionLabel = "Ver detalhes",
   action,
   stackOnMobile = false,
+  narrow = false,
   linkComponent: Link = LinkPadrao,
 }: CardRodapeProps) {
   const uniqueLaws = laws.filter(
@@ -66,7 +69,13 @@ export function CardRodape({
   const parts: ReactNode[] = [
     ...(source ? [<span key="fonte">Fonte: {source}</span>] : []),
     ...labeledLaws,
-    ...(date ? [<span key="data">{date}</span>] : []),
+    ...(date
+      ? [
+          <span key="data" className="whitespace-nowrap">
+            {date}
+          </span>,
+        ]
+      : []),
   ];
   if (parts.length === 0 && !href && !action) return null;
 
@@ -83,6 +92,18 @@ export function CardRodape({
       </p>
     ) : null;
 
+  const acao = action ?? (
+    <Link
+      href={href ?? ""}
+      className={cn(
+        "text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2",
+        narrow && "sm:text-right",
+      )}
+    >
+      {actionLabel}
+    </Link>
+  );
+
   if (!href && !action) {
     return <footer data-testid="card-rodape">{line}</footer>;
   }
@@ -95,16 +116,23 @@ export function CardRodape({
         stackOnMobile
           ? "flex-col items-start py-1 sm:flex-row sm:items-center sm:justify-between sm:py-0"
           : "items-center justify-between",
+        narrow && "py-3 sm:py-3",
       )}
     >
       {line ?? <span />}
-      {action ?? (
-        <Link
-          href={href ?? ""}
-          className="text-brand-text focus-visible:outline-focus-ring inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4 focus-visible:outline-2"
+      {narrow ? (
+        <span
+          className={cn(
+            "max-sm:flex max-sm:min-h-11 max-sm:w-full max-sm:items-center",
+            parts.length > 0
+              ? "sm:max-w-[55%] sm:text-balance"
+              : "sm:whitespace-nowrap",
+          )}
         >
-          {actionLabel}
-        </Link>
+          {acao}
+        </span>
+      ) : (
+        acao
       )}
     </footer>
   );

@@ -32,8 +32,8 @@ export function AvisoFonte({ selo }: AvisoFonteProps) {
   );
   if (selo.gravidadeAviso === "grave") {
     return (
-      <AlertBox type="info" title={`Fonte: ${selo.descricao}`}>
-        {selo.aviso} {comoAtualizamos}
+      <AlertBox type="info" title="Dados possivelmente desatualizados">
+        {selo.aviso} Fonte: {selo.descricao}. {comoAtualizamos}
       </AlertBox>
     );
   }

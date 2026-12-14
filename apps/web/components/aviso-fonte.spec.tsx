@@ -38,7 +38,10 @@ describe("AvisoFonte", () => {
       />,
     );
     expect(
-      screen.getByText("Fonte: sistema contábil da Prefeitura"),
+      screen.getByText("Dados possivelmente desatualizados"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Fonte: sistema contábil da Prefeitura\./),
     ).toBeInTheDocument();
     expect(screen.getByText(/Não conseguimos verificar/)).toBeInTheDocument();
     expect(screen.queryByTestId("aviso-fonte-leve")).not.toBeInTheDocument();

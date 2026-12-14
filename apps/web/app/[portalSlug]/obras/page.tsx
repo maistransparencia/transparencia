@@ -89,6 +89,7 @@ export default async function ObrasPage({
           <ObrasParadas
             paralisadas={kpis.paralisadas}
             ano={selectedYear}
+            busca={viewModel.filtros.busca}
             rodape={rodape}
           />
 

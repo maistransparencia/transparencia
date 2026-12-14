@@ -326,6 +326,12 @@ export default async function SaudePage({
             ano={selectedYear}
             emendasStats={saude.emendasStats}
             portalSlug={portalSlug}
+            titulo={pickTense(
+              isCurrentYear,
+              "Que emendas parlamentares estão destinadas à saúde",
+              "Que emendas parlamentares foram destinadas à saúde",
+            )}
+            tituloEhPergunta
             emendasEstaduais={emendasEstaduais}
             comparacaoReceitaEstadual={comparacaoReceitaEstadual}
             fontes={fontesEmendas}

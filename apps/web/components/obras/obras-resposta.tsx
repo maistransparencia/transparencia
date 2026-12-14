@@ -54,11 +54,29 @@ export function ObrasResposta({
 export interface ObrasParadasProps {
   paralisadas: number;
   ano: number;
+  /** Busca ativa no mapa; o link das obras paradas a preserva. */
+  busca?: string | null;
   rodape: React.ReactNode;
 }
 
+/** Destino de "Ver no mapa": o ano e a busca ativos, filtrados nas obras paradas. */
+export const hrefObrasParadasNoMapa = (
+  ano: number,
+  busca?: string | null,
+): string => {
+  const params = new URLSearchParams({ ano: String(ano) });
+  if (busca) params.set("busca", busca);
+  params.set("status", "paralisada");
+  return `?${params.toString()}#secao-mapa-obras`;
+};
+
 /** Bloco "Alguma obra está parada?": contagem, indício e caminho até o mapa filtrado. */
-export function ObrasParadas({ paralisadas, ano, rodape }: ObrasParadasProps) {
+export function ObrasParadas({
+  paralisadas,
+  ano,
+  busca = null,
+  rodape,
+}: ObrasParadasProps) {
   return (
     <section
       id="obras-paradas"
@@ -73,7 +91,7 @@ export function ObrasParadas({ paralisadas, ano, rodape }: ObrasParadasProps) {
               ? "1 obra está parada no cadastro."
               : `${paralisadas} obras estão paradas no cadastro.`}{" "}
             <Link
-              href={`?ano=${ano}&status=paralisada#secao-mapa-obras`}
+              href={hrefObrasParadasNoMapa(ano, busca)}
               className="text-brand-text underline underline-offset-2"
             >
               Ver no mapa
