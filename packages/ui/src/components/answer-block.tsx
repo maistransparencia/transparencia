@@ -25,6 +25,8 @@ export interface AnswerBlockProps {
   footer: ReactNode;
   id?: string;
   testId?: string;
+  /** Classes extras do bloco (posição numa grade da página); o ritmo interno não muda. */
+  className?: string;
 }
 
 const COR_DO_NUMERO = {
@@ -51,6 +53,7 @@ export function AnswerBlock({
   footer,
   id,
   testId,
+  className,
 }: AnswerBlockProps) {
   const questionId = id ? `${id}-pergunta` : undefined;
   return (
@@ -58,7 +61,7 @@ export function AnswerBlock({
       id={id}
       aria-labelledby={questionId}
       data-testid={testId}
-      className="space-y-4"
+      className={cn("space-y-4", className)}
     >
       <div>
         <SectionHeader
