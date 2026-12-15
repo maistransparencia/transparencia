@@ -108,4 +108,31 @@ describe("AnswerBlock", () => {
     const secao = screen.getByRole("region");
     expect(secao).toHaveClass("space-y-4", "md:col-span-7");
   });
+
+  it("a ferramenta (campo de busca) fica entre o achado e a régua, na ordem do DOM", () => {
+    render(
+      <AnswerBlock
+        {...base}
+        finding="Um achado"
+        tool={<input aria-label="Buscar remédio" />}
+        gauge={<div role="img" aria-label="Régua" />}
+      />,
+    );
+    const achado = screen.getByText("Um achado");
+    const campo = screen.getByRole("textbox", { name: "Buscar remédio" });
+    const regua = screen.getByRole("img", { name: "Régua" });
+    expect(
+      achado.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      campo.compareDocumentPosition(regua) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole("region")).toContainElement(campo);
+  });
+
+  it("sem ferramenta, não renderiza o espaço dela", () => {
+    render(<AnswerBlock {...base} />);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("region").children).toHaveLength(2);
+  });
 });

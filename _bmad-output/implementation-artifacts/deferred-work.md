@@ -828,3 +828,26 @@ status: open
 - Post social do Radar: o gabarito ("ALERTA CRÍTICO", "audite as contas", "Valor Esperado (Referência)") é igual para todos os alertas e não traz "indício, não conclusão"; no alerta de aporte o texto factual já traz. Revisar o gabarito com o editor-cidadao e o jurista-fiscal.
 - Alerta de aporte: o art. 1º da Lei 9.717/1998 como fundamentação do link foi conferido pelo texto oficial e pelo jurista-fiscal, mas não está no seed de constantes; risco aceito sem parecer de advogado (2026-12-14). Se quiser fechar, incluir a lei no seed de constantes.
 
+## Deferred from: implementation of spec-29-11-farmacia-sus-e-radar-civico.md (2026-12-14)
+
+- **Seed do catálogo de fontes ainda diz "BNAFAR/Hórus" e "os remédios disponíveis na farmácia do SUS"** (`elt/transform/seeds/seed_fontes_coleta.csv`, linhas `farmacia_sus` e `farmacia_sus_uf`). Alimenta "Como atualizamos" e o aviso de fonte. A story não toca em dbt/seed; a tela da Farmácia usa o nome de `FONTES_OFICIAIS.bnafar`. Correção: duas linhas no seed (nome e descrição neutros), `make test` completo e recarga do seed em produção.
+- **Alarme de queda de municípios com estoque** (troca Hórus → e-SUS AF, ~15/12/2026): se várias cidades passarem a `apagao` ao mesmo tempo, a causa provável é o Ministério, não as Prefeituras. A tela já não acusa; falta um alerta interno para a equipe (leitura de dados).
+- **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
+
+
+## Deferred from: implementation of spec-29-11 (Radar, 2026-12-15)
+
+- **Contador do sidebar (só críticos) diverge da Resposta do Radar** (D5): a página conta todos os avisos; `radarAlertCount` conta os de atenção especial. Se o Julio quiser um só número, é trabalho em `getRadarCivicoAlertas`/sidebar.
+- **Nível de atenção decidido por tipo no dbt:** `retencao_patronal_rpps`, `dependencia_transferencias`, `desidratacao_patrimonio_rpps` e `despesa_pessoal_limite_lrf` saem sempre `critico` ("Atenção especial") (`fct_anomalias_fiscais_metricas.sql`, ~linha 508), mesmo quando o valor é pequeno. Revisar o critério de gravidade (dbt, `make test` completo).
+- **54% e 30%/10% como literais no dbt** (`54.00`, `> 30.00`, `< 10.0`): o limite de pessoal deveria vir do seed (`lrf_limite_maximo_executivo`). O texto do web já usa o `valorEsperado` do dado.
+- **"RCL" do Radar é aproximação** (`rcl_anual` soma o arrecadado de códigos 1, 7 e 9): trocar pela RCL de 12 meses do RGF quando existir no mart; hoje o texto diz que é estimativa.
+- **Janela do patrimônio** (`lag(...,2)` com `ano - ano_esperado <= 3`): expor `ano_esperado` no DTO para o texto dizer o ano exato.
+- **Ano inicial da série no DTO** (`ano_inicial_historico`): permitiria "O Radar ainda não analisou {ano}" para anos antes do início.
+- **Temas fora do Radar** e **comparação com cidades de mesmo porte**: fora da epic.
+- **Lista da home limitada a 6 avisos**: avaliar mostrar o total ("6 de 9 avisos") para o cidadão não achar que são só 6.
+
+## Deferred from: review of spec-29-11 (2026-12-15)
+
+- **Links antigos do Radar sem redirect (aceito):** `/despesas#gastos-genericos`, `/pessoal#comissionados` e `/receitas#saldo-caixa` (newsletter, social e WhatsApp já enviados) continuam abrindo a página, sem 404, mas sem rolar até a seção. O link antigo de `rombo_caixa` abre `/receitas`, que não é onde está o saldo em caixa (agora `/orcamento#disponibilidade-caixa`). Os links novos saem de `buildAlertaUrl`; só o histórico enviado fica com o destino antigo.
+- **`lrfLimiteMaximo ?? 54` em `view-model.tsx` (card de Pessoal da home):** fallback fixo do limite da LRF; o valor vem do seed e deveria ser obrigatório no DTO.
+- **`valorEsperado` do aviso é sempre número no DTO** (`parseFloat(... ?? "0") || 0` em `radar-civico-alertas.ts`): o texto e o selo já não inventam 30% nem 10% quando o dado vem nulo, mas hoje um critério ausente chegaria como "0%". Tornar `valorEsperado` anulável no DTO (`packages/db`) quando o dbt passar a expor o critério.

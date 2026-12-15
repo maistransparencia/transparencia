@@ -255,19 +255,19 @@ describe("social-publisher module", () => {
     expect(result.results.x?.tweetId).toBe("tweet-crit-1");
     expect(result.results.facebook?.postId).toBe("fb-crit-1");
     expect(postTweetSpy).toHaveBeenCalledWith(
-      expect.stringContaining("🚨 Radar Cívico (Prefeitura de Porciúncula)"),
+      expect.stringContaining("Radar Cívico (Prefeitura de Porciúncula)"),
       expect.any(Object),
     );
     expect(postFbSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: expect.stringContaining("ALERTA CRÍTICO"),
-        link: expect.stringContaining("pessoal?ano=2025#comissionados"),
+        message: expect.stringContaining("AVISO DE ATENÇÃO ESPECIAL"),
+        link: expect.stringContaining("pessoal?ano=2025#regime"),
       }),
       expect.any(Object),
     );
   });
 
-  it("deve retornar erro e success: false se nenhuma anomalia crítica for encontrada para civic_anomaly", async () => {
+  it("deve retornar erro e success: false se nenhum aviso de atenção especial for encontrado para civic_anomaly", async () => {
     vi.mocked(db.getPortalConfig).mockResolvedValueOnce({
       portalSlug: "porciuncula-rj",
       displayName: "Prefeitura de Porciúncula",
@@ -282,9 +282,11 @@ describe("social-publisher module", () => {
     });
 
     expect(result.success).toBe(false);
-    expect(result.results.x?.error).toContain("Nenhuma anomalia crítica");
+    expect(result.results.x?.error).toContain(
+      "Nenhum aviso de atenção especial",
+    );
     expect(result.results.facebook?.error).toContain(
-      "Nenhuma anomalia crítica",
+      "Nenhum aviso de atenção especial",
     );
   });
 
@@ -310,7 +312,7 @@ describe("social-publisher module", () => {
       },
     });
 
-    expect(tweet).toContain("🚨 Radar Cívico (Porciúncula)");
+    expect(tweet).toContain("Radar Cívico (Porciúncula)");
     expect(tweet).toContain("#ControleSocial #TransparenciaFiscal");
     expect(xBot.calculateTweetLength(tweet)).toBeLessThanOrEqual(280);
   });
@@ -337,12 +339,10 @@ describe("social-publisher module", () => {
       },
     });
 
-    expect(post.message).toContain("RADAR CÍVICO MUNICIPAL: ALERTA CRÍTICO");
+    expect(post.message).toContain("RADAR CÍVICO: AVISO DE ATENÇÃO ESPECIAL");
     expect(post.message).toContain("165 cargos");
     expect(post.message).toContain("+65%");
-    expect(post.link).toContain(
-      "/porciuncula-rj/pessoal?ano=2025#comissionados",
-    );
+    expect(post.link).toContain("/porciuncula-rj/pessoal?ano=2025#regime");
   });
 
   it("deve selecionar anomalia especificada por anomaliaId quando fornecida", async () => {
@@ -403,7 +403,7 @@ describe("social-publisher module", () => {
       "porciuncula-rj",
     );
     expect(link).toBe(
-      "https://maistransparencia.com/porciuncula-rj/pessoal?ano=2025#comissionados",
+      "https://maistransparencia.com/porciuncula-rj/pessoal?ano=2025#regime",
     );
     expect(link).not.toContain(".com//");
   });
@@ -445,7 +445,7 @@ describe("social-publisher module", () => {
     });
 
     expect(post.message).toContain("-20.8%");
-    expect(post.message).toContain("patrimônio financeiro da previdência");
+    expect(post.message).toContain("patrimônio do instituto de previdência");
     expect(post.link).toContain(
       "/porciuncula-rj/previdencia?ano=2025#patrimonio",
     );

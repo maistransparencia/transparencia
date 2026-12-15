@@ -166,7 +166,7 @@ describe("ReceitasPage", () => {
 
     expect(screen.queryByTestId("radar-anomalia-card")).not.toBeInTheDocument();
     expect(
-      screen.queryByText(/Alta Dependência de Transferências Externas/),
+      screen.queryByText(/Alta Pouca receita própria/),
     ).not.toBeInTheDocument();
   });
 
@@ -198,11 +198,9 @@ describe("ReceitasPage", () => {
     render(element);
 
     expect(screen.getByTestId("radar-anomalia-card")).toBeInTheDocument();
+    expect(screen.getByText("Pouca receita própria")).toBeInTheDocument();
     expect(
-      screen.getByText("Dependência de Transferências Externas"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Alta Dependência de Transferências Externas/),
+      screen.queryByText(/Alta Pouca receita própria/),
     ).not.toBeInTheDocument();
   });
 

@@ -160,7 +160,7 @@ describe("POST /api/ingestion/webhook", () => {
     expect(mockDispatchPushNotification).toHaveBeenCalledWith({
       portalSlug: "porciuncula-rj",
       title: expect.stringContaining("MaisTransparencia - Atualização Fiscal"),
-      body: expect.stringContaining("Art. 48-A da LC 101/2000 (LRF)"),
+      body: expect.stringContaining("Novos dados fiscais foram publicados"),
       url: "/porciuncula-rj",
       topic: "extracoes",
     });
@@ -303,9 +303,9 @@ describe("POST /api/ingestion/webhook", () => {
     });
     expect(mockDispatchPushNotification).toHaveBeenCalledWith({
       portalSlug: "porciuncula-rj",
-      title: expect.stringContaining("Alerta Crítico - Radar Cívico"),
+      title: expect.stringContaining("aviso de atenção especial"),
       body: expect.stringContaining("cargos comissionados"),
-      url: "/porciuncula-rj/pessoal?ano=2025#comissionados",
+      url: "/porciuncula-rj/pessoal?ano=2025#regime",
     });
   });
 

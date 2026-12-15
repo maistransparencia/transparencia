@@ -2,6 +2,7 @@ import type { ResumoObrasDTO } from "@transparencia/db";
 import {
   estadoDoMinimoLegal,
   pessoalAcimaDoPrudencial,
+  TEXTO_FARMACIA_FORA_DA_BASE,
 } from "@transparencia/db";
 import type {
   BarraSegmento,
@@ -308,7 +309,7 @@ const FONTES_EDUCACAO: FonteOficial[] = [
   FONTES_OFICIAIS.siope,
 ];
 
-const PERGUNTA_SAUDE = "Tem remédio no posto de saúde?";
+export const PERGUNTA_REMEDIOS = "Tem remédio no posto de saúde?";
 const PERGUNTA_MINIMO_SAUDE = "A Prefeitura aplica o mínimo exigido em saúde?";
 const PERGUNTA_OBRAS = "As obras da cidade estão andando?";
 const PERGUNTA_EDUCACAO = "A educação da cidade está melhorando?";
@@ -354,7 +355,7 @@ export const montarCardRemedios = (
   if (farmaciaStatus !== "conforme" && farmaciaStatus !== "apagao") return null;
   return {
     status: farmaciaStatus,
-    pergunta: PERGUNTA_SAUDE,
+    pergunta: PERGUNTA_REMEDIOS,
     legenda: mancheteRemedios(farmaciaStatus, farmaciaDataPosicao),
     notaPeriodo: params.isCurrentYear
       ? null
@@ -1197,5 +1198,295 @@ export const respostaPrevidencia = (
     estimativa: false,
     segmentos: [],
     notas: [],
+  };
+};
+
+export interface FarmaciaRespostaEntrada {
+  status: StatusFarmaciaCard;
+  /** Só vale com `status: "indisponivel"`: a cidade não está na base nacional de estoque. */
+  foraDaBaseNacional: boolean;
+  /** Data (ISO) da lista de estoque mais recente. */
+  dataAtualizacao: string | null;
+  /** Termo buscado (já sem espaços nas pontas). */
+  busca: string;
+  buscaMinimoCaracteres: number;
+  /** Unidades que informaram a lista de estoque mais recente. */
+  totalUnidadesAtivas: number;
+  /** Unidades em que o termo aparece na lista; só vale com busca de 2+ letras. */
+  totalUnidadesComBusca: number;
+}
+
+export interface RespostaFarmacia {
+  pergunta: string;
+  /** "Lista de estoque de {data}"; nulo quando não há lista em dia. */
+  eyebrow: string | null;
+  valor: string;
+  /** "Nenhuma" fica em tinta: é resultado da busca, não veredito. */
+  tomValor: "brand" | "ink";
+  medida: string;
+  notas: string[];
+  /** Só os estados com lista em dia têm o que buscar. */
+  mostrarBusca: boolean;
+  /** Busca de 1 letra: o aviso fica dentro do bloco. */
+  avisoBuscaCurta: boolean;
+  /** Busca de 2+ letras sem nenhuma unidade: a tela sugere o princípio ativo e o índice A–Z. */
+  semResultadoNaBusca: boolean;
+}
+
+const NOTA_CONFIRME_NA_UNIDADE =
+  "Confirme com a unidade antes de ir: a lista pode não refletir o que há na prateleira hoje.";
+
+const respostaSemLista = (
+  medida: string,
+  notas: string[] = [],
+): RespostaFarmacia => ({
+  pergunta: PERGUNTA_REMEDIOS,
+  eyebrow: null,
+  valor: "—",
+  tomValor: "brand",
+  medida,
+  notas,
+  mostrarBusca: false,
+  avisoBuscaCurta: false,
+  semResultadoNaBusca: false,
+});
+
+const respostaSemBusca = (totalUnidadesAtivas: number) =>
+  totalUnidadesAtivas > 0
+    ? {
+        valor: fmtNumber(totalUnidadesAtivas),
+        medida:
+          totalUnidadesAtivas === 1
+            ? "unidade informou a lista de estoque mais recente"
+            : "unidades informaram a lista de estoque mais recente",
+        notas: [NOTA_CONFIRME_NA_UNIDADE],
+      }
+    : {
+        valor: "—",
+        medida: "A lista de estoque mais recente não traz unidades",
+        notas: [],
+      };
+
+/** Resposta de "Tem remédio no posto de saúde?" em `/farmacia`: só diz o que a lista mostra, nunca que o remédio está na prateleira. */
+export const respostaFarmacia = (
+  entrada: FarmaciaRespostaEntrada,
+): RespostaFarmacia => {
+  const { status, busca, totalUnidadesAtivas, totalUnidadesComBusca } = entrada;
+  const dataTexto = entrada.dataAtualizacao
+    ? fmtDate(entrada.dataAtualizacao)
+    : null;
+  if (status === "apagao") {
+    return respostaSemLista(
+      dataTexto
+        ? `A lista de estoque desta cidade não foi atualizada desde ${dataTexto}`
+        : "Não há lista de estoque recente desta cidade",
+    );
+  }
+  if (status === "indisponivel") {
+    return respostaSemLista(
+      entrada.foraDaBaseNacional
+        ? TEXTO_FARMACIA_FORA_DA_BASE
+        : "As informações sobre o estoque não estão disponíveis no momento",
+      entrada.foraDaBaseNacional
+        ? [
+            "Esta página usa a base nacional de estoque do Ministério da Saúde, que mostra só o que a cidade envia a ela. Isso não diz se há ou não remédio nas unidades de saúde. Para saber, procure a unidade de saúde ou a Secretaria de Saúde.",
+          ]
+        : [],
+    );
+  }
+  if (status === "sem_unidade_municipal") {
+    return respostaSemLista(
+      "A Prefeitura não informa o estoque das unidades por esta fonte",
+      [
+        "O único estoque que aparece na base nacional vem do Governo do Estado, e não das unidades da Prefeitura. Isso não diz se há ou não remédio nos postos. Para saber, procure a unidade de saúde ou a Secretaria de Saúde.",
+      ],
+    );
+  }
+  const base = {
+    pergunta: PERGUNTA_REMEDIOS,
+    eyebrow: dataTexto ? `Lista de estoque de ${dataTexto}` : null,
+    mostrarBusca: true,
+  };
+  if (busca.length < entrada.buscaMinimoCaracteres) {
+    return {
+      ...base,
+      ...respostaSemBusca(totalUnidadesAtivas),
+      tomValor: "brand",
+      avisoBuscaCurta: busca.length > 0,
+      semResultadoNaBusca: false,
+    };
+  }
+  if (totalUnidadesComBusca === 0) {
+    return {
+      ...base,
+      valor: "Nenhuma",
+      tomValor: "ink",
+      medida: `unidade trouxe “${busca}” na lista de estoque. Isso não prova que falta: a unidade pode não ter informado`,
+      notas: [],
+      avisoBuscaCurta: false,
+      semResultadoNaBusca: true,
+    };
+  }
+  return {
+    ...base,
+    valor:
+      totalUnidadesAtivas > 0
+        ? `${fmtNumber(totalUnidadesComBusca)} de ${fmtNumber(totalUnidadesAtivas)}`
+        : fmtNumber(totalUnidadesComBusca),
+    tomValor: "brand",
+    medida: `unidades com “${busca}” na lista de estoque`,
+    notas: [NOTA_CONFIRME_NA_UNIDADE],
+    avisoBuscaCurta: false,
+    semResultadoNaBusca: false,
+  };
+};
+
+export interface RadarAvisoEntrada {
+  ano: number;
+  grauSeveridade: string;
+}
+
+/** Avisos de um exercício, por gravidade. A Resposta de `/radar` e o feed da home contam a mesma coisa. */
+export interface ResumoRadar {
+  total: number;
+  atencaoEspecial: number;
+  atencao: number;
+  acompanhamento: number;
+}
+
+export const resumoRadar = (
+  avisos: RadarAvisoEntrada[],
+  ano: number,
+): ResumoRadar => {
+  const doAno = avisos.filter((aviso) => aviso.ano === ano);
+  const contar = (grau: string) =>
+    doAno.filter((aviso) => aviso.grauSeveridade === grau).length;
+  const atencaoEspecial = contar("critico");
+  const atencao = contar("alto");
+  return {
+    total: doAno.length,
+    atencaoEspecial,
+    atencao,
+    acompanhamento: doAno.length - atencaoEspecial - atencao,
+  };
+};
+
+export interface RadarRespostaEntrada {
+  ano: number;
+  /** Exercício corrente: só o ano em andamento tem "parcial" no eyebrow, e o ano seguinte ainda não foi analisado. */
+  anoCorrente: number;
+  /** Cidade sem portal municipal: o Radar não tem dado para comparar. */
+  semProvedorMunicipal: boolean;
+  resumo: ResumoRadar;
+  /** Resumo do ano anterior; nulo quando a série não tem esse ano. */
+  resumoAnoAnterior: ResumoRadar | null;
+  /** Quantos temas o Radar compara com o histórico da cidade. */
+  totalTemasMonitorados: number;
+  /** Primeiro ano com dados da cidade; antes dele o Radar não analisou. Nulo quando não se sabe. */
+  anoInicial?: number | null;
+}
+
+export interface RespostaRadar {
+  pergunta: string;
+  valor: string;
+  medida: string;
+  /** Barra por gravidade; vazia sem avisos. */
+  segmentos: BarraSegmento[];
+  /** "Em {ano}, foram {n}"; nulo sem ano anterior ou sem análise. */
+  regua: string | null;
+  notas: string[];
+  /** Cidade sem portal municipal: a página mostra o aviso de causa no lugar do bloco. */
+  semProvedorMunicipal: boolean;
+}
+
+const MEDIDA_AVISOS =
+  "sobre valores que fugiram do padrão da própria cidade ao longo dos anos";
+
+const NOTA_MAIS_AVISOS_NAO_E_PIOR =
+  "Mais avisos não quer dizer gestão pior: o Radar compara a cidade com o próprio histórico.";
+
+const textoAvisos = (total: number): string =>
+  `${fmtNumber(total)} ${total === 1 ? "aviso" : "avisos"}`;
+
+const reguaAnoAnterior = (ano: number, total: number): string => {
+  if (total === 0) return `Em ${ano}, não houve aviso`;
+  if (total === 1) return `Em ${ano}, foi 1 aviso`;
+  return `Em ${ano}, foram ${fmtNumber(total)} avisos`;
+};
+
+/** Resposta de `/radar`: quantos avisos o exercício tem, sem selo e sem veredito. */
+export const respostaRadar = (entrada: RadarRespostaEntrada): RespostaRadar => {
+  const { ano, resumo } = entrada;
+  const pergunta = `O que merece um olhar mais atento nas contas da Prefeitura em ${ano}?`;
+  if (entrada.semProvedorMunicipal) {
+    return {
+      pergunta,
+      valor: "—",
+      medida:
+        "O Radar usa dados da própria Prefeitura, que ainda não estão neste site",
+      segmentos: [],
+      regua: null,
+      notas: [],
+      semProvedorMunicipal: true,
+    };
+  }
+  if (entrada.anoInicial != null && ano < entrada.anoInicial) {
+    return {
+      pergunta,
+      valor: "—",
+      medida: `O Radar não analisou ${ano}: os dados desta cidade começam em ${entrada.anoInicial}`,
+      segmentos: [],
+      regua: null,
+      notas: [],
+      semProvedorMunicipal: false,
+    };
+  }
+  if (ano > entrada.anoCorrente) {
+    return {
+      pergunta,
+      valor: "—",
+      medida: `O Radar ainda não analisou ${ano}`,
+      segmentos: [],
+      regua: null,
+      notas: [],
+      semProvedorMunicipal: false,
+    };
+  }
+  const regua = entrada.resumoAnoAnterior
+    ? reguaAnoAnterior(ano - 1, entrada.resumoAnoAnterior.total)
+    : null;
+  if (resumo.total === 0) {
+    return {
+      pergunta,
+      valor: "Nenhum aviso",
+      medida: `O Radar não encontrou valor fora do padrão da cidade em ${ano}`,
+      segmentos: [],
+      regua,
+      notas: [
+        `Isso não garante que as contas estão corretas: o Radar só compara com o histórico em ${fmtNumber(entrada.totalTemasMonitorados)} temas.`,
+      ],
+      semProvedorMunicipal: false,
+    };
+  }
+  return {
+    pergunta,
+    valor: textoAvisos(resumo.total),
+    medida: MEDIDA_AVISOS,
+    segmentos: [
+      {
+        rotulo: "Atenção especial",
+        quantidade: resumo.atencaoEspecial,
+        tom: "danger" as const,
+      },
+      { rotulo: "Atenção", quantidade: resumo.atencao, tom: "warn" as const },
+      {
+        rotulo: "Acompanhamento",
+        quantidade: resumo.acompanhamento,
+        tom: "mute" as const,
+      },
+    ].filter((segmento) => segmento.quantidade > 0),
+    regua,
+    notas: [NOTA_MAIS_AVISOS_NAO_E_PIOR],
+    semProvedorMunicipal: false,
   };
 };

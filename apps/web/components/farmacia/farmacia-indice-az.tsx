@@ -240,18 +240,14 @@ export function FarmaciaIndiceAz({ indice, idSecao }: FarmaciaIndiceAzProps) {
       aria-labelledby={`${idSecao}-titulo`}
       className="flex scroll-mt-20 flex-col gap-4 lg:scroll-mt-4"
     >
-      <div className="space-y-1">
-        <SectionHeader
-          className="border-t-0"
-          title={<span id={`${idSecao}-titulo`}>Procurar por letra</span>}
-          description={
-            <>
-              Escolha a inicial do remédio. Os quadradinhos mostram em quantas
-              unidades ele consta na lista de estoque.
-            </>
-          }
-        />
-      </div>
+      <SectionHeader
+        title={
+          <span id={`${idSecao}-titulo`}>
+            Não sei o nome do remédio. Como procuro?
+          </span>
+        }
+        description="Escolha a inicial do remédio. Os pontos mostram em quantas unidades ele consta na lista de estoque."
+      />
       <FarmaciaIndiceChips chips={indice.chips} />
       <Corpo indice={indice} />
     </section>

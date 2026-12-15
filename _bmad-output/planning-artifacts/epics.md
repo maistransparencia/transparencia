@@ -5369,4 +5369,23 @@ So that I can see whether the pension plan can sustain itself.
 
 **AC:** comuns da epic; sem literal de município, UF ou ano; nunca exibir razão calculada com `rpps_inativos` da folha nem com efetivos x temporários.
 
+**Junto (decisão do Julio, 2026-12-14, na 29.11):** corrigir no `seed_fontes_coleta.csv` as linhas `farmacia_sus` e `farmacia_sus_uf`, que ainda dizem "BNAFAR/Hórus" e "os remédios disponíveis na farmácia do SUS" (alimentam "Como atualizamos"): nome neutro "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"; exige `make test` completo e recarga do seed em produção (com autorização).
+
 **Dependências:** 29.9, 29.16 (o bloco novo já nasce no padrão).
+
+### Story 29.18: Farmácia SUS: Acompanhar a Troca do Hórus pelo e-SUS AF
+
+As the portal team,  
+I want to see, day by day, which cities moved from the Hórus to the new system and which simply stopped sending stock,  
+So that the pharmacy page never shows old stock as current and we tell a Ministry blackout from a city that stopped.
+
+**Origem:** pedido do Julio em 2026-12-14, ao conferir a migração com consultas no banco de produção. Resultado em 13/12: todas as cidades ainda enviam pelo Hórus (posição em 11/12) e a coleta não caiu; mas cinco cidades (Porciúncula, Teresópolis, Sumidouro, Porto Real, Carmo) ganharam registros do `si_bnafar` pela primeira vez em 13/12, todos com posição antiga (Porciúncula 31/12/2023, Teresópolis 05/07/2025, Sumidouro 16/09, Porto Real 16/06, Carmo 12/11). `fct_farmacia_municipios_por_sistema` tem um dia só (19/11), então não serve de série. Hórus encerra por volta de 15/12/2026 (Portaria GM/MS 11.585/2026).
+
+**AC:**
+- Verificar se registros de posição antiga (`data_posicao_estoque` muito anterior à coleta) entram na busca, na contagem "unidades que informaram a lista de estoque" e nos cartões de unidade; se entrarem, a tela só considera posição recente (limite definido com o `contador-publico`/`editor-cidadao`, sem número solto e sem literal de município).
+- Série diária de municípios por sistema (`horus`, `si_bnafar`, `sem_estoque`, nos dois) que acumula histórico (modelo incremental ou série derivada do histórico), por UF e por `portal_slug`.
+- Alarme interno de leitura de dados (não aparece na tela): queda de municípios com estoque abaixo de um limiar, cidade que para de enviar, e cidade que passa de um sistema para o outro; separa "apagão do Ministério" (queda em grupo) de "cidade parada".
+- Consultas de acompanhamento documentadas (as quatro de 2026-12-14) e repetidas depois de 15/12.
+- `make test` completo antes do merge (mexe em dbt).
+
+**Dependências:** 29.11 (Farmácia na nova anatomia) e 29.17 (junto do seed corrigido, se couber na mesma rodada de dbt).

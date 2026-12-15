@@ -1,4 +1,7 @@
-import type { ResumoObrasDTO } from "@transparencia/db";
+import {
+  type ResumoObrasDTO,
+  TEXTO_FARMACIA_FORA_DA_BASE,
+} from "@transparencia/db";
 import { describe, expect, it } from "vitest";
 import { parsePortalRouteContext } from "@/app/[portalSlug]/loader";
 import { parseObrasContext } from "@/app/[portalSlug]/obras/loader";
@@ -18,11 +21,15 @@ import {
   type LrfPessoalEntrada,
   mancheteLrfPessoal,
   montarCardRemedios,
+  PERGUNTA_REMEDIOS,
   respostaArrecadacao,
   respostaEducacao,
   respostaExecucaoOrcamento,
+  respostaFarmacia,
   respostaObras,
   respostaPrevidencia,
+  respostaRadar,
+  resumoRadar,
 } from "./situacao-cidade";
 
 const minimo = (
@@ -991,5 +998,232 @@ describe("respostaPrevidencia", () => {
     expect(resposta.estimativa).toBe(false);
     expect(resposta.segmentos).toEqual([]);
     expect(resposta.notas[0]).toContain("portal da cidade");
+  });
+});
+
+describe("respostaFarmacia", () => {
+  const entrada = {
+    status: "conforme" as const,
+    foraDaBaseNacional: false,
+    dataAtualizacao: "2026-12-10",
+    busca: "",
+    buscaMinimoCaracteres: 2,
+    totalUnidadesAtivas: 8,
+    totalUnidadesComBusca: 0,
+  };
+
+  it("usa a mesma pergunta do card de remédios da home", () => {
+    const card = montarCardRemedios({
+      ano: 2026,
+      isCurrentYear: true,
+      farmaciaStatus: "conforme",
+      farmaciaDataPosicao: "2026-12-10",
+      farmaciaDetailUrl: "/x/farmacia",
+    });
+    expect(respostaFarmacia(entrada).pergunta).toBe(PERGUNTA_REMEDIOS);
+    expect(card?.pergunta).toBe(respostaFarmacia(entrada).pergunta);
+  });
+
+  it("a data da legenda do card é a mesma do eyebrow da Resposta", () => {
+    const card = montarCardRemedios({
+      ano: 2026,
+      isCurrentYear: true,
+      farmaciaStatus: "conforme",
+      farmaciaDataPosicao: "2026-12-10",
+      farmaciaDetailUrl: "/x/farmacia",
+    });
+    const dataDoCard = card?.legenda?.replace("Estoque atualizado em ", "");
+    expect(respostaFarmacia(entrada).eyebrow).toBe(
+      `Lista de estoque de ${dataDoCard}`,
+    );
+  });
+
+  it("(a) sem busca, o número é de unidades que informaram a lista, não de unidades com estoque", () => {
+    const resposta = respostaFarmacia(entrada);
+    expect(resposta).toMatchObject({
+      valor: "8",
+      tomValor: "brand",
+      mostrarBusca: true,
+      avisoBuscaCurta: false,
+    });
+    expect(resposta.medida).toBe(
+      "unidades informaram a lista de estoque mais recente",
+    );
+    expect(resposta.notas.join(" ")).toContain("Confirme com a unidade");
+  });
+
+  it("(b) com busca e resultado, o número é 'N de M' e fala em lista de estoque", () => {
+    const resposta = respostaFarmacia({
+      ...entrada,
+      busca: "dipirona",
+      totalUnidadesComBusca: 3,
+    });
+    expect(resposta.valor).toBe("3 de 8");
+    expect(resposta.medida).toBe("unidades com “dipirona” na lista de estoque");
+  });
+
+  it("(b) sem resultado, o valor é a palavra 'Nenhuma' em tinta e diz que não prova falta", () => {
+    const resposta = respostaFarmacia({ ...entrada, busca: "xyz" });
+    expect(resposta.valor).toBe("Nenhuma");
+    expect(resposta.tomValor).toBe("ink");
+    expect(resposta.medida).toContain("Isso não prova que falta");
+    expect(resposta.valor).not.toBe("0");
+  });
+
+  it("(c) busca de 1 letra mantém o aviso e o número de unidades", () => {
+    const resposta = respostaFarmacia({ ...entrada, busca: "a" });
+    expect(resposta.avisoBuscaCurta).toBe(true);
+    expect(resposta.valor).toBe("8");
+  });
+
+  it("(d) lista parada: traço, data da última lista, sem busca", () => {
+    const resposta = respostaFarmacia({ ...entrada, status: "apagao" });
+    expect(resposta).toMatchObject({ valor: "—", mostrarBusca: false });
+    expect(resposta.medida).toBe(
+      "A lista de estoque desta cidade não foi atualizada desde 10/12/2026",
+    );
+    expect(resposta.medida).not.toMatch(/descumpr|n[aã]o divulga/i);
+  });
+
+  it("(e) fora da base nacional diz a causa; (f) falha passageira; (g) sem unidade municipal", () => {
+    const fora = respostaFarmacia({
+      ...entrada,
+      status: "indisponivel",
+      foraDaBaseNacional: true,
+    });
+    const falha = respostaFarmacia({ ...entrada, status: "indisponivel" });
+    const semUnidade = respostaFarmacia({
+      ...entrada,
+      status: "sem_unidade_municipal",
+    });
+    expect(fora.medida).toBe(TEXTO_FARMACIA_FORA_DA_BASE);
+    expect(falha.medida).toContain("não estão disponíveis no momento");
+    expect(semUnidade.medida).toContain("A Prefeitura não informa o estoque");
+    for (const resposta of [fora, falha, semUnidade]) {
+      expect(resposta).toMatchObject({ valor: "—", mostrarBusca: false });
+    }
+  });
+
+  it("nenhum estado promete estoque sem 'na lista'", () => {
+    const textos = [
+      respostaFarmacia(entrada),
+      respostaFarmacia({
+        ...entrada,
+        busca: "dipirona",
+        totalUnidadesComBusca: 2,
+      }),
+      respostaFarmacia({ ...entrada, busca: "xyz" }),
+      respostaFarmacia({ ...entrada, status: "apagao" }),
+    ].map((resposta) => `${resposta.medida} ${resposta.notas.join(" ")}`);
+    for (const texto of textos) {
+      expect(texto).not.toMatch(/\bdispon[ií]vel\b|em estoque/i);
+    }
+  });
+});
+
+describe("resumoRadar e respostaRadar", () => {
+  const avisos = [
+    { ano: 2025, grauSeveridade: "critico" },
+    { ano: 2025, grauSeveridade: "alto" },
+    { ano: 2025, grauSeveridade: "moderado" },
+    { ano: 2025, grauSeveridade: "moderado" },
+    { ano: 2024, grauSeveridade: "critico" },
+  ];
+  const entrada = {
+    ano: 2025,
+    anoCorrente: 2025,
+    semProvedorMunicipal: false,
+    resumo: resumoRadar(avisos, 2025),
+    resumoAnoAnterior: resumoRadar(avisos, 2024),
+    totalTemasMonitorados: 11,
+  };
+
+  it("resumoRadar conta só o ano pedido, por gravidade", () => {
+    expect(resumoRadar(avisos, 2025)).toEqual({
+      total: 4,
+      atencaoEspecial: 1,
+      atencao: 1,
+      acompanhamento: 2,
+    });
+  });
+
+  it("com avisos: contagem, barra por gravidade, régua do ano anterior e nota de leitura", () => {
+    const resposta = respostaRadar(entrada);
+    expect(resposta.valor).toBe("4 avisos");
+    expect(resposta.segmentos.map((segmento) => segmento.rotulo)).toEqual([
+      "Atenção especial",
+      "Atenção",
+      "Acompanhamento",
+    ]);
+    expect(resposta.regua).toBe("Em 2024, foi 1 aviso");
+    expect(resposta.notas.join(" ")).toContain("Mais avisos não quer dizer");
+  });
+
+  it("sem avisos: 'Nenhum aviso' com nota de limite e sem a palavra conformidade", () => {
+    const resposta = respostaRadar({
+      ...entrada,
+      resumo: resumoRadar([], 2025),
+    });
+    expect(resposta.valor).toBe("Nenhum aviso");
+    expect(resposta.segmentos).toEqual([]);
+    expect(resposta.notas.join(" ")).toContain("em 11 temas");
+    expect(JSON.stringify(resposta).toLowerCase()).not.toContain(
+      "conformidade",
+    );
+  });
+
+  it("sem portal municipal: '—', nunca 'Nenhum aviso'", () => {
+    const resposta = respostaRadar({ ...entrada, semProvedorMunicipal: true });
+    expect(resposta.valor).toBe("—");
+    expect(resposta.semProvedorMunicipal).toBe(true);
+  });
+
+  it("ano ainda não analisado: '—' e sem régua", () => {
+    const resposta = respostaRadar({ ...entrada, ano: 2026 });
+    expect(resposta.valor).toBe("—");
+    expect(resposta.medida).toContain("ainda não analisou 2026");
+    expect(resposta.regua).toBeNull();
+  });
+
+  it("ano antes do início dos dados da cidade: '—', o Radar não analisou, nunca 'Nenhum aviso'", () => {
+    const resposta = respostaRadar({
+      ...entrada,
+      ano: 2020,
+      anoInicial: 2021,
+      resumo: resumoRadar([], 2020),
+      resumoAnoAnterior: null,
+    });
+    expect(resposta.valor).toBe("—");
+    expect(resposta.medida).toContain("O Radar não analisou 2020");
+    expect(resposta.medida).toContain("começam em 2021");
+    expect(JSON.stringify(resposta)).not.toContain("Nenhum aviso");
+    expect(resposta.regua).toBeNull();
+  });
+
+  it("ano igual ao início dos dados é analisado normalmente", () => {
+    const resposta = respostaRadar({
+      ...entrada,
+      ano: 2021,
+      anoInicial: 2021,
+      resumo: resumoRadar([], 2021),
+      resumoAnoAnterior: null,
+    });
+    expect(resposta.valor).toBe("Nenhum aviso");
+  });
+
+  it("primeiro ano da série: sem régua", () => {
+    expect(
+      respostaRadar({ ...entrada, resumoAnoAnterior: null }).regua,
+    ).toBeNull();
+  });
+
+  it("régua no singular, plural e zero", () => {
+    const comAnterior = (total: number) =>
+      respostaRadar({
+        ...entrada,
+        resumoAnoAnterior: { ...entrada.resumo, total },
+      }).regua;
+    expect(comAnterior(0)).toBe("Em 2024, não houve aviso");
+    expect(comAnterior(3)).toBe("Em 2024, foram 3 avisos");
   });
 });

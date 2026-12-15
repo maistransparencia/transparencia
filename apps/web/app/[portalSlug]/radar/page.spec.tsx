@@ -1,8 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { loadRadarData } from "./loader";
-
-type RawData = Awaited<ReturnType<typeof loadRadarData>>;
+import {
+  alertaDoAno,
+  contextoDe,
+  makeRawRadarData,
+} from "./radar-test-fixtures";
 
 const { loadRadarDataMock } = vi.hoisted(() => ({
   loadRadarDataMock: vi.fn(),
@@ -14,155 +16,91 @@ vi.mock("./loader", () => ({
 
 const { default: RadarPage } = await import("./page");
 
-function makeRaw(overrides: Partial<RawData> = {}): RawData {
-  return {
-    portalSlug: "porciuncula",
-    portalConfig: {
-      displayName: "Porciúncula",
-      stateUF: "RJ",
-    } as unknown as RawData["portalConfig"],
-    entidades: [],
-    alertas: [],
-    semProvedorMunicipal: false,
-    entidade: undefined,
-    ...overrides,
-  };
-}
+const renderizar = async (searchParams: { ano?: string } = {}) =>
+  render(
+    await RadarPage({
+      params: Promise.resolve({ portalSlug: "porciuncula" }),
+      searchParams: Promise.resolve(searchParams),
+    }),
+  );
 
 describe("RadarPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useRealTimers();
   });
 
-  it("renderiza empty-state global de conformidade quando não houver alertas em nenhum exercício", async () => {
-    loadRadarDataMock.mockResolvedValue(makeRaw({ alertas: [] }));
+  it("sem avisos: Resposta diz 'Nenhum aviso' e a página não fala em conformidade nem abre seção vazia", async () => {
+    loadRadarDataMock.mockResolvedValue(makeRawRadarData());
 
-    const page = await RadarPage({
-      params: Promise.resolve({ portalSlug: "porciuncula" }),
-      searchParams: Promise.resolve({}),
-    });
+    const { container } = await renderizar();
 
-    render(page);
-
-    expect(screen.getByText("Radar Cívico Municipal")).toBeInTheDocument();
-    expect(screen.getByTestId("radar-empty-state")).toBeInTheDocument();
-    expect(
-      screen.getByText("Contas e Indicadores em Plena Conformidade Histórica"),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId("radar-resposta")).toHaveTextContent(
+      "Nenhum aviso",
+    );
+    expect(screen.queryByTestId("radar-avisos-lista")).not.toBeInTheDocument();
+    expect(container.textContent?.toLowerCase()).not.toContain("conformidade");
   });
 
-  it("cidade sem provedor municipal: aviso informativo com links, nunca 'Plena Conformidade'", async () => {
+  it("com avisos: pergunta única, contagem do ano, lista do ano e anos anteriores em 'Para fiscalizar'", async () => {
+    const anoAtual = new Date().getFullYear();
     loadRadarDataMock.mockResolvedValue(
-      makeRaw({ alertas: [], semProvedorMunicipal: true }),
+      makeRawRadarData({
+        alertas: [
+          alertaDoAno(anoAtual, "critico", "a"),
+          alertaDoAno(anoAtual, "moderado", "b"),
+          alertaDoAno(anoAtual - 1, "moderado", "c"),
+        ],
+        context: contextoDe(anoAtual),
+      }),
     );
 
-    const page = await RadarPage({
-      params: Promise.resolve({ portalSlug: "porciuncula" }),
-      searchParams: Promise.resolve({}),
-    });
+    await renderizar();
 
-    const { container } = render(page);
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: `O que merece um olhar mais atento nas contas da Prefeitura em ${anoAtual}?`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("radar-resposta")).toHaveTextContent("2 avisos");
+    expect(screen.getAllByTestId("radar-linha")).toHaveLength(3);
+    expect(
+      screen.getByRole("region", { name: "Para fiscalizar" }),
+    ).toBeInTheDocument();
+    expect(document.getElementById(`ano-${anoAtual - 1}`)).not.toBeNull();
+  });
+
+  it("?ano mostra só os avisos daquele ano no corpo", async () => {
+    const anoAtual = new Date().getFullYear();
+    loadRadarDataMock.mockResolvedValue(
+      makeRawRadarData({
+        alertas: [
+          alertaDoAno(anoAtual, "critico", "a"),
+          alertaDoAno(anoAtual - 1, "moderado", "c"),
+        ],
+        context: contextoDe(anoAtual - 1),
+      }),
+    );
+
+    await renderizar({ ano: String(anoAtual - 1) });
+
+    expect(screen.getByTestId("radar-resposta")).toHaveTextContent("1 aviso");
+  });
+
+  it("cidade sem portal municipal: aviso com links, nunca 'nenhum aviso'", async () => {
+    loadRadarDataMock.mockResolvedValue(
+      makeRawRadarData({ semProvedorMunicipal: true }),
+    );
+
+    const { container } = await renderizar();
 
     expect(
       screen.getByText("Ainda não analisamos esta cidade"),
     ).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/Plena Conformidade/);
-    expect(screen.queryByTestId("radar-empty-state")).toBeNull();
     expect(screen.getByRole("link", { name: "Saúde" })).toHaveAttribute(
       "href",
       "/porciuncula/saude",
     );
-    expect(screen.getByRole("link", { name: "Educação" })).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Licitações" }),
-    ).toBeInTheDocument();
-  });
-
-  it("renderiza seções anuais cronológicas, barra de âncoras e cards de alerta", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-10-31T12:00:00"));
-    loadRadarDataMock.mockResolvedValue(
-      makeRaw({
-        alertas: [
-          {
-            anomaliaId: "anomalia-2026-1",
-            portalSlug: "porciuncula",
-            ano: 2026,
-            tipoAnomalia: "opacidade_gastos_genericos",
-            dimensaoReferencia: "gastos_genericos",
-            grauSeveridade: "alto",
-            desvioPercentual: 1.03,
-            valorObservado: 30.31,
-            valorEsperado: 30.0,
-            mesInicial: 1,
-            mesFinal: 12,
-            licitacaoNumero: null,
-            numeroControlePncp: null,
-            metodoDeteccao: "limite_normativo",
-          },
-          {
-            anomaliaId: "anomalia-2024-1",
-            portalSlug: "porciuncula",
-            ano: 2024,
-            tipoAnomalia: "rombo_caixa",
-            dimensaoReferencia: "recursos_livres",
-            grauSeveridade: "critico",
-            desvioPercentual: 60,
-            valorObservado: 200000,
-            valorEsperado: 1500000,
-            mesInicial: 12,
-            mesFinal: 12,
-            licitacaoNumero: null,
-            numeroControlePncp: null,
-            metodoDeteccao: "iqr_estoque",
-          },
-        ],
-      }),
-    );
-
-    const page = await RadarPage({
-      params: Promise.resolve({ portalSlug: "porciuncula" }),
-      searchParams: Promise.resolve({}),
-    });
-
-    render(page);
-
-    // Título e resumo geral
-    expect(screen.getByText("Radar Cívico Municipal")).toBeInTheDocument();
-    expect(screen.queryByText("Alertas apurados")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("Controle Social e Auditoria Fiscal"),
-    ).not.toBeInTheDocument();
-
-    // Seções por ano
-    expect(screen.getByTestId("radar-secao-ano-2026")).toBeInTheDocument();
-    expect(screen.getByTestId("radar-secao-ano-2024")).toBeInTheDocument();
-
-    // Eyebrow da seção: contagem no singular e marcador só no ano corrente
-    const secao2024 = within(screen.getByTestId("radar-secao-ano-2024"));
-    expect(secao2024.getByText(/^1 alerta apurado/)).toBeInTheDocument();
-    expect(secao2024.queryByText(/em andamento/)).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "Exercício 2024" }),
-    ).toBeInTheDocument();
-    const secaoAnoCorrente = within(screen.getByTestId("radar-secao-ano-2026"));
-    expect(secaoAnoCorrente.getByText(/em andamento/)).toBeInTheDocument();
-
-    // Cards renderizados
-    expect(
-      screen.getByText("Elevada Opacidade em Gastos Genéricos"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Disponibilidade em Recursos Livres"),
-    ).toBeInTheDocument();
-
-    // Barra de navegação rápida por exercício
-    const navAnchors = screen.getByRole("navigation", {
-      name: "Navegação por exercício",
-    });
-    expect(navAnchors).toBeInTheDocument();
-    expect(screen.getByText("2026")).toBeInTheDocument();
-    expect(screen.getByText("2024")).toBeInTheDocument();
+    expect(container.textContent).not.toContain("Nenhum aviso");
   });
 });

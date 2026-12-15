@@ -304,4 +304,54 @@ describe("DespesasPage", () => {
       screen.getByRole("link", { name: "Como atualizamos" }),
     ).toHaveAttribute("href", "/portal_x/como-atualizamos");
   });
+
+  describe("âncora do Radar (#gastos-em-outros)", () => {
+    const opacidadeContabil = {
+      portalSlug: "porciuncula-rj",
+      ano: 2026,
+      exercicioAtual: {
+        portalSlug: "porciuncula-rj",
+        ano: 2026,
+        totalEmpenhos: 500,
+        empenhosResidual99: 280,
+        empenhosDesvioSensivel99: 120,
+        taxaEmpenhosOpacidadePct: 56,
+        totalPago: 10000000,
+        pagoResidual99: 5640000,
+        pagoDesvioSensivel99: 3200000,
+        taxaValorOpacidadePct: 56.4,
+        taxaDesvioSensivelPct: 56.74,
+        classificacaoRisco: "critico",
+      },
+      historico: [],
+      topElementos: [],
+      topCredores: [],
+      limiares: { limiteAtencaoPct: 15, limiteCriticoPct: 30 },
+      basesLegais: [],
+    };
+
+    it("existe dentro de Para fiscalizar, recolhido, e abre ao chegar pelo link do Radar", async () => {
+      loadDespesasDataMock.mockResolvedValue(makeRaw({ opacidadeContabil }));
+      window.location.hash = "#gastos-em-outros";
+
+      const { container } = render(await DespesasPage(props));
+
+      const item = container.querySelector(
+        "#para-fiscalizar #gastos-em-outros",
+      );
+      expect(item).toBeInTheDocument();
+      expect(item?.querySelector("details")).toHaveAttribute("open");
+      window.location.hash = "";
+    });
+
+    it("sem o hash, o item fica recolhido", async () => {
+      loadDespesasDataMock.mockResolvedValue(makeRaw({ opacidadeContabil }));
+
+      const { container } = render(await DespesasPage(props));
+
+      expect(
+        container.querySelector("#gastos-em-outros details"),
+      ).not.toHaveAttribute("open");
+    });
+  });
 });
