@@ -860,6 +860,12 @@ export function formatCompactBRL(value: number): string {
   return fmtCompact(value);
 }
 
+/** Selo do critério fixo do Radar; sem o valor no dado, não inventa número. */
+const criterioDoRadar = (valorEsperado?: number | null): string =>
+  valorEsperado == null
+    ? "Critério do Radar"
+    : `Critério do Radar (${formatPercentNumber(valorEsperado)}%)`;
+
 export function getBadgeMetodologia(
   alerta: Pick<RadarCivicoAlertaDTO, "tipoAnomalia" | "mesFinal"> &
     Partial<Pick<RadarCivicoAlertaDTO, "valorEsperado">>,
@@ -872,7 +878,7 @@ export function getBadgeMetodologia(
   }
 
   if (alerta.tipoAnomalia === "opacidade_gastos_genericos") {
-    return `Critério do Radar (${formatPercentNumber(alerta.valorEsperado ?? 30)}%)`;
+    return criterioDoRadar(alerta.valorEsperado);
   }
 
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
@@ -888,7 +894,7 @@ export function getBadgeMetodologia(
   }
 
   if (alerta.tipoAnomalia === "dependencia_transferencias") {
-    return `Critério do Radar (${formatPercentNumber(alerta.valorEsperado ?? 10)}%)`;
+    return criterioDoRadar(alerta.valorEsperado);
   }
 
   if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {

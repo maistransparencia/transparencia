@@ -113,7 +113,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toContain("Em 2024, o quadro de pessoal registrou");
-      expect(narrative).toContain("+50% acima da média histórica observada");
+      expect(narrative).toContain("50% acima da média histórica observada");
     });
 
     it("formats explosao_comissionados with negative deviation and fallback anoContexto", () => {
@@ -130,7 +130,7 @@ describe("radar-civico-narrative", () => {
         2025,
       );
       expect(narrative).toContain("Em 2025, o quadro de pessoal registrou");
-      expect(narrative).toContain("-50% abaixo da média histórica observada");
+      expect(narrative).toContain("50% abaixo da média histórica observada");
     });
 
     it("formats rombo_caixa with year reference", () => {
@@ -166,7 +166,7 @@ describe("radar-civico-narrative", () => {
       );
       expect(narrative).toContain("No período analisado (Jan a Jun)");
       expect(narrative).toContain("área de Saúde");
-      expect(narrative).toContain("+66.7% superior à média histórica");
+      expect(narrative).toContain("66.7% superior à média histórica");
     });
 
     it("formats pico_despesa_homologa for single month (Jan)", () => {
@@ -222,7 +222,7 @@ describe("radar-civico-narrative", () => {
       );
     });
 
-    it("formats opacidade_gastos_genericos with year and default expected limit", () => {
+    it("formats opacidade_gastos_genericos sem inventar o critério quando o dado não o traz", () => {
       const narrative = formatFactualNarrative(
         {
           tipoAnomalia: "opacidade_gastos_genericos",
@@ -236,8 +236,37 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, 35.5% das despesas pagas ficaram em itens genéricos (subitem .99). O Radar avisa quando passa de 30%: é um critério do próprio Radar, não da lei.",
+        "Em 2024, 35.5% das despesas pagas ficaram em itens genéricos (subitem .99). O Radar usa um critério próprio para avisar: não é da lei.",
       );
+    });
+
+    it("opacidade e dependência com critério no dado dizem o número e que não é lei", () => {
+      const base = {
+        ano: 2024,
+        valorObservado: 35.5,
+        valorEsperado: 30,
+        desvioPercentual: 18.3,
+        mesFinal: null,
+        dimensaoReferencia: "x",
+      };
+      expect(
+        formatFactualNarrative(
+          { ...base, tipoAnomalia: "opacidade_gastos_genericos" },
+          2024,
+        ),
+      ).toContain(
+        "O Radar avisa quando passa de 30%: é um critério do próprio Radar, não da lei.",
+      );
+      expect(
+        formatFactualNarrative(
+          {
+            ...base,
+            valorEsperado: null,
+            tipoAnomalia: "dependencia_transferencias",
+          },
+          2024,
+        ),
+      ).toContain("O Radar usa um critério próprio para avisar: não é da lei.");
     });
 
     it("formats inadimplencia_aporte_rpps with observed, expected and deficit deviation", () => {

@@ -417,7 +417,7 @@ export function buildCivicAnomalyFacebookPost(
 
   const message = `🏛️ RADAR CÍVICO: AVISO DE ATENÇÃO ESPECIAL (${municipioNome.toUpperCase()})
 
-O Radar encontrou um valor que fugiu do padrão da própria cidade no exercício ${ano}. É um indício para conferir, não uma acusação:
+O Radar encontrou um valor que fugiu do padrão da própria cidade no exercício ${ano}. É um indício para conferir:
 
 ${textoFactual}
 

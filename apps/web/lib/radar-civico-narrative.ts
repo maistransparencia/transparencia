@@ -140,8 +140,8 @@ export function formatFactualNarrative(
     const desvio = formatDesvioPercentual(desvioVal);
     const comparacao = (() => {
       if (desvioVal < 0)
-        return `-${desvio}% abaixo da média histórica observada (${esp} cargos).`;
-      return `+${desvio}% acima da média histórica observada (${esp} cargos).`;
+        return `${desvio}% abaixo da média histórica observada (${esp} cargos).`;
+      return `${desvio}% acima da média histórica observada (${esp} cargos).`;
     })();
     return `Em ${ano}, o quadro de pessoal registrou ${obs} cargos comissionados ativos, número ${comparacao}`;
   }
@@ -183,8 +183,8 @@ export function formatFactualNarrative(
     if (isInvestimentoSocial(alerta.dimensaoReferencia)) {
       const comparacao = (() => {
         if (desvioVal < 0)
-          return `valor -${desvio}% inferior à média histórica do período (${esp}).`;
-        return `valor +${desvio}% superior à média histórica do período (${esp}).`;
+          return `valor ${desvio}% inferior à média histórica do período (${esp}).`;
+        return `valor ${desvio}% superior à média histórica do período (${esp}).`;
       })();
       return `No período analisado${periodoStr}, os recursos aplicados na área de ${nomeFuncao} totalizaram ${obs} — ${comparacao}`;
     }
@@ -202,8 +202,11 @@ export function formatFactualNarrative(
   if (alerta.tipoAnomalia === "opacidade_gastos_genericos") {
     const ano = alerta.ano || anoContexto;
     const obs = formatPercentNumber(alerta.valorObservado ?? 0);
-    const esp = formatPercentNumber(alerta.valorEsperado ?? 30);
-    return `Em ${ano}, ${obs}% das despesas pagas ficaram em itens genéricos (subitem .99). O Radar avisa quando passa de ${esp}%: é um critério do próprio Radar, não da lei.`;
+    const criterio =
+      alerta.valorEsperado == null
+        ? "O Radar usa um critério próprio para avisar: não é da lei."
+        : `O Radar avisa quando passa de ${formatPercentNumber(alerta.valorEsperado)}%: é um critério do próprio Radar, não da lei.`;
+    return `Em ${ano}, ${obs}% das despesas pagas ficaram em itens genéricos (subitem .99). ${criterio}`;
   }
 
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
@@ -238,8 +241,11 @@ export function formatFactualNarrative(
   if (alerta.tipoAnomalia === "dependencia_transferencias") {
     const ano = alerta.ano || anoContexto;
     const obs = formatPercentNumber(alerta.valorObservado ?? 0);
-    const esp = formatPercentNumber(alerta.valorEsperado ?? 10);
-    return `Em ${ano}, a receita própria (a que a Prefeitura arrecada sozinha) foi de apenas ${obs}% do total arrecadado; o resto veio de repasses da União e do Estado. O Radar avisa quando fica abaixo de ${esp}%: é um critério do próprio Radar, não da lei.`;
+    const criterio =
+      alerta.valorEsperado == null
+        ? "O Radar usa um critério próprio para avisar: não é da lei."
+        : `O Radar avisa quando fica abaixo de ${formatPercentNumber(alerta.valorEsperado)}%: é um critério do próprio Radar, não da lei.`;
+    return `Em ${ano}, a receita própria (a que a Prefeitura arrecada sozinha) foi de apenas ${obs}% do total arrecadado; o resto veio de repasses da União e do Estado. ${criterio}`;
   }
 
   if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {

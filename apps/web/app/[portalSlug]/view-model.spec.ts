@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeEmendas } from "./emendas/fixtures";
 import type { loadVisaoGeralData } from "./loader";
 import { buildReceitasViewModel } from "./receitas/view-model";
-import { buildVisaoGeralViewModel } from "./view-model";
+import { buildVisaoGeralViewModel, getBadgeMetodologia } from "./view-model";
 
 type RawData = Awaited<ReturnType<typeof loadVisaoGeralData>>;
 
@@ -425,7 +425,7 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
     expect(cardComiss.textoFactual).toContain(
       "165 cargos comissionados ativos",
     );
-    expect(cardComiss.textoFactual).toContain("+65% acima da média histórica");
+    expect(cardComiss.textoFactual).toContain("65% acima da média histórica");
     expect(cardComiss.ctaUrl).toBe("/porciuncula/pessoal?ano=2024#regime");
     expect(cardComiss.whatsappShareUrl).toContain(
       "api.whatsapp.com/send?text=",
@@ -1342,6 +1342,24 @@ describe("paridade da resposta de arrecadação entre a home e /receitas", () =>
         frescorFontes: [],
       } as unknown as Parameters<typeof buildReceitasViewModel>[0]);
       expect(receitas.resposta).toEqual(home.respostaArrecadacao);
+    },
+  );
+});
+
+describe("getBadgeMetodologia: critério do Radar", () => {
+  it.each(["opacidade_gastos_genericos", "dependencia_transferencias"])(
+    "%s: com o critério no dado diz o número; sem ele, não inventa",
+    (tipoAnomalia) => {
+      expect(
+        getBadgeMetodologia({
+          tipoAnomalia,
+          mesFinal: null,
+          valorEsperado: 25,
+        }),
+      ).toBe("Critério do Radar (25%)");
+      expect(getBadgeMetodologia({ tipoAnomalia, mesFinal: null })).toBe(
+        "Critério do Radar",
+      );
     },
   );
 });
