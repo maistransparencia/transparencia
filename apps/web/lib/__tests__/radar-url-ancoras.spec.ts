@@ -5,6 +5,12 @@ import { buildAlertaUrl, TIPOS_ANOMALIA_MONITORADOS } from "../radar-url";
 
 const RAIZ_WEB = join(__dirname, "..", "..");
 
+/**
+ * Confere no código-fonte que cada id existe. O que o código-fonte não vê (id montado por variável,
+ * item recolhido que abre pelo hash) é coberto renderizando as páginas: `previdencia/page.spec.tsx`,
+ * `despesas/page.spec.tsx`, `pessoal/page.spec.tsx` e `orcamento/page.spec.tsx`.
+ */
+
 /** Arquivos que podem declarar o `id` de uma seção, por página de destino. */
 const FONTES_POR_PAGINA: Record<string, string[]> = {
   despesas: ["app/[portalSlug]/despesas/page.tsx"],

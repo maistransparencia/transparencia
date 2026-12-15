@@ -172,7 +172,10 @@ describe("PessoalPage", () => {
     );
 
     const element = await PessoalPage(props);
-    render(element);
+    const { container } = render(element);
+
+    // Âncora de saída do Radar (`/pessoal#regime`).
+    expect(container.querySelector("section#regime")).toBeInTheDocument();
 
     expect(
       screen.getByRole("heading", {

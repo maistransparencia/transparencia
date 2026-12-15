@@ -301,7 +301,12 @@ describe("OrcamentoPage", () => {
     );
 
     const element = await OrcamentoPage(props);
-    render(element);
+    const { container } = render(element);
+
+    // Âncora de saída do Radar (`/orcamento#disponibilidade-caixa`).
+    expect(
+      container.querySelector("#disponibilidade-caixa"),
+    ).toBeInTheDocument();
 
     expect(
       screen.getByRole("heading", {

@@ -15,6 +15,13 @@ export const TIPOS_ANOMALIA_MONITORADOS = [
   "despesa_pessoal_limite_lrf",
 ] as const satisfies readonly TipoAnomalia[];
 
+/**
+ * Tipos que o banco conhece mas que o Radar não mostra nem conta como tema. Um tipo novo
+ * em `TipoAnomalia` precisa entrar aqui ou em `TIPOS_ANOMALIA_MONITORADOS`: o teste
+ * `radar-url-tipos.spec.ts` falha enquanto isso não for decidido.
+ */
+export const TIPOS_ANOMALIA_NAO_MONITORADOS: readonly TipoAnomalia[] = [];
+
 export interface BuildAlertaUrlOptions {
   portalSlug?: string;
   entidade?: string;
