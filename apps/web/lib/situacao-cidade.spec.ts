@@ -1185,6 +1185,32 @@ describe("resumoRadar e respostaRadar", () => {
     expect(resposta.regua).toBeNull();
   });
 
+  it("ano antes do início dos dados da cidade: '—', o Radar não analisou, nunca 'Nenhum aviso'", () => {
+    const resposta = respostaRadar({
+      ...entrada,
+      ano: 2020,
+      anoInicial: 2021,
+      resumo: resumoRadar([], 2020),
+      resumoAnoAnterior: null,
+    });
+    expect(resposta.valor).toBe("—");
+    expect(resposta.medida).toContain("O Radar não analisou 2020");
+    expect(resposta.medida).toContain("começam em 2021");
+    expect(JSON.stringify(resposta)).not.toContain("Nenhum aviso");
+    expect(resposta.regua).toBeNull();
+  });
+
+  it("ano igual ao início dos dados é analisado normalmente", () => {
+    const resposta = respostaRadar({
+      ...entrada,
+      ano: 2021,
+      anoInicial: 2021,
+      resumo: resumoRadar([], 2021),
+      resumoAnoAnterior: null,
+    });
+    expect(resposta.valor).toBe("Nenhum aviso");
+  });
+
   it("primeiro ano da série: sem régua", () => {
     expect(
       respostaRadar({ ...entrada, resumoAnoAnterior: null }).regua,

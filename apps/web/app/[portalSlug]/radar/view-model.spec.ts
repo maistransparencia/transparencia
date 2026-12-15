@@ -68,6 +68,32 @@ describe("buildRadarViewModel", () => {
     expect(vm.resposta.regua).toBeNull();
   });
 
+  it("ano antes do início dos dados da cidade: não analisado, sem avisos e sem régua", () => {
+    const vm = buildRadarViewModel(
+      makeRawRadarData({
+        alertas: [alertaDoAno(2021, "moderado", "a")],
+        anoInicial: 2021,
+        context: contextoDe(2020),
+      }),
+    );
+
+    expect(vm.resposta.valor).toBe("—");
+    expect(vm.resposta.medida).toContain("não analisou 2020");
+    expect(vm.resposta.regua).toBeNull();
+  });
+
+  it("com o início dos dados conhecido, o ano anterior ao corrente tem régua mesmo sem avisos nele", () => {
+    const vm = buildRadarViewModel(
+      makeRawRadarData({
+        alertas: [alertaDoAno(2024, "moderado", "a")],
+        anoInicial: 2021,
+        context: contextoDe(2023),
+      }),
+    );
+
+    expect(vm.resposta.regua).toBe("Em 2022, não houve aviso");
+  });
+
   it("ano depois do exercício corrente: '—', o Radar ainda não analisou", () => {
     const proximoAno = new Date().getFullYear() + 1;
     const vm = buildRadarViewModel(

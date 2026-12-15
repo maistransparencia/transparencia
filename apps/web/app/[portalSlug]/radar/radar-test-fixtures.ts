@@ -35,6 +35,7 @@ export function makeRawRadarData(overrides: Partial<RawData> = {}): RawData {
     entidades: [],
     alertas: [],
     frescorFontes: [],
+    anoInicial: null,
     semProvedorMunicipal: false,
     context: { selectedYear: currentYear, currentYear, isCurrentYear: true },
     entidade: undefined,

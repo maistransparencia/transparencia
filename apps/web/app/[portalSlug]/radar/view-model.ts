@@ -82,10 +82,10 @@ export function buildRadarViewModel(raw: RadarRawData): RadarViewModel {
       alertas.map((alerta) => alerta.ano).filter((ano): ano is number => !!ano),
     ),
   ).sort((a, b) => b - a);
-  // Sem linha do ano anterior e sem série mais antiga, o Radar não analisou aquele ano: não há régua.
-  const primeiroAnoDaSerie = anosComAviso.length
-    ? Math.min(...anosComAviso)
-    : null;
+  // Sem dado do ano anterior o Radar não analisou aquele ano: não há régua.
+  const primeiroAnoDaSerie =
+    raw.anoInicial ??
+    (anosComAviso.length > 0 ? Math.min(...anosComAviso) : null);
   const temAnoAnterior =
     primeiroAnoDaSerie !== null && selectedYear - 1 >= primeiroAnoDaSerie;
 
@@ -128,6 +128,7 @@ export function buildRadarViewModel(raw: RadarRawData): RadarViewModel {
       resumo: emFoco.resumo,
       resumoAnoAnterior: anterior?.resumo ?? null,
       totalTemasMonitorados,
+      anoInicial: raw.anoInicial,
     }),
     cards: semDadosMunicipais ? [] : emFoco.cards,
     anosAnteriores: semDadosMunicipais ? [] : anosAnteriores,

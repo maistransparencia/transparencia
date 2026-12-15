@@ -12,7 +12,7 @@ export interface FarmaciaAcoesCivicasProps {
   rotuloWhatsApp?: string;
   mensagemCopiado?: string;
   mensagemErro?: string;
-  /** `pedido`: botão principal preenchido e secundário neutro (modal de pedido). */
+  /** `pedido`: botões lado a lado, todos neutros como o card da home (modal e banner de pedido). */
   variante?: "alerta" | "pedido";
   /** Telemetria das ações; recebe só o tipo, nunca o texto copiado. */
   onAcao?: (acao: "copiado" | "copia_falhou" | "whatsapp") => void;
@@ -32,7 +32,7 @@ const BOTOES_CLASS = {
     copiado: `${BOTAO_BASE} border-ok-text bg-page text-ok-text hover:bg-line2`,
   },
   pedido: {
-    principal: `${BOTAO_BASE} flex-1 border-brand bg-brand text-onink hover:opacity-90`,
+    principal: `${BOTAO_BASE} flex-1 border-line bg-page text-ink hover:bg-line2`,
     secundario: `${BOTAO_BASE} flex-1 border-line bg-page text-ink hover:bg-line2`,
     copiado: `${BOTAO_BASE} flex-1 border-ok-text bg-page text-ok-text hover:bg-line2`,
   },

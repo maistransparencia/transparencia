@@ -176,7 +176,7 @@ export async function POST(req: Request) {
             await dispatchPushNotification({
               portalSlug: payload.portalSlug,
               title: `MaisTransparencia - Atualização Fiscal (${portalName})`,
-              body: `Novos dados fiscais foram disponibilizados no portal em conformidade com o Art. 48-A da LC 101/2000 (LRF).`,
+              body: "Novos dados fiscais foram publicados no portal. Veja o que mudou nas contas da Prefeitura.",
               url: `/${payload.portalSlug}`,
               topic: "extracoes",
             });

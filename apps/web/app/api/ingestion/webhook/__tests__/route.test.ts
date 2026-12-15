@@ -160,7 +160,7 @@ describe("POST /api/ingestion/webhook", () => {
     expect(mockDispatchPushNotification).toHaveBeenCalledWith({
       portalSlug: "porciuncula-rj",
       title: expect.stringContaining("MaisTransparencia - Atualização Fiscal"),
-      body: expect.stringContaining("Art. 48-A da LC 101/2000 (LRF)"),
+      body: expect.stringContaining("Novos dados fiscais foram publicados"),
       url: "/porciuncula-rj",
       topic: "extracoes",
     });

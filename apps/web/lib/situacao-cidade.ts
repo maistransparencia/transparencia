@@ -1382,6 +1382,8 @@ export interface RadarRespostaEntrada {
   resumoAnoAnterior: ResumoRadar | null;
   /** Quantos temas o Radar compara com o histórico da cidade. */
   totalTemasMonitorados: number;
+  /** Primeiro ano com dados da cidade; antes dele o Radar não analisou. Nulo quando não se sabe. */
+  anoInicial?: number | null;
 }
 
 export interface RespostaRadar {
@@ -1426,6 +1428,17 @@ export const respostaRadar = (entrada: RadarRespostaEntrada): RespostaRadar => {
       regua: null,
       notas: [],
       semProvedorMunicipal: true,
+    };
+  }
+  if (entrada.anoInicial != null && ano < entrada.anoInicial) {
+    return {
+      pergunta,
+      valor: "—",
+      medida: `O Radar não analisou ${ano}: os dados desta cidade começam em ${entrada.anoInicial}`,
+      segmentos: [],
+      regua: null,
+      notas: [],
+      semProvedorMunicipal: false,
     };
   }
   if (ano > entrada.anoCorrente) {

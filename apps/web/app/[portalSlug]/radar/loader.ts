@@ -56,6 +56,8 @@ async function fetchRawRadarCoreData(portalSlug: string) {
     entidades,
     alertas,
     frescorFontes,
+    /** Primeiro ano com dados do portal: antes dele o Radar não analisou nada. */
+    anoInicial: portalConfig?.anoInicial ?? null,
     /** O Radar usa dados da própria Prefeitura: sem provedor municipal não dá para dizer se há ou não alertas. */
     semProvedorMunicipal:
       portalConfig !== null && portalSemProvedorMunicipal(portalConfig),
