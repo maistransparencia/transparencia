@@ -1,5 +1,20 @@
 import type { RadarCivicoAlertaDTO, TipoAnomalia } from "@transparencia/db";
 
+/** Temas que o Radar monitora; a Resposta diz em quantos temas ele compara a cidade com o próprio histórico. */
+export const TIPOS_ANOMALIA_MONITORADOS = [
+  "explosao_comissionados",
+  "rombo_caixa",
+  "pico_despesa_homologa",
+  "concentracao_dispensa",
+  "opacidade_gastos_genericos",
+  "inadimplencia_aporte_rpps",
+  "retencao_patronal_rpps",
+  "inconsistencia_vinculo_pessoal",
+  "dependencia_transferencias",
+  "desidratacao_patrimonio_rpps",
+  "despesa_pessoal_limite_lrf",
+] as const satisfies readonly TipoAnomalia[];
+
 export interface BuildAlertaUrlOptions {
   portalSlug?: string;
   entidade?: string;
@@ -18,15 +33,15 @@ function getAnomalyRouteConfig(tipoAnomalia: TipoAnomalia): AnomalyRouteConfig {
     case "pico_despesa_homologa":
       return { path: "/despesas" };
     case "opacidade_gastos_genericos":
-      return { path: "/despesas", anchor: "#gastos-genericos" };
+      return { path: "/despesas", anchor: "#gastos-em-outros" };
     case "explosao_comissionados":
-      return { path: "/pessoal", anchor: "#comissionados" };
+      return { path: "/pessoal", anchor: "#regime" };
     case "inconsistencia_vinculo_pessoal":
       return { path: "/pessoal", anchor: "#regime" };
     case "despesa_pessoal_limite_lrf":
       return { path: "/pessoal" };
     case "rombo_caixa":
-      return { path: "/receitas", anchor: "#saldo-caixa" };
+      return { path: "/orcamento", anchor: "#disponibilidade-caixa" };
     case "dependencia_transferencias":
       return { path: "/receitas" };
     case "inadimplencia_aporte_rpps":

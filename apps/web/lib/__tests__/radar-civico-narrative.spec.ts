@@ -33,21 +33,21 @@ describe("radar-civico-narrative", () => {
       expect(formatarDimensao("caixa")).toBe("Disponibilidade em Caixa");
       expect(formatarDimensao("dispensas")).toBe("Compras sem Licitação");
       expect(formatarDimensao("gastos_genericos")).toBe(
-        "Gastos Genéricos (.99)",
+        "Despesas em itens genéricos",
       );
       expect(formatarDimensao("aporte_atuarial")).toBe(
-        "Aporte Atuarial (RPPS)",
+        "Aporte ao instituto de previdência",
       );
       expect(formatarDimensao("contribuicao_patronal")).toBe(
-        "Contribuição Patronal (RPPS)",
+        "Contribuição patronal ao instituto de previdência",
       );
       expect(formatarDimensao("quadro_pessoal")).toBe("Quadro de Pessoal");
       expect(formatarDimensao("receita_propria")).toBe("Receita Própria");
       expect(formatarDimensao("patrimonio_previdenciario")).toBe(
-        "Patrimônio Previdenciário (RPPS)",
+        "Patrimônio do instituto de previdência",
       );
       expect(formatarDimensao("limite_maximo_executivo")).toBe(
-        "Limite Máximo LRF (Executivo)",
+        "Limite da LRF para o Poder Executivo",
       );
     });
 
@@ -146,12 +146,9 @@ describe("radar-civico-narrative", () => {
         },
         2024,
       );
-      expect(narrative).toContain(
-        "Em 2024, a disponibilidade financeira líquida",
-      );
-      expect(narrative).toContain(
-        "posicionando-se 150% abaixo da média histórica",
-      );
+      expect(narrative).toContain("Em 2024, o dinheiro livre em caixa");
+      expect(narrative).toContain("ficou negativo em");
+      expect(narrative).toContain("O valor típico dos anos anteriores é");
     });
 
     it("formats pico_despesa_homologa for social investment with month range", () => {
@@ -239,7 +236,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, 35.5% das despesas pagas foram alocadas sob subitens genéricos (.99), superando o limite prudencial de 30% estabelecido para a transparência pública.",
+        "Em 2024, 35.5% das despesas pagas ficaram em itens genéricos (subitem .99). O Radar avisa quando passa de 30%: é um critério do próprio Radar, não da lei.",
       );
     });
 
@@ -290,7 +287,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, foram apurados R$ 50,0 mil em contribuições previdenciárias patronais liquidadas e não repassadas tempestivamente ao RPPS.",
+        "Em 2024, R$ 50,0 mil em contribuições patronais (a parte que a Prefeitura paga ao instituto de previdência) estão liquidadas (reconhecidas como devidas) e ainda não aparecem como pagas. É um indício a conferir: o pagamento pode ocorrer depois.",
       );
     });
 
@@ -307,7 +304,7 @@ describe("radar-civico-narrative", () => {
         2026,
       );
       expect(narrative).toBe(
-        "Em 2026, foram identificados 187 profissionais cadastrados com categorias funcionais atípicas no portal de origem, exigindo harmonização com base no Art. 37 da Constituição Federal.",
+        "Em 2026, 187 profissionais aparecem no portal de origem com categoria funcional fora do usual. É um indício a conferir no cadastro.",
       );
     });
 
@@ -324,7 +321,7 @@ describe("radar-civico-narrative", () => {
         2022,
       );
       expect(narrative).toBe(
-        "Em 2022, foram identificados 1 profissional cadastrado com categorias funcionais atípicas no portal de origem, exigindo harmonização com base no Art. 37 da Constituição Federal.",
+        "Em 2022, 1 profissional aparece no portal de origem com categoria funcional fora do usual. É um indício a conferir no cadastro.",
       );
     });
 
@@ -341,7 +338,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, a receita própria representou apenas 5% da arrecadação, patamar inferior ao parâmetro referencial de 10% preconizado pelo Art. 11 da LRF.",
+        "Em 2024, a receita própria (a que a Prefeitura arrecada sozinha) foi de apenas 5% do total arrecadado; o resto veio de repasses da União e do Estado. O Radar avisa quando fica abaixo de 10%: é um critério do próprio Radar, não da lei.",
       );
     });
 
@@ -358,7 +355,7 @@ describe("radar-civico-narrative", () => {
         2025,
       );
       expect(narrative).toBe(
-        "Em 2025, o patrimônio financeiro da previdência encerrou em R$ 36,0 mi, registrando retração de 20.8% e consumo de R$ 9,4 mi ao longo do triênio. Mantido o ritmo de queima, o horizonte de sustentabilidade estimado é de 7.6 anos.",
+        "Em 2025, o patrimônio do instituto de previdência encerrou em R$ 36,0 mi, 20.8% menos que os R$ 45,4 mi de alguns anos antes. A queda pode vir do resultado dos investimentos e do pagamento de aposentadorias; vale conferir no relatório do instituto.",
       );
     });
 
@@ -375,7 +372,7 @@ describe("radar-civico-narrative", () => {
         2025,
       );
       expect(narrative).toBe(
-        "Em 2025, o patrimônio financeiro da previdência encerrou em R$ 1,0 mi, registrando retração de 66.7% e consumo de R$ 2,0 mi ao longo do triênio. Mantido o ritmo de queima, o horizonte de sustentabilidade estimado é de 1 ano.",
+        "Em 2025, o patrimônio do instituto de previdência encerrou em R$ 1,0 mi, 66.7% menos que os R$ 3,0 mi de alguns anos antes. A queda pode vir do resultado dos investimentos e do pagamento de aposentadorias; vale conferir no relatório do instituto.",
       );
     });
 
@@ -392,7 +389,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, o gasto com pessoal ficou em 56.6% da receita corrente líquida (o que a prefeitura pode usar nas suas despesas). Indício de que o limite da Lei de Responsabilidade Fiscal (LRF) pode ter sido ultrapassado; vale conferir os números oficiais.",
+        "Em 2024, o gasto com pessoal ficou em 56.6% da receita corrente do ano (uma estimativa da receita corrente líquida, que é a base da lei). Pode estar acima do limite da Lei de Responsabilidade Fiscal (LRF). É um indício: vale conferir no Relatório de Gestão Fiscal (RGF), que a Prefeitura publica sobre o gasto com pessoal.",
       );
     });
 
@@ -409,7 +406,7 @@ describe("radar-civico-narrative", () => {
         2024,
       );
       expect(narrative).toBe(
-        "Em 2024, o gasto com pessoal ficou em 56.6% da receita corrente líquida (o que a prefeitura pode usar nas suas despesas), 2.6 pontos percentuais acima do limite de 54% da Lei de Responsabilidade Fiscal (LRF). Indício de que o limite pode ter sido ultrapassado; vale conferir os números oficiais.",
+        "Em 2024, o gasto com pessoal ficou em 56.6% da receita corrente do ano (uma estimativa da receita corrente líquida, que é a base da lei). Pelo cálculo do Radar, isso passa do limite de 54% da Lei de Responsabilidade Fiscal (LRF). É um indício: vale conferir no Relatório de Gestão Fiscal (RGF), que a Prefeitura publica sobre o gasto com pessoal.",
       );
     });
 

@@ -416,8 +416,8 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     // Card 1: Comissionados
     const cardComiss = feed[0];
-    expect(cardComiss.titulo).toBe("Variação em Cargos Comissionados");
-    expect(cardComiss.metodologiaBadge).toBe("Quadro Atual");
+    expect(cardComiss.titulo).toBe("Mais cargos comissionados que o habitual");
+    expect(cardComiss.metodologiaBadge).toBe("Quadro atual");
     expect(cardComiss.tipoMetodologia).toBe("estoque");
     expect(cardComiss.grauSeveridade).toBe("critico");
     expect(cardComiss.badgeSeveridade?.label).toBe("Atenção Especial");
@@ -426,9 +426,7 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
       "165 cargos comissionados ativos",
     );
     expect(cardComiss.textoFactual).toContain("+65% acima da média histórica");
-    expect(cardComiss.ctaUrl).toBe(
-      "/porciuncula/pessoal?ano=2024#comissionados",
-    );
+    expect(cardComiss.ctaUrl).toBe("/porciuncula/pessoal?ano=2024#regime");
     expect(cardComiss.whatsappShareUrl).toContain(
       "api.whatsapp.com/send?text=",
     );
@@ -438,17 +436,17 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     // Card 2: Rombo Caixa
     const cardCaixa = feed[1];
-    expect(cardCaixa.titulo).toBe("Disponibilidade em Recursos Livres");
-    expect(cardCaixa.metodologiaBadge).toBe("Quadro Atual");
+    expect(cardCaixa.titulo).toBe("Caixa livre abaixo do habitual");
+    expect(cardCaixa.metodologiaBadge).toBe("Quadro atual");
     expect(cardCaixa.badgeSeveridade?.label).toBe("Atenção Especial");
-    expect(cardCaixa.textoFactual).toContain(
-      "recursos livres encerrou o período em",
+    expect(cardCaixa.textoFactual).toContain("encerrou o período em");
+    expect(cardCaixa.ctaUrl).toBe(
+      "/porciuncula/orcamento?ano=2024#disponibilidade-caixa",
     );
-    expect(cardCaixa.ctaUrl).toBe("/porciuncula/receitas?ano=2024#saldo-caixa");
 
     // Card 3: Despesa Homóloga em Saúde (Investimento Social)
     const cardSaude = feed[2];
-    expect(cardSaude.titulo).toBe("Aporte Expressivo em Saúde");
+    expect(cardSaude.titulo).toBe("Aplicação maior que o habitual em Saúde");
     expect(cardSaude.metodologiaBadge).toBe("Histórico Jan a Ago");
     expect(cardSaude.badgeSeveridade?.label).toBe("Aporte Relevante");
     expect(cardSaude.badgeSeveridade?.badgeVariant).toBe("accent");
@@ -458,12 +456,12 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
     );
     expect(cardSaude.valorObservadoFormatted).toBe("R$ 15,2 mi");
     expect(cardSaude.valorEsperadoFormatted).toBe("R$ 10,7 mi");
-    expect(cardSaude.ctaLabel).toBe("Conferir Aplicação em Saúde");
+    expect(cardSaude.ctaLabel).toBe("Ver a aplicação em Saúde");
     expect(cardSaude.ctaUrl).toBe("/porciuncula/despesas?ano=2024");
 
     // Card 4: Compras sem Licitação (Dispensas)
     const cardDispensa = feed[3];
-    expect(cardDispensa.titulo).toBe("Compras sem Licitação");
+    expect(cardDispensa.titulo).toBe("Compras sem licitação");
     expect(cardDispensa.metodologiaBadge).toBe("Histórico Jan a Ago");
     expect(cardDispensa.badgeSeveridade?.label).toBe("Acompanhamento");
     expect(cardDispensa.badgeSeveridade?.badgeVariant).toBe("default");
@@ -500,14 +498,14 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Aporte Expressivo em Habitação");
+    expect(card.titulo).toBe("Aplicação maior que o habitual em Habitação");
     expect(card.badgeSeveridade?.label).toBe("Aporte Relevante");
     expect(card.textoFactual).toContain(
       "área de Habitação totalizaram R$ 500,0 mil",
     );
     expect(card.valorObservadoFormatted).toBe("R$ 500,0 mil");
     expect(card.valorEsperadoFormatted).toBe("R$ 105,0 mil");
-    expect(card.ctaLabel).toBe("Conferir Aplicação em Habitação");
+    expect(card.ctaLabel).toBe("Ver a aplicação em Habitação");
   });
 
   it("monta card para opacidade de gastos genéricos (.99) quando acima de 30%", () => {
@@ -534,16 +532,16 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Elevada Opacidade em Gastos Genéricos");
-    expect(card.metodologiaBadge).toBe("Quota de Alerta (30%)");
-    expect(card.esperadoLabel).toBe("Limite de Alerta");
+    expect(card.titulo).toBe("Muitas despesas em itens genéricos");
+    expect(card.metodologiaBadge).toBe("Critério do Radar (30%)");
+    expect(card.esperadoLabel).toBe("Critério do Radar");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.valorObservadoFormatted).toBe("30.3%");
     expect(card.valorEsperadoFormatted).toBe("30%");
-    expect(card.ctaLabel).toBe("Fiscalizar Gastos Genéricos");
-    expect(card.ctaUrl).toBe("/porciuncula/despesas?ano=2026#gastos-genericos");
+    expect(card.ctaLabel).toBe("Ver as despesas genéricas");
+    expect(card.ctaUrl).toBe("/porciuncula/despesas?ano=2026#gastos-em-outros");
     expect(card.textoFactual).toContain(
-      "superando o limite prudencial de 30% estabelecido para a transparência pública",
+      "é um critério do próprio Radar, não da lei",
     );
   });
 
@@ -578,7 +576,7 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
     expect(card.valorObservadoFormatted).toBe("R$ 650,0 mil");
     expect(card.valorEsperadoFormatted).toBe("R$ 1,0 mi");
     expect(card.desvioPercentualFormatted).toBe("-35%");
-    expect(card.ctaLabel).toBe("Conferir o repasse do aporte");
+    expect(card.ctaLabel).toBe("Ver o repasse do aporte");
     expect(card.ctaUrl).toBe("/porciuncula/previdencia?ano=2024#atuarial");
     expect(card.fundamentacaoLegal).toEqual({
       label: "Lei nº 9.717/1998",
@@ -613,22 +611,20 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Retenção de Contribuição Patronal (RPPS)");
-    expect(card.metodologiaBadge).toBe("Fluxo em Aberto");
-    expect(card.esperadoLabel).toBe("Passivo Tolerado");
+    expect(card.titulo).toBe("Repasse ao instituto de previdência a conferir");
+    expect(card.metodologiaBadge).toBe("Liquidado, ainda não pago");
+    expect(card.esperadoLabel).toBe("Referência do Radar");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.valorObservadoFormatted).toBe("R$ 50,0 mil");
     expect(card.valorEsperadoFormatted).toBe("R$ 0");
     expect(card.desvioPercentualFormatted).toBe("+100%");
-    expect(card.ctaLabel).toBe("Verificar Repasse Patronal");
+    expect(card.ctaLabel).toBe("Ver o repasse ao instituto");
     expect(card.ctaUrl).toBe("/porciuncula/previdencia?ano=2024#patronal");
     expect(card.fundamentacaoLegal).toEqual({
       label: "Art. 40 da CF/88",
       url: "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art40",
     });
-    expect(card.textoFactual).toContain(
-      "não repassadas tempestivamente ao RPPS",
-    );
+    expect(card.textoFactual).toContain("ainda não aparecem como pagas");
   });
 
   it("monta card para inconsistência em vínculos de pessoal com fundamentação no Art. 37 da CF/88", () => {
@@ -655,21 +651,20 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Inconsistência em Vínculos de Pessoal");
-    expect(card.metodologiaBadge).toBe("Harmonização Cadastral");
-    expect(card.esperadoLabel).toBe("Padrão Constitucional");
+    expect(card.titulo).toBe(
+      "Vínculos cadastrados de forma diferente da função",
+    );
+    expect(card.metodologiaBadge).toBe("Cadastro a conferir");
+    expect(card.esperadoLabel).toBe("Referência do Radar");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.valorObservadoFormatted).toBe("187 vínculos");
     expect(card.valorEsperadoFormatted).toBe("0 vínculos");
     expect(card.desvioPercentualFormatted).toBe("+100%");
-    expect(card.ctaLabel).toBe("Auditar Vínculos Cadastrais");
+    expect(card.ctaLabel).toBe("Ver os vínculos cadastrados");
     expect(card.ctaUrl).toBe("/porciuncula/pessoal?ano=2026#regime");
-    expect(card.fundamentacaoLegal).toEqual({
-      label: "Art. 37 da CF/88",
-      url: "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art37",
-    });
+    expect(card.fundamentacaoLegal).toBeUndefined();
     expect(card.textoFactual).toContain(
-      "foram identificados 187 profissionais cadastrados com categorias funcionais atípicas no portal de origem, exigindo harmonização com base no Art. 37 da Constituição Federal.",
+      "187 profissionais aparecem no portal de origem com categoria funcional fora do usual",
     );
   });
 
@@ -697,21 +692,18 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Dependência de Transferências Externas");
-    expect(card.metodologiaBadge).toBe("Art. 11 da LRF");
-    expect(card.esperadoLabel).toBe("Parâmetro LRF");
+    expect(card.titulo).toBe("Pouca receita própria");
+    expect(card.metodologiaBadge).toBe("Critério do Radar (10%)");
+    expect(card.esperadoLabel).toBe("Critério do Radar");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.valorObservadoFormatted).toBe("5%");
     expect(card.valorEsperadoFormatted).toBe("10%");
     expect(card.desvioPercentualFormatted).toBe("-5%");
-    expect(card.ctaLabel).toBe("Analisar Fontes de Receita");
+    expect(card.ctaLabel).toBe("Ver de onde vem a receita");
     expect(card.ctaUrl).toBe("/porciuncula/receitas?ano=2024");
-    expect(card.fundamentacaoLegal).toEqual({
-      label: "Art. 11 da LRF",
-      url: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp101.htm#art11",
-    });
+    expect(card.fundamentacaoLegal).toBeUndefined();
     expect(card.textoFactual).toContain(
-      "a receita própria representou apenas 5% da arrecadação, patamar inferior ao parâmetro referencial de 10% preconizado pelo Art. 11 da LRF.",
+      "a receita própria (a que a Prefeitura arrecada sozinha) foi de apenas 5% do total arrecadado",
     );
   });
 
@@ -739,15 +731,15 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Desidratação do Patrimônio (RPPS)");
-    expect(card.metodologiaBadge).toBe("Variação Trienal");
-    expect(card.esperadoLabel).toBe("Saldo Inicial (Triênio)");
+    expect(card.titulo).toBe("Patrimônio do instituto caiu nos últimos anos");
+    expect(card.metodologiaBadge).toBe("Queda em poucos anos");
+    expect(card.esperadoLabel).toBe("Patrimônio de anos antes");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.grauSeveridade).toBe("critico");
     expect(card.valorObservadoFormatted).toBe("R$ 36,0 mi");
     expect(card.valorEsperadoFormatted).toBe("R$ 45,4 mi");
     expect(card.desvioPercentualFormatted).toBe("-20.8%");
-    expect(card.ctaLabel).toBe("Auditar Patrimônio Previdenciário");
+    expect(card.ctaLabel).toBe("Ver o patrimônio do instituto");
     expect(card.ctaUrl).toBe("/porciuncula/previdencia?ano=2025#patrimonio");
     expect(card.fundamentacaoLegal).toEqual([
       {
@@ -760,7 +752,7 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
       },
     ]);
     expect(card.textoFactual).toContain(
-      "retração de 20.8% e consumo de R$ 9,4 mi ao longo do triênio",
+      "20.8% menos que os R$ 45,4 mi de alguns anos antes",
     );
   });
 
@@ -788,22 +780,24 @@ describe("buildVisaoGeralViewModel - radarCivicoFeedData", () => {
 
     const vm = buildVisaoGeralViewModel(raw);
     const card = vm.radarCivicoFeedData[0];
-    expect(card.titulo).toBe("Extrapolação do Limite de Pessoal (LRF)");
-    expect(card.metodologiaBadge).toBe("Teto LRF (54%)");
-    expect(card.esperadoLabel).toBe("Teto Máximo Legal");
+    expect(card.titulo).toBe(
+      "Gasto com pessoal pode estar acima do limite da lei",
+    );
+    expect(card.metodologiaBadge).toBe("Limite da LRF (54%)");
+    expect(card.esperadoLabel).toBe("Limite da LRF");
     expect(card.tipoMetodologia).toBe("estoque");
     expect(card.grauSeveridade).toBe("critico");
     expect(card.valorObservadoFormatted).toBe("56.6%");
     expect(card.valorEsperadoFormatted).toBe("54%");
-    expect(card.desvioPercentualFormatted).toBe("+2.6 p.p.");
-    expect(card.ctaLabel).toBe("Examinar Folha e Limite da LRF");
+    expect(card.desvioPercentualFormatted).toBe("+2.6 pontos percentuais");
+    expect(card.ctaLabel).toBe("Ver a folha de pagamento");
     expect(card.ctaUrl).toBe("/natividade/pessoal?ano=2024");
     expect(card.fundamentacaoLegal).toEqual({
       label: "Art. 20, III, b da LRF",
       url: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp101.htm#art20",
     });
     expect(card.textoFactual).toContain(
-      "o gasto com pessoal ficou em 56.6% da receita corrente líquida (o que a prefeitura pode usar nas suas despesas), 2.6 pontos percentuais acima do limite de 54% da Lei de Responsabilidade Fiscal (LRF)",
+      "o gasto com pessoal ficou em 56.6% da receita corrente do ano",
     );
   });
 

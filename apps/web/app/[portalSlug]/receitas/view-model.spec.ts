@@ -216,9 +216,7 @@ describe("buildReceitasViewModel", () => {
     );
     expect(vm.cardDependencia).not.toBeNull();
     expect(vm.cardDependencia?.tipoAnomalia).toBe("dependencia_transferencias");
-    expect(vm.cardDependencia?.titulo).toBe(
-      "Dependência de Transferências Externas",
-    );
+    expect(vm.cardDependencia?.titulo).toBe("Pouca receita própria");
     expect(vm.cardDependencia?.valorObservadoFormatted).toBe("5%");
     expect(vm.cardDependencia?.valorEsperadoFormatted).toBe("10%");
   });

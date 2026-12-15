@@ -59,14 +59,14 @@ export const DIMENSAO_NOMES: Record<string, string> = {
   recursos_livres: "Recursos Livres",
   caixa: "Disponibilidade em Caixa",
   dispensas: "Compras sem Licitação",
-  gastos_genericos: "Gastos Genéricos (.99)",
-  aporte_atuarial: "Aporte Atuarial (RPPS)",
-  contribuicao_patronal: "Contribuição Patronal (RPPS)",
+  gastos_genericos: "Despesas em itens genéricos",
+  aporte_atuarial: "Aporte ao instituto de previdência",
+  contribuicao_patronal: "Contribuição patronal ao instituto de previdência",
   quadro_pessoal: "Quadro de Pessoal",
   receita_propria: "Receita Própria",
-  patrimonio_previdenciario: "Patrimônio Previdenciário (RPPS)",
-  patrimonio_liquido: "Patrimônio Previdenciário (RPPS)",
-  limite_maximo_executivo: "Limite Máximo LRF (Executivo)",
+  patrimonio_previdenciario: "Patrimônio do instituto de previdência",
+  patrimonio_liquido: "Patrimônio do instituto de previdência",
+  limite_maximo_executivo: "Limite da LRF para o Poder Executivo",
 };
 
 export const FUNCOES_INVESTIMENTO_SOCIAL = new Set([
@@ -115,8 +115,8 @@ export function formatPercentNumber(val: number): string {
 }
 
 /**
- * Constrói narrativa descritiva, neutra e factual para anomalias cívicas
- * em estrita conformidade com as diretrizes de controle social.
+ * Constrói a narrativa descritiva, neutra e factual de cada aviso do Radar:
+ * diz o que o dado mostra e que é um indício a conferir, nunca uma conclusão.
  */
 export interface FactualNarrativeInput {
   tipoAnomalia: string;
@@ -148,10 +148,16 @@ export function formatFactualNarrative(
 
   if (alerta.tipoAnomalia === "rombo_caixa") {
     const ano = alerta.ano || anoContexto;
-    const obs = fmtCompact(alerta.valorObservado ?? 0);
+    const observado = alerta.valorObservado ?? 0;
+    const obs = fmtCompact(Math.abs(observado));
     const esp = fmtCompact(alerta.valorEsperado ?? 0);
     const desvio = formatDesvioPercentual(alerta.desvioPercentual ?? 0);
-    return `Em ${ano}, a disponibilidade financeira líquida em recursos livres encerrou o período em ${obs}, posicionando-se ${desvio}% abaixo da média histórica (${esp}).`;
+    const caixa =
+      "o dinheiro livre em caixa (depois de descontar o que a Prefeitura já deve pagar)";
+    if (observado < 0) {
+      return `Em ${ano}, ${caixa} ficou negativo em ${obs}. O valor típico dos anos anteriores é ${esp}.`;
+    }
+    return `Em ${ano}, ${caixa} encerrou o período em ${obs}, ${desvio}% abaixo do valor típico dos anos anteriores (${esp}).`;
   }
 
   if (alerta.tipoAnomalia === "pico_despesa_homologa") {
@@ -197,7 +203,7 @@ export function formatFactualNarrative(
     const ano = alerta.ano || anoContexto;
     const obs = formatPercentNumber(alerta.valorObservado ?? 0);
     const esp = formatPercentNumber(alerta.valorEsperado ?? 30);
-    return `Em ${ano}, ${obs}% das despesas pagas foram alocadas sob subitens genéricos (.99), superando o limite prudencial de ${esp}% estabelecido para a transparência pública.`;
+    return `Em ${ano}, ${obs}% das despesas pagas ficaram em itens genéricos (subitem .99). O Radar avisa quando passa de ${esp}%: é um critério do próprio Radar, não da lei.`;
   }
 
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
@@ -216,7 +222,7 @@ export function formatFactualNarrative(
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
     const ano = alerta.ano || anoContexto;
     const obs = fmtCompact(alerta.valorObservado ?? 0);
-    return `Em ${ano}, foram apurados ${obs} em contribuições previdenciárias patronais liquidadas e não repassadas tempestivamente ao RPPS.`;
+    return `Em ${ano}, ${obs} em contribuições patronais (a parte que a Prefeitura paga ao instituto de previdência) estão liquidadas (reconhecidas como devidas) e ainda não aparecem como pagas. É um indício a conferir: o pagamento pode ocorrer depois.`;
   }
 
   if (alerta.tipoAnomalia === "inconsistencia_vinculo_pessoal") {
@@ -224,45 +230,37 @@ export function formatFactualNarrative(
     const obs = fmtNumber(Math.round(alerta.valorObservado ?? 0));
     const plural =
       alerta.valorObservado === 1
-        ? "profissional cadastrado"
-        : "profissionais cadastrados";
-    return `Em ${ano}, foram identificados ${obs} ${plural} com categorias funcionais atípicas no portal de origem, exigindo harmonização com base no Art. 37 da Constituição Federal.`;
+        ? "profissional aparece"
+        : "profissionais aparecem";
+    return `Em ${ano}, ${obs} ${plural} no portal de origem com categoria funcional fora do usual. É um indício a conferir no cadastro.`;
   }
 
   if (alerta.tipoAnomalia === "dependencia_transferencias") {
     const ano = alerta.ano || anoContexto;
     const obs = formatPercentNumber(alerta.valorObservado ?? 0);
     const esp = formatPercentNumber(alerta.valorEsperado ?? 10);
-    return `Em ${ano}, a receita própria representou apenas ${obs}% da arrecadação, patamar inferior ao parâmetro referencial de ${esp}% preconizado pelo Art. 11 da LRF.`;
+    return `Em ${ano}, a receita própria (a que a Prefeitura arrecada sozinha) foi de apenas ${obs}% do total arrecadado; o resto veio de repasses da União e do Estado. O Radar avisa quando fica abaixo de ${esp}%: é um critério do próprio Radar, não da lei.`;
   }
 
   if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {
     const ano = alerta.ano || anoContexto;
     const obs = fmtCompact(alerta.valorObservado ?? 0);
-    const espVal = alerta.valorEsperado ?? 0;
-    const obsVal = alerta.valorObservado ?? 0;
-    const consumoVal = Math.max(0, espVal - obsVal);
-    const consumo = fmtCompact(consumoVal);
+    const esp = fmtCompact(alerta.valorEsperado ?? 0);
     const desvio = formatDesvioPercentual(alerta.desvioPercentual ?? 0);
-    const queimaAnual = consumoVal / 2;
-    const anosEstimados =
-      obsVal > 0 && queimaAnual > 0 ? obsVal / queimaAnual : 0;
-    const anosArredondados = Number(anosEstimados.toFixed(1));
-    const anosFormatados = formatPercentNumber(anosArredondados);
-    const anosTexto = `${anosFormatados} ${anosArredondados === 1 ? "ano" : "anos"}`;
-    return `Em ${ano}, o patrimônio financeiro da previdência encerrou em ${obs}, registrando retração de ${desvio}% e consumo de ${consumo} ao longo do triênio. Mantido o ritmo de queima, o horizonte de sustentabilidade estimado é de ${anosTexto}.`;
+    return `Em ${ano}, o patrimônio do instituto de previdência encerrou em ${obs}, ${desvio}% menos que os ${esp} de alguns anos antes. A queda pode vir do resultado dos investimentos e do pagamento de aposentadorias; vale conferir no relatório do instituto.`;
   }
 
   if (alerta.tipoAnomalia === "despesa_pessoal_limite_lrf") {
     const ano = alerta.ano || anoContexto || "Exercício recente";
     const obs = formatPercentNumber(alerta.valorObservado ?? 0);
-    const desvioVal = Math.abs(alerta.desvioPercentual ?? 0);
-    const desvio = formatPercentNumber(desvioVal);
+    const gasto = `o gasto com pessoal ficou em ${obs}% da receita corrente do ano (uma estimativa da receita corrente líquida, que é a base da lei)`;
+    const conferencia =
+      "É um indício: vale conferir no Relatório de Gestão Fiscal (RGF), que a Prefeitura publica sobre o gasto com pessoal.";
     if (alerta.valorEsperado == null) {
-      return `Em ${ano}, o gasto com pessoal ficou em ${obs}% da receita corrente líquida (o que a prefeitura pode usar nas suas despesas). Indício de que o limite da Lei de Responsabilidade Fiscal (LRF) pode ter sido ultrapassado; vale conferir os números oficiais.`;
+      return `Em ${ano}, ${gasto}. Pode estar acima do limite da Lei de Responsabilidade Fiscal (LRF). ${conferencia}`;
     }
     const esp = formatPercentNumber(alerta.valorEsperado);
-    return `Em ${ano}, o gasto com pessoal ficou em ${obs}% da receita corrente líquida (o que a prefeitura pode usar nas suas despesas), ${desvio} pontos percentuais acima do limite de ${esp}% da Lei de Responsabilidade Fiscal (LRF). Indício de que o limite pode ter sido ultrapassado; vale conferir os números oficiais.`;
+    return `Em ${ano}, ${gasto}. Pelo cálculo do Radar, isso passa do limite de ${esp}% da Lei de Responsabilidade Fiscal (LRF). ${conferencia}`;
   }
 
   const desvioVal = alerta.desvioPercentual ?? 0;
