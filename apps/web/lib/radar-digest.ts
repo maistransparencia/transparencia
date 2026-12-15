@@ -127,7 +127,7 @@ export async function dispatchRadarDigest(
 
   const municipioNome =
     config?.displayName || config?.cidadeClean || portalSlug;
-  const subject = `🚨 Radar ${municipioNome}: Novos dados fiscais e termômetro de opacidade (${ano})`;
+  const subject = `Radar ${municipioNome}: novos dados fiscais e despesas em itens genéricos (${ano})`;
 
   const rawLogo = config?.brasaoAsset;
   const logoUrl = resolveLogoUrl(rawLogo, baseUrl);

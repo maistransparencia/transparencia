@@ -68,9 +68,7 @@ describe("RadarDigestEmail", () => {
     expect(getAllByText(/R\$\s*42\.000\.000,00/i).length).toBeGreaterThan(0);
 
     // Termômetro de Opacidade
-    expect(
-      getByText(/Termômetro de Opacidade Orçamentária/i),
-    ).toBeInTheDocument();
+    expect(getByText("🔍 Despesas em itens genéricos")).toBeInTheDocument();
     expect(getByText(/18,5%/i)).toBeInTheDocument();
     expect(getByText(/Risco Atenção/i)).toBeInTheDocument();
     expect(getByText(/Empresa Limpeza Urbana/i)).toBeInTheDocument();
@@ -135,7 +133,7 @@ describe("RadarDigestEmail", () => {
     ).toBeInTheDocument();
     expect(
       getByText(
-        /Dados de opacidade contábil não disponíveis para este exercício/i,
+        /Dados de despesas em itens genéricos não disponíveis para este exercício/i,
       ),
     ).toBeInTheDocument();
     expect(

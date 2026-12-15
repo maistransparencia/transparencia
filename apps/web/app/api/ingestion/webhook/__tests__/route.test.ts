@@ -303,9 +303,9 @@ describe("POST /api/ingestion/webhook", () => {
     });
     expect(mockDispatchPushNotification).toHaveBeenCalledWith({
       portalSlug: "porciuncula-rj",
-      title: expect.stringContaining("Alerta Crítico - Radar Cívico"),
+      title: expect.stringContaining("aviso de atenção especial"),
       body: expect.stringContaining("cargos comissionados"),
-      url: "/porciuncula-rj/pessoal?ano=2025#comissionados",
+      url: "/porciuncula-rj/pessoal?ano=2025#regime",
     });
   });
 

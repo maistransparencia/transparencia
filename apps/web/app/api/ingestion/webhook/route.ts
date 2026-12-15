@@ -166,7 +166,7 @@ export async function POST(req: Request) {
             );
             await dispatchPushNotification({
               portalSlug: payload.portalSlug,
-              title: `🚨 Alerta Crítico - Radar Cívico (${portalName})`,
+              title: `Radar Cívico (${portalName}): aviso de atenção especial`,
               body: resumoFactual,
               url: buildAlertaUrl(alertaCritico, {
                 portalSlug: payload.portalSlug,

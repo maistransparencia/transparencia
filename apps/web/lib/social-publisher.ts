@@ -239,8 +239,8 @@ export async function publishSocial(
 
     if (!alertaSelecionado) {
       const error = options.anomaliaId
-        ? `Anomalia com id '${options.anomaliaId}' não encontrada para '${portalSlug}'.`
-        : `Nenhuma anomalia crítica encontrada para '${portalSlug}'${options.ano ? ` no ano ${options.ano}` : ""}.`;
+        ? `Aviso com id '${options.anomaliaId}' não encontrado para '${portalSlug}'.`
+        : `Nenhum aviso de atenção especial encontrado para '${portalSlug}'${options.ano ? ` no ano ${options.ano}` : ""}.`;
       if (targetChannels.includes("x")) results.x = { success: false, error };
       if (targetChannels.includes("facebook"))
         results.facebook = { success: false, error };
@@ -340,7 +340,7 @@ export function resolveAnomalyLink(
 
 /**
  * Constrói tweet conciso (teto <= 280 chars com URLs calculadas a 23 chars)
- * para anomalia crítica apurada pelo Radar Cívico.
+ * para aviso de atenção especial do Radar Cívico.
  */
 export function buildCivicAnomalyTweet(
   params: CivicAnomalySocialParams,
@@ -351,13 +351,13 @@ export function buildCivicAnomalyTweet(
   const ano = alerta.ano || params.ano || new Date().getFullYear();
   const textoFactual = params.summary || formatFactualNarrative(alerta, ano);
 
-  const raw = `🚨 Radar Cívico (${municipioNome}): Alerta de severidade crítica apurado nas contas municipais. ${textoFactual} Confira os dados oficiais: ${link} #ControleSocial #TransparenciaFiscal`;
+  const raw = `Radar Cívico (${municipioNome}): aviso de atenção especial nas contas da Prefeitura. ${textoFactual} Veja os dados oficiais: ${link} #ControleSocial #TransparenciaFiscal`;
   return truncateTweet(raw, 280);
 }
 
 /**
  * Constrói publicação detalhada e estruturada para o Facebook Pages
- * para anomalia crítica apurada pelo Radar Cívico.
+ * para aviso de atenção especial do Radar Cívico.
  */
 export function buildCivicAnomalyFacebookPost(
   params: CivicAnomalySocialParams,
@@ -415,9 +415,9 @@ export function buildCivicAnomalyFacebookPost(
   })();
   const desvioFormatted = `${sinalDesvio}${formatPercentNumber(Math.abs(desvioVal))}%`;
 
-  const message = `🏛️ RADAR CÍVICO MUNICIPAL: ALERTA CRÍTICO (${municipioNome.toUpperCase()})
+  const message = `🏛️ RADAR CÍVICO: AVISO DE ATENÇÃO ESPECIAL (${municipioNome.toUpperCase()})
 
-🚨 O motor de detecção estatística identificou um alerta de severidade crítica nas contas públicas do exercício ${ano}:
+O Radar encontrou um valor que fugiu do padrão da própria cidade no exercício ${ano}. É um indício para conferir, não uma acusação:
 
 ${textoFactual}
 
@@ -426,7 +426,7 @@ ${textoFactual}
 • Valor Esperado (Referência): ${valorEspFormatted}
 • Variação: ${desvioFormatted}
 
-🔍 Confira os dados oficiais e audite as contas no portal da transparência:
+🔍 Veja os dados oficiais no portal da transparência:
 ${link}
 
 #MaisTransparencia #RadarCívico #ControleSocial #TransparênciaFiscal${tagMunicipio}`;
