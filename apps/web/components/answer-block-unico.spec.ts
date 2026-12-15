@@ -63,4 +63,19 @@ describe("um stat-value-lg por página, dentro do AnswerBlock", () => {
     );
     expect(jaMigrados).toEqual([]);
   });
+
+  it("a exceção do hero só é usada por /emendas, até a 29.10 redesenhar a página", () => {
+    const quemImporta = [
+      ...["app", "components"].flatMap((pasta) =>
+        listarFontes(join(RAIZ_WEB, pasta)),
+      ),
+    ]
+      .filter((arquivo) =>
+        /from "\.{1,2}\/(.*\/)?hero-dois-valores"|@\/components\/hero-dois-valores/.test(
+          readFileSync(arquivo, "utf8"),
+        ),
+      )
+      .map((arquivo) => relative(RAIZ_WEB, arquivo));
+    expect(quemImporta).toEqual(["components/emendas-federais-section.tsx"]);
+  });
 });

@@ -4,6 +4,8 @@ import { FarmaciaAcoesCivicas } from "./farmacia-acoes-civicas";
 export interface FarmaciaSusSentinelaBannerProps {
   leiUrl: string;
   leiOrganicaUrl: string;
+  /** Lei de Acesso à Informação, base do pedido. */
+  leiAcessoUrl: string;
   /** Data (ISO) da última lista de estoque; nula quando não há nenhuma. */
   dataPosicaoMaisRecente: string | null;
   requerimento: string;
@@ -14,6 +16,7 @@ export interface FarmaciaSusSentinelaBannerProps {
 export function FarmaciaSusSentinelaBanner({
   leiUrl,
   leiOrganicaUrl,
+  leiAcessoUrl,
   dataPosicaoMaisRecente,
   requerimento,
   textoWhatsApp,
@@ -52,7 +55,10 @@ export function FarmaciaSusSentinelaBanner({
               label="art. 6º-A da Lei nº 8.080/1990"
               url={leiOrganicaUrl}
             />
-            ). O pedido só pergunta onde essa lista está e o que mudou.
+            ). O pedido se apoia na{" "}
+            <LeiLink label="Lei de Acesso à Informação" url={leiAcessoUrl} />,
+            que dá 20 dias para a resposta, e só pergunta onde essa lista está e
+            o que mudou.
           </p>
           <FarmaciaAcoesCivicas
             variante="pedido"

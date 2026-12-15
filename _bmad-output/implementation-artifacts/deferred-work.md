@@ -845,3 +845,9 @@ status: open
 - **Ano inicial da série no DTO** (`ano_inicial_historico`): permitiria "O Radar ainda não analisou {ano}" para anos antes do início.
 - **Temas fora do Radar** e **comparação com cidades de mesmo porte**: fora da epic.
 - **Lista da home limitada a 6 avisos**: avaliar mostrar o total ("6 de 9 avisos") para o cidadão não achar que são só 6.
+
+## Deferred from: review of spec-29-11 (2026-12-15)
+
+- **Links antigos do Radar sem redirect (aceito):** `/despesas#gastos-genericos`, `/pessoal#comissionados` e `/receitas#saldo-caixa` (newsletter, social e WhatsApp já enviados) continuam abrindo a página, sem 404, mas sem rolar até a seção. O link antigo de `rombo_caixa` abre `/receitas`, que não é onde está o saldo em caixa (agora `/orcamento#disponibilidade-caixa`). Os links novos saem de `buildAlertaUrl`; só o histórico enviado fica com o destino antigo.
+- **`lrfLimiteMaximo ?? 54` em `view-model.tsx` (card de Pessoal da home):** fallback fixo do limite da LRF; o valor vem do seed e deveria ser obrigatório no DTO.
+- **`valorEsperado` do aviso é sempre número no DTO** (`parseFloat(... ?? "0") || 0` em `radar-civico-alertas.ts`): o texto e o selo já não inventam 30% nem 10% quando o dado vem nulo, mas hoje um critério ausente chegaria como "0%". Tornar `valorEsperado` anulável no DTO (`packages/db`) quando o dbt passar a expor o critério.

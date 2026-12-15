@@ -3,7 +3,7 @@
 import { Search } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export interface FarmaciaBuscaDestaqueProps {
   action: string;
@@ -18,6 +18,11 @@ export function FarmaciaBuscaDestaque({
   exemplos,
 }: FarmaciaBuscaDestaqueProps) {
   const [termo, setTermo] = useState(defaultValue);
+
+  // O formulário não remonta a cada busca (o foco fica no campo); o texto acompanha a busca da URL.
+  useEffect(() => {
+    setTermo(defaultValue);
+  }, [defaultValue]);
 
   return (
     <div className="space-y-2">
@@ -73,7 +78,7 @@ export function FarmaciaBuscaDestaque({
             <Link
               key={exemplo.nomePrincipioAtivo}
               href={exemplo.href}
-              className="text-brand-text inline-flex min-h-11 items-center px-1.5 underline underline-offset-4 sm:min-h-9"
+              className="text-brand-text inline-flex min-h-11 items-center px-1.5 underline underline-offset-4"
             >
               {exemplo.nomePrincipioAtivo}
             </Link>

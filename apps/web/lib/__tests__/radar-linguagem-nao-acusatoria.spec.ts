@@ -206,41 +206,58 @@ describe("Radar: linguagem não acusatória", () => {
       .filter((texto) => /\s/.test(texto));
   };
 
-  it.each([
-    ["app/[portalSlug]/radar/page.tsx"],
-    ["app/[portalSlug]/radar/view-model.ts"],
-    ["app/[portalSlug]/radar/opengraph-image.tsx"],
-    ["app/api/ingestion/webhook/route.ts"],
-    ["components/radar-civico-feed.tsx"],
-    ["components/radar-linha.tsx"],
-    ["components/radar-resposta.tsx"],
-    ["components/radar-avisos-lista.tsx"],
-    ["components/radar-anomalia-card.tsx"],
-    ["lib/radar-digest.ts"],
-    ["components/emails/radar-digest.tsx"],
-    ["lib/social-publisher.ts"],
-    [
-      "lib/situacao-cidade.ts",
-      "export interface RadarAvisoEntrada",
-      "export const respostaRadar",
-      "(só o bloco do Radar: respostaRadar e resumoRadar)",
-    ],
-    [
-      "lib/situacao-cidade.ts",
-      "export const respostaRadar",
-      undefined,
-      "(respostaRadar)",
-    ],
-    [
-      "app/[portalSlug]/view-model.tsx",
-      "const radarCivicoFeed: RadarCivicoFeedViewModel",
-      "\n  };",
-      "(texto da home do Radar)",
-    ],
-  ])("textos literais de %s sem vocabulário vedado", (arquivo, de, ate) => {
-    const achados = literaisDeTexto(arquivo, de, ate).filter((literal) =>
-      VOCABULARIO_VEDADO.test(literal),
-    );
-    expect(achados).toEqual([]);
-  });
+  const ARQUIVOS_DO_RADAR = [
+    "app/[portalSlug]/radar/page.tsx",
+    "app/[portalSlug]/radar/view-model.ts",
+    "app/[portalSlug]/radar/opengraph-image.tsx",
+    "app/api/ingestion/webhook/route.ts",
+    "components/radar-civico-feed.tsx",
+    "components/radar-linha.tsx",
+    "components/radar-resposta.tsx",
+    "components/radar-avisos-lista.tsx",
+    "components/radar-anomalia-card.tsx",
+    "lib/radar-digest.ts",
+    "components/emails/radar-digest.tsx",
+    "lib/social-publisher.ts",
+  ].map((arquivo) => ({ nome: arquivo, arquivo }));
+  const TRECHOS = [
+    {
+      nome: "lib/situacao-cidade.ts (resumoRadar)",
+      arquivo: "lib/situacao-cidade.ts",
+      de: "export interface RadarAvisoEntrada",
+      ate: "export const respostaRadar",
+    },
+    {
+      nome: "lib/situacao-cidade.ts (respostaRadar)",
+      arquivo: "lib/situacao-cidade.ts",
+      de: "export const respostaRadar",
+      ate: undefined as string | undefined,
+    },
+    {
+      nome: "app/[portalSlug]/view-model.tsx (texto da home do Radar)",
+      arquivo: "app/[portalSlug]/view-model.tsx",
+      de: "const radarCivicoFeed: RadarCivicoFeedViewModel",
+      ate: "\n  };" as string | undefined,
+    },
+  ];
+
+  it.each(ARQUIVOS_DO_RADAR)(
+    "textos literais de $nome sem vocabulário vedado",
+    ({ arquivo }) => {
+      const achados = literaisDeTexto(arquivo).filter((literal) =>
+        VOCABULARIO_VEDADO.test(literal),
+      );
+      expect(achados).toEqual([]);
+    },
+  );
+
+  it.each(TRECHOS)(
+    "textos literais de $nome sem vocabulário vedado",
+    ({ arquivo, de, ate }) => {
+      const achados = literaisDeTexto(arquivo, de, ate).filter((literal) =>
+        VOCABULARIO_VEDADO.test(literal),
+      );
+      expect(achados).toEqual([]);
+    },
+  );
 });

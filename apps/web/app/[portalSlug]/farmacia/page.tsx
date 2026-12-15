@@ -18,6 +18,7 @@ import { type FarmaciaSearchParams, loadFarmaciaData } from "./loader";
 import {
   buildFarmaciaViewModel,
   ID_SECAO_INDICE,
+  LEI_ACESSO_INFORMACAO_URL,
   LEI_FARMACIA_SUS_URL,
   LEI_ORGANICA_SAUDE_URL,
 } from "./view-model";
@@ -92,7 +93,8 @@ export default async function FarmaciaPage({
   const temResultados =
     viewModel.unidades.length > 0 ||
     viewModel.medicamentosSemLoteValido.length > 0;
-  const temParaFiscalizar = conforme && viewModel.indicadoresLotes.length > 0;
+  // A planilha vale para qualquer lista em dia; os lotes a vencer só entram quando há lote.
+  const temParaFiscalizar = conforme;
 
   return (
     <div className="space-y-8 pb-12">
@@ -117,6 +119,7 @@ export default async function FarmaciaPage({
         <FarmaciaSusSentinelaBanner
           leiUrl={LEI_FARMACIA_SUS_URL}
           leiOrganicaUrl={LEI_ORGANICA_SAUDE_URL}
+          leiAcessoUrl={LEI_ACESSO_INFORMACAO_URL}
           dataPosicaoMaisRecente={viewModel.dataPosicaoMaisRecente}
           requerimento={viewModel.requerimento}
           textoWhatsApp={viewModel.textoWhatsApp}

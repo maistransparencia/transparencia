@@ -227,6 +227,15 @@ describe("FarmaciaPage", () => {
     ).toBeTruthy();
   });
 
+  it("conforme sem lotes a vencer: Para fiscalizar traz só a planilha", async () => {
+    loadFarmaciaDataMock.mockResolvedValue(makeRaw({}));
+    const { container } = render(await FarmaciaPage(props));
+    const zona = container.querySelector("#para-fiscalizar");
+    expect(zona).not.toBeNull();
+    expect(zona?.querySelector("#planilha-estoque")).not.toBeNull();
+    expect(zona?.querySelector("#lotes-a-vencer")).toBeNull();
+  });
+
   it("fora de conforme: sem A–Z", async () => {
     loadFarmaciaDataMock.mockResolvedValue(comIndice({ status: "apagao" }));
     const { container } = render(await FarmaciaPage(props));

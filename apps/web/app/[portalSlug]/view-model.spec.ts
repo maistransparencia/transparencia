@@ -1353,11 +1353,11 @@ describe("getBadgeMetodologia: critério do Radar", () => {
       expect(
         getBadgeMetodologia({
           tipoAnomalia,
-          mesFinal: null,
+          mesFinal: 12,
           valorEsperado: 25,
         }),
       ).toBe("Critério do Radar (25%)");
-      expect(getBadgeMetodologia({ tipoAnomalia, mesFinal: null })).toBe(
+      expect(getBadgeMetodologia({ tipoAnomalia, mesFinal: 12 })).toBe(
         "Critério do Radar",
       );
     },

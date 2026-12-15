@@ -5,6 +5,8 @@ import { FarmaciaSusSentinelaBanner } from "./farmacia-sus-sentinela-banner";
 const props = {
   leiUrl: "https://www.planalto.gov.br/lei14654",
   leiOrganicaUrl: "https://www.planalto.gov.br/lei8080",
+  leiAcessoUrl:
+    "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12527.htm",
   dataPosicaoMaisRecente: "2026-01-10",
   requerimento: "texto do requerimento",
   textoWhatsApp: "aviso",
@@ -15,6 +17,15 @@ afterEach(() => {
 });
 
 describe("FarmaciaSusSentinelaBanner", () => {
+  it("a Lei de Acesso à Informação tem link oficial e o prazo de 20 dias", () => {
+    render(<FarmaciaSusSentinelaBanner {...props} />);
+    const link = screen.getByRole("link", {
+      name: /Lei de Acesso à Informação/,
+    });
+    expect(link).toHaveAttribute("href", expect.stringContaining("l12527.htm"));
+    expect(screen.getByRole("region").textContent).toContain("20 dias");
+  });
+
   it("é neutro: pergunta o porquê, cita a data e não acusa", () => {
     render(<FarmaciaSusSentinelaBanner {...props} />);
     expect(

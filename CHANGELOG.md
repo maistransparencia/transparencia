@@ -14,6 +14,9 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 * **Página de Educação (`/educacao`):** passa a abrir com a mesma resposta do card da home ("A educação da cidade está melhorando?": nota do Ideb, ciclo anterior, meta, posição no estado e o mínimo aplicado). Cada bloco responde a uma pergunta, com a fonte no fim, e "Para fiscalizar" (emendas, contratos e fornecedores) vem recolhido no final. O CSV dos contratos virou um link no fim da lista. No bloco do Ideb, os dois cards com a nota viraram abas (Anos iniciais e Anos finais, com nota e variação), e o Saeb e a aprovação saíram do modal para um painel logo abaixo da posição no ranking. O texto do Fundeb em ano em andamento ficou mais curto.
 
 ### 🐛 Correções & Refinamentos (Fixed & Polish)
+* **Radar em ano sem análise:** um `?ano` anterior ao início dos dados da cidade deixa de dizer "Nenhum aviso" e passa a dizer que o Radar não analisou aquele ano.
+* **Farmácia SUS:** o botão "Copiar pedido de informação" fica neutro como o do card da home; os links "Remédios comuns" têm 44 px; a busca mantém o foco no campo depois de buscar; "Para fiscalizar" mostra a planilha mesmo sem lote perto do vencimento; o pedido de informação cita a Lei de Acesso à Informação com link e usa "prevê" como a tela.
+* **Notificação de novos dados:** deixa de afirmar "conformidade" com a LRF.
 * **Links do Radar para outras páginas:** três âncoras estavam quebradas desde a reorganização das páginas (itens genéricos, cargos comissionados e saldo em caixa); agora levam a `/despesas#gastos-em-outros`, `/pessoal#regime` e `/orcamento#disponibilidade-caixa`, com teste.
 * **Mínimo da educação com dado incompleto:** a frase dizia "dados completos de saúde" também na educação; agora cada área diz a sua.
 

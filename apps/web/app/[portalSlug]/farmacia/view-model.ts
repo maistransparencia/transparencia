@@ -21,6 +21,7 @@ type FarmaciaRawData = Awaited<ReturnType<typeof loadFarmaciaData>>;
 
 export const LEI_FARMACIA_SUS_URL = urlLegislacao("lei14654");
 export const LEI_ORGANICA_SAUDE_URL = urlLegislacao("lei8080");
+export const LEI_ACESSO_INFORMACAO_URL = urlLegislacao("lai");
 
 /** Âncora da seção de resultados: leva o usuário direto à resposta da busca. */
 export const ID_SECAO_RESULTADOS = "resultados";
@@ -335,7 +336,7 @@ export function buildRequerimentoFiscalizacao(params: {
     "",
     `À Secretaria Municipal de Saúde ${destinatarioDoMunicipio(params.portalName)}, com cópia à Ouvidoria.`,
     "",
-    `Com base nos arts. 10 e 11 da Lei nº 12.527/2011 (Lei de Acesso à Informação) e no art. 6º-A da Lei nº 8.080/1990 (${LEI_ORGANICA_SAUDE_URL}), incluído pela Lei nº 14.654/2023 (${LEI_FARMACIA_SUS_URL}), que prevê que os gestores do SUS divulguem em suas páginas na internet o estoque de medicamentos das farmácias públicas, com atualização quinzenal, solicito informação.`,
+    `Com base nos arts. 10 e 11 da Lei nº 12.527/2011 (Lei de Acesso à Informação, ${LEI_ACESSO_INFORMACAO_URL}) e no art. 6º-A da Lei nº 8.080/1990 (${LEI_ORGANICA_SAUDE_URL}), incluído pela Lei nº 14.654/2023 (${LEI_FARMACIA_SUS_URL}), que prevê que os gestores do SUS divulguem em suas páginas na internet o estoque de medicamentos das farmácias públicas, com atualização quinzenal, solicito informação.`,
     "",
     `${fato.charAt(0).toUpperCase()}${fato.slice(1)}.`,
     "",
@@ -361,7 +362,7 @@ export function buildPedidoEsclarecimento(params: {
   return [
     `À Secretaria Municipal de Saúde ${destinatario}.`,
     "",
-    `Com base nos arts. 10 e 11 da Lei nº 12.527/2011 (Lei de Acesso à Informação), e no art. 6º-A da Lei nº 8.080/1990, incluído pela Lei nº 14.654/2023, que obriga a divulgação quinzenal e acessível dos estoques de medicamentos das farmácias públicas do SUS, solicito esclarecimento sobre o medicamento ${params.nomeMedicamento}. ${posicao}, ${
+    `Com base nos arts. 10 e 11 da Lei nº 12.527/2011 (Lei de Acesso à Informação, ${LEI_ACESSO_INFORMACAO_URL}) e no art. 6º-A da Lei nº 8.080/1990 (${LEI_ORGANICA_SAUDE_URL}), incluído pela Lei nº 14.654/2023 (${LEI_FARMACIA_SUS_URL}), que prevê que os gestores do SUS divulguem em suas páginas na internet o estoque de medicamentos das farmácias públicas, com atualização quinzenal, solicito esclarecimento sobre o medicamento ${params.nomeMedicamento}. ${posicao}, ${
       params.situacao === "somente_vencido"
         ? "todos os lotes desse item que constam na lista estão com a validade vencida. Peço informar se há lote desse medicamento dentro da validade em alguma unidade e, se não houver, a previsão de reposição."
         : "não consta registro de estoque informado para esse item. Peço informar se o medicamento está disponível e, caso não esteja, a previsão de reposição."

@@ -109,4 +109,35 @@ describe("FarmaciaBuscaDestaque ancora de resultados", () => {
       screen.getByRole("search", { name: "Busca de remédios" }),
     ).toHaveAttribute("action", "/p/farmacia#resultados");
   });
+
+  it("os remédios comuns têm 44 px também no desktop", () => {
+    render(<FarmaciaBuscaDestaque action="/p/farmacia" exemplos={exemplos} />);
+    const classes = screen.getByRole("link", { name: "Losartana" }).className;
+    expect(classes).toContain("min-h-11");
+    expect(classes).not.toMatch(/min-h-9/);
+  });
+
+  it("ao buscar de novo o campo é o mesmo e mantém o foco, com o texto da nova busca", () => {
+    const { rerender } = render(
+      <FarmaciaBuscaDestaque
+        action="/p/farmacia"
+        defaultValue="dip"
+        exemplos={exemplos}
+      />,
+    );
+    const campo = screen.getByRole("searchbox");
+    campo.focus();
+
+    rerender(
+      <FarmaciaBuscaDestaque
+        action="/p/farmacia"
+        defaultValue="losartana"
+        exemplos={exemplos}
+      />,
+    );
+
+    expect(screen.getByRole("searchbox")).toBe(campo);
+    expect(campo).toHaveFocus();
+    expect(campo).toHaveValue("losartana");
+  });
 });

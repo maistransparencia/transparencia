@@ -65,7 +65,6 @@ export function FarmaciaResposta({
         resposta.mostrarBusca ? (
           <>
             <FarmaciaBuscaDestaque
-              key={busca}
               action={action}
               defaultValue={busca}
               exemplos={exemplos}

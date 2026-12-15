@@ -917,3 +917,26 @@ describe("remedio so com lote vencido", () => {
     expect(item.pedido.texto).not.toContain("baixa ou o descarte");
   });
 });
+
+describe("pedidos: base legal com link e um vocabulário só", () => {
+  const requerimento = buildRequerimentoFiscalizacao({
+    portalName: "Prefeitura de Cidade",
+    dataPosicaoMaisRecente: "2026-01-10",
+    diasDesdePosicaoMaisRecente: 20,
+  });
+  const esclarecimento = buildPedidoEsclarecimento({
+    portalName: "Prefeitura de Cidade",
+    nomeMedicamento: "Dipirona",
+    dataPosicaoMaisRecente: "2026-01-10",
+  });
+
+  it.each([
+    ["requerimento", requerimento],
+    ["pedido de esclarecimento", esclarecimento],
+  ])("%s: cita a LAI com link, diz 'prevê' e não 'obriga'", (_nome, texto) => {
+    expect(texto).toContain("Lei de Acesso à Informação, https://");
+    expect(texto).toContain("l12527.htm");
+    expect(texto).toContain("prevê que os gestores do SUS divulguem");
+    expect(texto).not.toMatch(/obriga/i);
+  });
+});
