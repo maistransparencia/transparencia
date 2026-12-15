@@ -1340,3 +1340,140 @@ export const respostaFarmacia = (
     semResultadoNaBusca: false,
   };
 };
+
+export interface RadarAvisoEntrada {
+  ano: number;
+  grauSeveridade: string;
+}
+
+/** Avisos de um exercício, por gravidade. A Resposta de `/radar` e o feed da home contam a mesma coisa. */
+export interface ResumoRadar {
+  total: number;
+  atencaoEspecial: number;
+  atencao: number;
+  acompanhamento: number;
+}
+
+export const resumoRadar = (
+  avisos: RadarAvisoEntrada[],
+  ano: number,
+): ResumoRadar => {
+  const doAno = avisos.filter((aviso) => aviso.ano === ano);
+  const contar = (grau: string) =>
+    doAno.filter((aviso) => aviso.grauSeveridade === grau).length;
+  const atencaoEspecial = contar("critico");
+  const atencao = contar("alto");
+  return {
+    total: doAno.length,
+    atencaoEspecial,
+    atencao,
+    acompanhamento: doAno.length - atencaoEspecial - atencao,
+  };
+};
+
+export interface RadarRespostaEntrada {
+  ano: number;
+  /** Exercício corrente: só o ano em andamento tem "parcial" no eyebrow, e o ano seguinte ainda não foi analisado. */
+  anoCorrente: number;
+  /** Cidade sem portal municipal: o Radar não tem dado para comparar. */
+  semProvedorMunicipal: boolean;
+  resumo: ResumoRadar;
+  /** Resumo do ano anterior; nulo quando a série não tem esse ano. */
+  resumoAnoAnterior: ResumoRadar | null;
+  /** Quantos temas o Radar compara com o histórico da cidade. */
+  totalTemasMonitorados: number;
+}
+
+export interface RespostaRadar {
+  pergunta: string;
+  valor: string;
+  medida: string;
+  /** Barra por gravidade; vazia sem avisos. */
+  segmentos: BarraSegmento[];
+  /** "Em {ano}, foram {n}"; nulo sem ano anterior ou sem análise. */
+  regua: string | null;
+  notas: string[];
+  /** Cidade sem portal municipal: a página mostra o aviso de causa no lugar do bloco. */
+  semProvedorMunicipal: boolean;
+}
+
+const MEDIDA_AVISOS =
+  "sobre valores que fugiram do padrão da própria cidade ao longo dos anos";
+
+const NOTA_MAIS_AVISOS_NAO_E_PIOR =
+  "Mais avisos não quer dizer gestão pior: o Radar compara a cidade com o próprio histórico.";
+
+const textoAvisos = (total: number): string =>
+  `${fmtNumber(total)} ${total === 1 ? "aviso" : "avisos"}`;
+
+const reguaAnoAnterior = (ano: number, total: number): string => {
+  if (total === 0) return `Em ${ano}, não houve aviso`;
+  if (total === 1) return `Em ${ano}, foi 1 aviso`;
+  return `Em ${ano}, foram ${fmtNumber(total)} avisos`;
+};
+
+/** Resposta de `/radar`: quantos avisos o exercício tem, sem selo e sem veredito. */
+export const respostaRadar = (entrada: RadarRespostaEntrada): RespostaRadar => {
+  const { ano, resumo } = entrada;
+  const pergunta = `O que merece um olhar mais atento nas contas da Prefeitura em ${ano}?`;
+  if (entrada.semProvedorMunicipal) {
+    return {
+      pergunta,
+      valor: "—",
+      medida:
+        "O Radar usa dados da própria Prefeitura, que ainda não estão neste site",
+      segmentos: [],
+      regua: null,
+      notas: [],
+      semProvedorMunicipal: true,
+    };
+  }
+  if (ano > entrada.anoCorrente) {
+    return {
+      pergunta,
+      valor: "—",
+      medida: `O Radar ainda não analisou ${ano}`,
+      segmentos: [],
+      regua: null,
+      notas: [],
+      semProvedorMunicipal: false,
+    };
+  }
+  const regua = entrada.resumoAnoAnterior
+    ? reguaAnoAnterior(ano - 1, entrada.resumoAnoAnterior.total)
+    : null;
+  if (resumo.total === 0) {
+    return {
+      pergunta,
+      valor: "Nenhum aviso",
+      medida: `O Radar não encontrou valor fora do padrão da cidade em ${ano}`,
+      segmentos: [],
+      regua,
+      notas: [
+        `Isso não garante que as contas estão corretas: o Radar só compara com o histórico em ${fmtNumber(entrada.totalTemasMonitorados)} temas.`,
+      ],
+      semProvedorMunicipal: false,
+    };
+  }
+  return {
+    pergunta,
+    valor: textoAvisos(resumo.total),
+    medida: MEDIDA_AVISOS,
+    segmentos: [
+      {
+        rotulo: "Atenção especial",
+        quantidade: resumo.atencaoEspecial,
+        tom: "danger" as const,
+      },
+      { rotulo: "Atenção", quantidade: resumo.atencao, tom: "warn" as const },
+      {
+        rotulo: "Acompanhamento",
+        quantidade: resumo.acompanhamento,
+        tom: "mute" as const,
+      },
+    ].filter((segmento) => segmento.quantidade > 0),
+    regua,
+    notas: [NOTA_MAIS_AVISOS_NAO_E_PIOR],
+    semProvedorMunicipal: false,
+  };
+};

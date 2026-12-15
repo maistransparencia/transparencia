@@ -43,7 +43,7 @@ const mockItems: RadarCivicoCardItem[] = [
 ];
 
 describe("RadarCivicoFeed", () => {
-  it("renderiza feed com múltiplos cards de anomalia no primeiro scroll e link para todos os anos", () => {
+  it("renderiza feed com múltiplos cards de anomalia no primeiro scroll e link para todos os avisos", () => {
     render(
       <RadarCivicoFeed
         items={mockItems}
@@ -58,7 +58,7 @@ describe("RadarCivicoFeed", () => {
       screen.getByText("Radar Cívico Municipal (2024)"),
     ).toBeInTheDocument();
 
-    const link = screen.getByRole("link", { name: "Ver todos os anos →" });
+    const link = screen.getByRole("link", { name: "Ver todos os avisos →" });
     expect(link).toHaveAttribute("href", "/porciuncula/radar");
 
     const linhas = screen.getAllByTestId("radar-linha");
@@ -82,7 +82,7 @@ describe("RadarCivicoFeed", () => {
     });
   });
 
-  it("renderiza empty state de conformidade quando não houver anomalias no exercício", () => {
+  it("renderiza empty state sem a palavra conformidade quando não houver avisos no exercício", () => {
     render(
       <RadarCivicoFeed
         items={[]}
@@ -94,14 +94,12 @@ describe("RadarCivicoFeed", () => {
 
     expect(screen.getByText(/Radar Cívico Municipal/)).toBeInTheDocument();
     expect(screen.getByTestId("radar-empty-state")).toBeInTheDocument();
+    expect(screen.getByText(/^Nenhum aviso em \d{4}$/)).toBeInTheDocument();
     expect(
-      screen.getByText("Contas e Indicadores em Conformidade Histórica"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Nenhuma anomalia fiscal ou desvio atípico/),
+      screen.getByText(/Isso não garante que as contas estão corretas/),
     ).toBeInTheDocument();
 
-    const link = screen.getByRole("link", { name: "Ver todos os anos →" });
+    const link = screen.getByRole("link", { name: "Ver todos os avisos →" });
     expect(link).toHaveAttribute("href", "/porciuncula/radar");
   });
 

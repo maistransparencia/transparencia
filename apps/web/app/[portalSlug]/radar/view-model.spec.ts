@@ -1,180 +1,111 @@
 import { describe, expect, it } from "vitest";
-import type { loadRadarData } from "./loader";
+import { buildRadarCivicoCards } from "../view-model";
 import {
-  buildRadarHistoricoViewModel,
-  buildResumoSeveridadeLabel,
-} from "./view-model";
+  alertaDoAno,
+  contextoDe,
+  makeRawRadarData,
+} from "./radar-test-fixtures";
+import { buildRadarViewModel, buildResumoAnoLabel } from "./view-model";
 
-type RawData = Awaited<ReturnType<typeof loadRadarData>>;
-
-function makeRawRadarData(overrides: Partial<RawData> = {}): RawData {
-  return {
-    portalSlug: "porciuncula",
-    portalConfig: {
-      displayName: "Porciúncula",
-      stateUF: "RJ",
-    } as unknown as RawData["portalConfig"],
-    entidades: [],
-    alertas: [],
-    semProvedorMunicipal: false,
-    entidade: undefined,
-    ...overrides,
-  };
-}
-
-describe("buildRadarHistoricoViewModel", () => {
-  it("sem provedor municipal: marca que não há dados da Prefeitura, mesmo com alertas vazios", () => {
-    const vm = buildRadarHistoricoViewModel(
-      makeRawRadarData({ semProvedorMunicipal: true }),
+describe("buildRadarViewModel", () => {
+  it("sem provedor municipal: Resposta '—' e nenhum aviso listado", () => {
+    const vm = buildRadarViewModel(
+      makeRawRadarData({
+        semProvedorMunicipal: true,
+        alertas: [alertaDoAno(2025, "critico", "a")],
+      }),
     );
 
     expect(vm.semDadosMunicipais).toBe(true);
-    expect(vm.hasAlertas).toBe(false);
+    expect(vm.resposta.valor).toBe("—");
+    expect(vm.cards).toHaveLength(0);
+    expect(vm.anosAnteriores).toHaveLength(0);
   });
 
-  it("retorna emptyState amigável e seções vazias quando não houver alertas", () => {
-    const raw = makeRawRadarData({ alertas: [] });
-    const vm = buildRadarHistoricoViewModel(raw);
+  it("ano sem aviso: 'Nenhum aviso', sem a palavra conformidade", () => {
+    const vm = buildRadarViewModel(
+      makeRawRadarData({
+        alertas: [alertaDoAno(2024, "moderado", "a")],
+        context: contextoDe(2025),
+      }),
+    );
 
-    expect(vm.hasAlertas).toBe(false);
-    expect(vm.secoes).toHaveLength(0);
-    expect(vm.emptyState.title).toContain("Plena Conformidade Histórica");
-    expect(vm.emptyState.message).toContain("Porciúncula");
+    expect(vm.resposta.valor).toBe("Nenhum aviso");
+    expect(JSON.stringify(vm.resposta).toLowerCase()).not.toContain(
+      "conformidade",
+    );
   });
 
-  it("agrupa alertas por ano em ordem cronológica decrescente e oculta anos sem alertas", () => {
-    const raw = makeRawRadarData({
-      alertas: [
-        // Alerta de 2023
-        {
-          anomaliaId: "anomalia-2023-1",
-          portalSlug: "porciuncula",
-          ano: 2023,
-          tipoAnomalia: "concentracao_dispensa",
-          dimensaoReferencia: "dispensas",
-          grauSeveridade: "moderado",
-          desvioPercentual: 20,
-          valorObservado: 50,
-          valorEsperado: 30,
-          mesInicial: 1,
-          mesFinal: 12,
-          licitacaoNumero: null,
-          numeroControlePncp: null,
-          metodoDeteccao: "iqr_processos",
-        },
-        // Alertas de 2026
-        {
-          anomaliaId: "anomalia-2026-1",
-          portalSlug: "porciuncula",
-          ano: 2026,
-          tipoAnomalia: "opacidade_gastos_genericos",
-          dimensaoReferencia: "gastos_genericos",
-          grauSeveridade: "alto",
-          desvioPercentual: 1.03,
-          valorObservado: 30.31,
-          valorEsperado: 30.0,
-          mesInicial: 1,
-          mesFinal: 12,
-          licitacaoNumero: null,
-          numeroControlePncp: null,
-          metodoDeteccao: "limite_normativo",
-        },
-        {
-          anomaliaId: "anomalia-2026-2",
-          portalSlug: "porciuncula",
-          ano: 2026,
-          tipoAnomalia: "explosao_comissionados",
-          dimensaoReferencia: "comissionados",
-          grauSeveridade: "critico",
-          desvioPercentual: 45,
-          valorObservado: 120,
-          valorEsperado: 80,
-          mesInicial: 1,
-          mesFinal: 12,
-          licitacaoNumero: null,
-          numeroControlePncp: null,
-          metodoDeteccao: "iqr_estoque",
-        },
-        // Alerta de 2024
-        {
-          anomaliaId: "anomalia-2024-1",
-          portalSlug: "porciuncula",
-          ano: 2024,
-          tipoAnomalia: "rombo_caixa",
-          dimensaoReferencia: "recursos_livres",
-          grauSeveridade: "critico",
-          desvioPercentual: 60,
-          valorObservado: 200000,
-          valorEsperado: 1500000,
-          mesInicial: 12,
-          mesFinal: 12,
-          licitacaoNumero: null,
-          numeroControlePncp: null,
-          metodoDeteccao: "iqr_estoque",
-        },
-      ],
-    });
+  it("conta os avisos só do ano em foco, por gravidade, e põe a régua do ano anterior", () => {
+    const vm = buildRadarViewModel(
+      makeRawRadarData({
+        alertas: [
+          alertaDoAno(2025, "critico", "a"),
+          alertaDoAno(2025, "alto", "b"),
+          alertaDoAno(2025, "moderado", "c"),
+          alertaDoAno(2024, "moderado", "d"),
+          alertaDoAno(2023, "moderado", "e"),
+        ],
+        context: contextoDe(2025),
+      }),
+    );
 
-    const vm = buildRadarHistoricoViewModel(raw);
-
-    expect(vm.hasAlertas).toBe(true);
-    // Deve conter seções para 2026, 2024 e 2023. O ano 2025 não teve alertas e deve ser omitido!
-    expect(vm.secoes).toHaveLength(3);
-    expect(vm.secoes[0].ano).toBe(2026);
-    expect(vm.secoes[1].ano).toBe(2024);
-    expect(vm.secoes[2].ano).toBe(2023);
-
-    // Seção 2026
-    const sec2026 = vm.secoes[0];
-    expect(sec2026.totalAlertas).toBe(2);
-    expect(sec2026.alertasCriticos).toBe(1);
-    expect(sec2026.alertasAltos).toBe(1);
-    expect(sec2026.cards).toHaveLength(2);
-
-    // Seção 2024
-    const sec2024 = vm.secoes[1];
-    expect(sec2024.totalAlertas).toBe(1);
-    expect(sec2024.alertasCriticos).toBe(1);
-
-    // Seção 2023
-    const sec2023 = vm.secoes[2];
-    expect(sec2023.totalAlertas).toBe(1);
-    expect(sec2023.alertasModerados).toBe(1);
+    expect(vm.resposta.valor).toBe("3 avisos");
+    expect(vm.resposta.segmentos.map((s) => s.quantidade)).toEqual([1, 1, 1]);
+    expect(vm.resposta.regua).toBe("Em 2024, foi 1 aviso");
+    expect(vm.cards).toHaveLength(3);
+    expect(vm.anosAnteriores.map((a) => a.ano)).toEqual([2024, 2023]);
   });
 
-  it("repassa raw.entidade para os cards do radar histórico", () => {
-    const raw = makeRawRadarData({
-      entidade: "saude",
-      alertas: [
-        {
-          anomaliaId: "anomalia-2026-1",
-          portalSlug: "porciuncula",
-          ano: 2026,
-          tipoAnomalia: "opacidade_gastos_genericos",
-          dimensaoReferencia: "gastos_genericos",
-          grauSeveridade: "alto",
-          desvioPercentual: 1.03,
-          valorObservado: 30.31,
-          valorEsperado: 30.0,
-          mesInicial: 1,
-          mesFinal: 12,
-          licitacaoNumero: null,
-          numeroControlePncp: null,
-          metodoDeteccao: "limite_normativo",
-        },
-      ],
-    });
-    const vm = buildRadarHistoricoViewModel(raw);
-    expect(vm.secoes[0].cards[0].ctaUrl).toContain("&entidade=saude");
+  it("primeiro ano da série não tem régua", () => {
+    const vm = buildRadarViewModel(
+      makeRawRadarData({
+        alertas: [alertaDoAno(2023, "moderado", "a")],
+        context: contextoDe(2023),
+      }),
+    );
+
+    expect(vm.resposta.regua).toBeNull();
+  });
+
+  it("ano depois do exercício corrente: '—', o Radar ainda não analisou", () => {
+    const proximoAno = new Date().getFullYear() + 1;
+    const vm = buildRadarViewModel(
+      makeRawRadarData({ context: contextoDe(proximoAno) }),
+    );
+
+    expect(vm.resposta.valor).toBe("—");
+    expect(vm.resposta.medida).toContain("ainda não analisou");
   });
 });
 
-describe("buildResumoSeveridadeLabel", () => {
-  it("formata contadores de severidade em label conciso", () => {
-    expect(buildResumoSeveridadeLabel(1, 2, 0)).toBe("1 crítico, 2 atenção");
-    expect(buildResumoSeveridadeLabel(2, 0, 1)).toBe(
-      "2 críticos, 1 acompanhamento",
+describe("paridade com o feed da home", () => {
+  it("a contagem da Resposta é a mesma de buildRadarCivicoCards, que alimenta o feed da home", () => {
+    const alertas = [
+      alertaDoAno(2025, "critico", "a"),
+      alertaDoAno(2025, "alto", "b"),
+      alertaDoAno(2025, "moderado", "c"),
+      alertaDoAno(2024, "critico", "d"),
+    ];
+    const vm = buildRadarViewModel(
+      makeRawRadarData({ alertas, context: contextoDe(2025) }),
     );
-    expect(buildResumoSeveridadeLabel(0, 0, 0)).toBe("Normal");
+    const feedDaHome = buildRadarCivicoCards(
+      alertas.filter((alerta) => alerta.ano === 2025),
+      "porciuncula",
+      { portalName: "Porciúncula", anoContexto: 2025 },
+    );
+
+    expect(vm.cards.map((card) => card.anomaliaId)).toEqual(
+      feedDaHome.map((card) => card.anomaliaId),
+    );
+    expect(vm.resposta.valor).toBe(`${feedDaHome.length} avisos`);
+  });
+});
+
+describe("buildResumoAnoLabel", () => {
+  it("singular, plural e atenção especial", () => {
+    expect(buildResumoAnoLabel(1, 0)).toBe("1 aviso");
+    expect(buildResumoAnoLabel(3, 2)).toBe("3 avisos: 2 de atenção especial");
   });
 });

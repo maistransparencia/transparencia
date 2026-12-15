@@ -28,6 +28,8 @@ import {
   respostaFarmacia,
   respostaObras,
   respostaPrevidencia,
+  respostaRadar,
+  resumoRadar,
 } from "./situacao-cidade";
 
 const minimo = (
@@ -1116,5 +1118,86 @@ describe("respostaFarmacia", () => {
     for (const texto of textos) {
       expect(texto).not.toMatch(/\bdispon[ií]vel\b|em estoque/i);
     }
+  });
+});
+
+describe("resumoRadar e respostaRadar", () => {
+  const avisos = [
+    { ano: 2025, grauSeveridade: "critico" },
+    { ano: 2025, grauSeveridade: "alto" },
+    { ano: 2025, grauSeveridade: "moderado" },
+    { ano: 2025, grauSeveridade: "moderado" },
+    { ano: 2024, grauSeveridade: "critico" },
+  ];
+  const entrada = {
+    ano: 2025,
+    anoCorrente: 2025,
+    semProvedorMunicipal: false,
+    resumo: resumoRadar(avisos, 2025),
+    resumoAnoAnterior: resumoRadar(avisos, 2024),
+    totalTemasMonitorados: 11,
+  };
+
+  it("resumoRadar conta só o ano pedido, por gravidade", () => {
+    expect(resumoRadar(avisos, 2025)).toEqual({
+      total: 4,
+      atencaoEspecial: 1,
+      atencao: 1,
+      acompanhamento: 2,
+    });
+  });
+
+  it("com avisos: contagem, barra por gravidade, régua do ano anterior e nota de leitura", () => {
+    const resposta = respostaRadar(entrada);
+    expect(resposta.valor).toBe("4 avisos");
+    expect(resposta.segmentos.map((segmento) => segmento.rotulo)).toEqual([
+      "Atenção especial",
+      "Atenção",
+      "Acompanhamento",
+    ]);
+    expect(resposta.regua).toBe("Em 2024, foi 1 aviso");
+    expect(resposta.notas.join(" ")).toContain("Mais avisos não quer dizer");
+  });
+
+  it("sem avisos: 'Nenhum aviso' com nota de limite e sem a palavra conformidade", () => {
+    const resposta = respostaRadar({
+      ...entrada,
+      resumo: resumoRadar([], 2025),
+    });
+    expect(resposta.valor).toBe("Nenhum aviso");
+    expect(resposta.segmentos).toEqual([]);
+    expect(resposta.notas.join(" ")).toContain("em 11 temas");
+    expect(JSON.stringify(resposta).toLowerCase()).not.toContain(
+      "conformidade",
+    );
+  });
+
+  it("sem portal municipal: '—', nunca 'Nenhum aviso'", () => {
+    const resposta = respostaRadar({ ...entrada, semProvedorMunicipal: true });
+    expect(resposta.valor).toBe("—");
+    expect(resposta.semProvedorMunicipal).toBe(true);
+  });
+
+  it("ano ainda não analisado: '—' e sem régua", () => {
+    const resposta = respostaRadar({ ...entrada, ano: 2026 });
+    expect(resposta.valor).toBe("—");
+    expect(resposta.medida).toContain("ainda não analisou 2026");
+    expect(resposta.regua).toBeNull();
+  });
+
+  it("primeiro ano da série: sem régua", () => {
+    expect(
+      respostaRadar({ ...entrada, resumoAnoAnterior: null }).regua,
+    ).toBeNull();
+  });
+
+  it("régua no singular, plural e zero", () => {
+    const comAnterior = (total: number) =>
+      respostaRadar({
+        ...entrada,
+        resumoAnoAnterior: { ...entrada.resumo, total },
+      }).regua;
+    expect(comAnterior(0)).toBe("Em 2024, não houve aviso");
+    expect(comAnterior(3)).toBe("Em 2024, foram 3 avisos");
   });
 });
