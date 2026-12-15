@@ -74,8 +74,8 @@ describe("RadarCivicoFeed", () => {
     expect(screen.getAllByText("Entender →")).toHaveLength(2);
     const badges = screen.getAllByTestId("radar-severidade-badge");
     expect(badges.map((b) => b.textContent?.replace("■", ""))).toEqual([
-      "Alta",
-      "Média",
+      "Atenção especial",
+      "Atenção",
     ]);
     badges.forEach((b) => {
       expect(b.className).not.toMatch(/border|bg-/);
@@ -132,7 +132,7 @@ describe("RadarCivicoFeed", () => {
       />,
     );
     expect(screen.getByTestId("radar-severidade-badge")).toHaveTextContent(
-      "Baixa",
+      "Acompanhamento",
     );
   });
 

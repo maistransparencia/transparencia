@@ -220,3 +220,20 @@ D1: alternativa A (número + campo de busca no slot `tool` do AnswerBlock; mocku
 - Prints antes/depois de `/farmacia` (com busca, sem resultado, `apagao`, fora da base) e de `/radar` (com avisos, sem avisos, ano em andamento, cidade sem portal) em cidade com portal municipal e em cidade sem portal, a 390px e desktop.
 - Abrir `/farmacia#indice` (link da home) e as sete âncoras de `buildAlertaUrl` por link direto.
 - Conferir que o número da Resposta do Radar é igual ao de linhas do feed da home no mesmo ano.
+
+## Implementation Notes: Radar (2026-12-15)
+
+**Commits (branch `feature/epic29-story-29-11`):** linguagem e âncoras; página `/radar` com `?ano`; OG, push, social e newsletter. Sem `packages/db`, dbt ou seed.
+
+**Pareceres dos skills (invocados de verdade; revisão, não decisão final):**
+- `jurista-fiscal` (texto da LC 101/2000 baixado do Planalto em 15/12/2026): **o 30% (itens genéricos) e o 10% (receita própria) são critérios do dbt, sem base em lei** (`fct_anomalias_fiscais_metricas.sql`: `taxa_valor_opacidade_pct > 30.00` e `< 10.0`). O art. 11 da LRF trata de instituir e arrecadar tributos e **não traz parâmetro de 10%**; o art. 37 da CF só fundamentaria uma conclusão que o Radar não tira. Os dois links saíram dos cards e o badge diz "Critério do Radar (x%)". Limite de pessoal: art. 20, III, b (54%, Executivo municipal), verificação por quadrimestre (art. 22) e prazo de 2 quadrimestres para eliminar o excesso (art. 23); o link do art. 20 permanece. Nenhuma mudança de lei exige dividir a story. Risco aceito sem parecer de advogado.
+- `contador-publico`: retenção patronal = `liquidado - pago` (texto "liquidadas e ainda não aparecem como pagas" confere). **A "RCL" do Radar é aproximação** (arrecadado de códigos 1, 7 e 9, não a RCL de 12 meses): o texto agora diz "receita corrente do ano (uma estimativa da receita corrente líquida)" e "pelo cálculo do Radar", com conferência no RGF. O valor de referência do caixa é a **mediana**, não a média ("valor típico dos anos anteriores"); com saldo negativo não se escreve "150% abaixo". A janela do patrimônio é de 2 a 3 anos (`ano - ano_esperado <= 3`), então o texto diz "alguns anos antes". "Resto veio de repasses" passou a "da União e do Estado" (receita própria = total menos transferências da União e do Estado).
+- `editor-cidadao`: vocabulário "aviso" / "indício a conferir"; títulos sem jargão ("itens genéricos", "repasse ao instituto de previdência"); nível da linha do aviso igual ao da barra ("Atenção especial", "Atenção", "Acompanhamento"); régua gramatical ("Em 2024, foi 1 aviso"); subtítulo não repete a pergunta da Resposta.
+
+**Âncoras de `buildAlertaUrl` (as 29.4 a 29.6 tinham movido três):** `#gastos-genericos` → `/despesas#gastos-em-outros`; `#comissionados` → `/pessoal#regime`; `#saldo-caixa` (em `/receitas`) → `/orcamento#disponibilidade-caixa`. `#regime`, `#atuarial`, `#patronal`, `#patrimonio` seguem válidos. `radar-url-ancoras.spec.ts` falha se um id sumir.
+
+**Paridade com a home:** a Resposta usa os mesmos cards (`buildRadarCivicoCards`) do feed da home. A **lista** da home é limitada a 6 (`getRadarCivicoAlertas(..., { limite: 6 })`); a contagem da Resposta é a do ano inteiro. Se o ano tiver mais de 6 avisos, a home mostra 6 linhas e o link "Ver todos os avisos".
+
+**Conferência no navegador** (servidor local, porciuncula-rj e itaperuna-rj): com avisos (2026 parcial, 2024), sem aviso (`?ano=2020`) e cidade sem portal; 1280, 390 e 360 px, sem rolagem lateral (`scrollWidth - clientWidth = 0`); as âncoras existem e o ano `#gastos-em-outros` abre.
+
+**Limites aceitos:** (1) `?ano` anterior à série (ex.: 2020) diz "Nenhum aviso", pois o web não conhece o ano inicial do mart; o seletor não oferece esses anos. (2) A régua do ano anterior só aparece quando o ano anterior é igual ou posterior ao primeiro ano com aviso da cidade (zero aviso e "sem análise" não se distinguem no dado). (3) `dependencia_transferencias` usa o previsto quando o arrecadado é zero (dbt); o texto diz "arrecadado".

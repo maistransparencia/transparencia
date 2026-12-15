@@ -47,6 +47,7 @@ export function buildResumoAnoLabel(
 ): string {
   const avisos = `${total} ${total === 1 ? "aviso" : "avisos"}`;
   if (atencaoEspecial === 0) return avisos;
+  if (atencaoEspecial === total) return `${avisos}, todos de atenção especial`;
   return `${avisos}: ${atencaoEspecial} de atenção especial`;
 }
 

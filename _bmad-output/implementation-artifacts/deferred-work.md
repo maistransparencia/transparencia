@@ -834,3 +834,14 @@ status: open
 - **Alarme de queda de municípios com estoque** (troca Hórus → e-SUS AF, ~15/12/2026): se várias cidades passarem a `apagao` ao mesmo tempo, a causa provável é o Ministério, não as Prefeituras. A tela já não acusa; falta um alerta interno para a equipe (leitura de dados).
 - **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
 
+
+## Deferred from: implementation of spec-29-11 (Radar, 2026-12-15)
+
+- **Contador do sidebar (só críticos) diverge da Resposta do Radar** (D5): a página conta todos os avisos; `radarAlertCount` conta os de atenção especial. Se o Julio quiser um só número, é trabalho em `getRadarCivicoAlertas`/sidebar.
+- **Nível de atenção decidido por tipo no dbt:** `retencao_patronal_rpps`, `dependencia_transferencias`, `desidratacao_patrimonio_rpps` e `despesa_pessoal_limite_lrf` saem sempre `critico` ("Atenção especial") (`fct_anomalias_fiscais_metricas.sql`, ~linha 508), mesmo quando o valor é pequeno. Revisar o critério de gravidade (dbt, `make test` completo).
+- **54% e 30%/10% como literais no dbt** (`54.00`, `> 30.00`, `< 10.0`): o limite de pessoal deveria vir do seed (`lrf_limite_maximo_executivo`). O texto do web já usa o `valorEsperado` do dado.
+- **"RCL" do Radar é aproximação** (`rcl_anual` soma o arrecadado de códigos 1, 7 e 9): trocar pela RCL de 12 meses do RGF quando existir no mart; hoje o texto diz que é estimativa.
+- **Janela do patrimônio** (`lag(...,2)` com `ano - ano_esperado <= 3`): expor `ano_esperado` no DTO para o texto dizer o ano exato.
+- **Ano inicial da série no DTO** (`ano_inicial_historico`): permitiria "O Radar ainda não analisou {ano}" para anos antes do início.
+- **Temas fora do Radar** e **comparação com cidades de mesmo porte**: fora da epic.
+- **Lista da home limitada a 6 avisos**: avaliar mostrar o total ("6 de 9 avisos") para o cidadão não achar que são só 6.

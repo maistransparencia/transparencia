@@ -5,11 +5,11 @@ import posthog from "posthog-js";
 import type { RadarCivicoCardItem } from "@/app/[portalSlug]/view-model";
 
 const SEVERIDADE_POR_GRAU: Record<string, { label: string; classe: string }> = {
-  critico: { label: "Alta", classe: "text-danger-text" },
-  alto: { label: "Média", classe: "text-warn-text" },
+  critico: { label: "Atenção especial", classe: "text-danger-text" },
+  alto: { label: "Atenção", classe: "text-warn-text" },
 };
 
-const SEVERIDADE_PADRAO = { label: "Baixa", classe: "text-mute2" };
+const SEVERIDADE_PADRAO = { label: "Acompanhamento", classe: "text-mute2" };
 
 function registrarClique(card: RadarCivicoCardItem, origem: string) {
   try {

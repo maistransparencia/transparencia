@@ -177,15 +177,16 @@ A página inicial abre com "Prefeitura de {cidade}" e a legenda "Dados de {ano},
   - *Compartilhar no WhatsApp:* Mensagem pré-formatada contendo síntese factual, valor apurado e link canônico do portal para circulação comunitária.
   - *Estado Vazio Reafirmante:* Quando nenhuma anomalia é detectada para o exercício selecionado, exibe mensagem confirmando a regularidade dos parâmetros monitorados.
 
-### 1.1.2. Painel Histórico do Radar Cívico (/radar)
+### 1.1.2. Radar Cívico (/radar)
 
-Acessível através do grupo **Temas** no menu de navegação lateral (Sidebar), a página dedicada `/radar` consolida a série temporal completa de todos os alertas e variações atípicas identificadas desde o início do período de auditoria (2021 em diante):
+Acessível pelo grupo **Temas** do menu lateral, a página `/radar` responde "O que merece um olhar mais atento nas contas da Prefeitura em {ano}?". O ano vem do seletor do menu (`?ano`; sem parâmetro, o exercício corrente).
 
-- **Agrupamento por Seções Anuais Cronológicas:** Os alertas são distribuídos em seções individuais organizadas por exercício financeiro em ordem decrescente (ex: 2026, 2024, 2023...), permitindo ao cidadão analisar tendências plurianuais de governança e cumprimento de metas fiscais.
-- **Omissão de Anos sem Alertas:** Exercícios nos quais todos os indicadores mantiveram-se estritamente dentro da conformidade estatística e normativa são omitidos da exibição, mantendo o foco analítico nos anos que demandam auditoria cidadã.
-- **Resumo e Badges de Severidade por Exercício:** Cada cabeçalho anual quantifica os alertas apurados e detalha o perfil de severidade daquele ano (contagem de alertas Críticos, de Atenção e de Acompanhamento).
-- **Barra de Navegação Rápida (Âncoras):** Uma barra fixa superior permite pular diretamente para qualquer exercício listado através de âncoras locais (`#ano-2026`, `#ano-2024`), facilitando a navegação em telas móveis e desktop.
-- **Grade Responsiva de 2 Colunas:** Cada cartão reutiliza a estrutura canônica do `RadarAnomaliaCard` com narrativa factual neutra, métricas comparativas com destaque visual e atalhos de fiscalização profunda em cada tema administrativo.
+- **Resposta:** a contagem de avisos do exercício, com barra por nível de atenção (Atenção especial, Atenção, Acompanhamento) e a régua do ano anterior ("Em {ano-1}, foram N avisos"). Sem selo e sem veredito: mais avisos não quer dizer gestão pior, porque o Radar compara a cidade com o próprio histórico. É o mesmo número do feed da home no mesmo ano.
+- **Ano sem aviso:** a página diz "Nenhum aviso", e que isso não garante que as contas estão corretas, pois o Radar só compara com o histórico nos temas que monitora. Nunca diz "conformidade".
+- **Cidade sem portal municipal:** a Resposta mostra "—" e explica que o Radar ainda não analisou a cidade; nunca diz "nenhum aviso".
+- **Explicação:** os avisos do ano, um por linha (nível, título, uma frase e link "Entender" para os dados oficiais). Em "Ver detalhes" ficam os valores observado e esperado, o critério e a base legal.
+- **Para fiscalizar (recolhido, no fim):** um item por ano anterior (`#ano-{ano}`) e "Como o Radar decide avisar?".
+- **Linguagem:** "aviso" e "indício a conferir". Os critérios do próprio Radar (por exemplo, o limite de despesas em itens genéricos e de receita própria) são identificados como critério do Radar, não como lei. O limite de gasto com pessoal vem da Lei de Responsabilidade Fiscal (art. 20), com cálculo aproximado do Radar a conferir no Relatório de Gestão Fiscal.
 
 ---
 

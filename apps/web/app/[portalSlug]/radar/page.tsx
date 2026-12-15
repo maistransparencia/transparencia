@@ -95,7 +95,7 @@ export default async function RadarPage({
     <div className="space-y-8 pb-12">
       <PageHeader
         title="Radar Cívico"
-        lede={`O que merece um olhar mais atento nas contas de ${portalName}? Cada aviso é um indício para você conferir, não uma acusação.`}
+        lede={`Valores das contas de ${portalName} que fugiram do padrão da própria cidade. Cada aviso é um indício para você conferir, não uma acusação.`}
       >
         <AvisoFonte selo={seloFonte} />
       </PageHeader>

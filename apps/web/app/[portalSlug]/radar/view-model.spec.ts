@@ -107,5 +107,8 @@ describe("buildResumoAnoLabel", () => {
   it("singular, plural e atenção especial", () => {
     expect(buildResumoAnoLabel(1, 0)).toBe("1 aviso");
     expect(buildResumoAnoLabel(3, 2)).toBe("3 avisos: 2 de atenção especial");
+    expect(buildResumoAnoLabel(2, 2)).toBe(
+      "2 avisos, todos de atenção especial",
+    );
   });
 });
