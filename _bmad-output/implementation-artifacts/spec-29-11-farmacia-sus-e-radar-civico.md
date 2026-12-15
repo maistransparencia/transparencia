@@ -2,7 +2,7 @@
 title: 'Farmácia SUS e Radar Cívico: abrir como as outras páginas, sem prometer estoque e sem acusar'
 type: 'feature'
 created: '2026-12-14'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0
