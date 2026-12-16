@@ -21,9 +21,17 @@ def post_process_contratos(row: dict) -> dict:
     return row
 
 
+SEM_MATRICULA_PREFIXO = "sem_matricula:"
+
+
 def post_process_pessoal(row: dict) -> dict:
     if "matricula" not in row or row["matricula"] is None:
         row["matricula"] = row.get("registro")
+    # Comissionados chegam sem matrícula nem registro; a PK do raw não aceita nulo. O id da linha é único por
+    # portal/ano/empresa/mês e estável entre cargas, então a carga continua idempotente sem juntar nem descartar
+    # pessoas. O staging devolve esse marcador para nulo.
+    if not str(row.get("matricula") or "").strip() and row.get("id") is not None:
+        row["matricula"] = f"{SEM_MATRICULA_PREFIXO}{row['id']}"
     return row
 
 
