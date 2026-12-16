@@ -2,7 +2,7 @@
 title: 'Previdência: quantos servidores contribuem para o instituto (Fase 1) e seed da Farmácia'
 type: 'feature'
 created: '2026-12-15'
-status: 'approved'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0

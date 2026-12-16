@@ -5373,6 +5373,8 @@ So that I can see whether the pension plan can sustain itself.
 
 **Dependências:** 29.9, 29.16 (o bloco novo já nasce no padrão).
 
+**Status (2026-12-16): fase 1 e seeds concluídos.** Fase 2 (razão contribuintes por aposentado, DRAA/CADPREV) segue sem story aberta, depois do spike. Pendente do Julio: recarga dos seeds `seed_fontes_coleta.csv` e `seed_cobertura_secoes.csv` em produção, com autorização.
+
 ### Story 29.18: Farmácia SUS: Acompanhar a Troca do Hórus pelo e-SUS AF
 
 As the portal team,  
