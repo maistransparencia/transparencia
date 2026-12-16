@@ -20,6 +20,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 * **Links do Radar para outras páginas:** três âncoras estavam quebradas desde a reorganização das páginas (itens genéricos, cargos comissionados e saldo em caixa); agora levam a `/despesas#gastos-em-outros`, `/pessoal#regime` e `/orcamento#disponibilidade-caixa`, com teste.
 * **Mínimo da educação com dado incompleto:** a frase dizia "dados completos de saúde" também na educação; agora cada área diz a sua.
 
+## [2.4.2] - 2026-12-16
+
+### 🐛 Correções & Refinamentos (Fixed & Polish)
+* **Coleta diária de dados:** quando a base nacional de estoque da farmácia SUS recusa a conexão em todas as cidades, a rotina volta a apenas registrar o aviso e manter o dado anterior, em vez de ser marcada como falha. A comparação passou a considerar só as cidades que a rotina tentou carregar (`load_attempted.txt`), e não as pastas de todos os grupos de coleta.
+* **Folha de pessoal (Fiorilli):** servidores comissionados sem matrícula e sem registro deixaram de interromper a carga de `raw_fiorilli.pessoal` (Natividade). O extrator grava a chave sintética `sem_matricula:<id da linha>`, estável entre cargas, e `stg_fiorilli__pessoal` devolve a matrícula a nulo, então `fct_pessoal` continua contando cada comissionado como uma pessoa, sem juntar nem descartar linhas.
+
 ## [2.4.1] - 2026-12-08
 
 ### 🏛️ Engenharia de Dados & Modelagem dbt (Data & Analytics)

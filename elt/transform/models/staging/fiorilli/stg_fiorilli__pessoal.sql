@@ -32,7 +32,7 @@ renamed as (
         nullif(trim(vinculo), '') as vinculo,
         nullif(trim(cargo), '') as cargo,
         nullif(trim(formaprovimento), '') as forma_provimento,
-        nullif(trim(matricula), '') as matricula,
+        case when matricula like 'sem_matricula:%' then null else nullif(trim(matricula), '') end as matricula,
         nullif(trim(tiporegime), '') as tipo_regime_raw,
         nullif(trim(tipocontrato), '') as tipo_contrato_raw,
         nullif(trim(situacaofuncional), '') as situacao_funcional_raw

@@ -247,6 +247,10 @@ def test_post_processors():
     processed_pessoal = post_process_pessoal(raw_pessoal)
     assert processed_pessoal["matricula"] == "9999"
 
+    # Pessoal comissionado sem matrícula nem registro: chave sintética estável pelo id da linha
+    assert post_process_pessoal({"id": 2847, "matricula": None})["matricula"] == "sem_matricula:2847"
+    assert post_process_pessoal({"id": "2847", "matricula": ""})["matricula"] == "sem_matricula:2847"
+
     # Despesas Gerais
     raw_despesa = {"pkemp": "EMP123"}
     processed_despesa = post_process_despesas_gerais(raw_despesa)
