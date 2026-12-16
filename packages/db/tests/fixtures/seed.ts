@@ -130,6 +130,8 @@ export interface HistoriaCapremRow {
   totalPago?: number;
   servidoresEfetivos?: number;
   servidoresTemporarios?: number;
+  servidoresContribuintesInstituto?: number;
+  mesReferenciaFolha?: number | null;
 }
 
 export async function seedHistoriaCaprem(
@@ -155,6 +157,9 @@ export async function seedHistoriaCaprem(
       total_pago: row.totalPago ?? 0,
       servidores_efetivos: row.servidoresEfetivos ?? 0,
       servidores_temporarios: row.servidoresTemporarios ?? 0,
+      servidores_contribuintes_instituto:
+        row.servidoresContribuintesInstituto ?? 0,
+      mes_referencia_folha: row.mesReferenciaFolha ?? null,
     })
     .execute();
 }
