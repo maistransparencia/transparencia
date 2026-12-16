@@ -175,10 +175,12 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "2", categoria_regime: "comissionado", regime_previdenciario: "rpps" }
           - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "3", categoria_regime: "efetivo_concurso", regime_previdenciario: "rgps" }
           - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "4", categoria_regime: "contrato_temporario", regime_previdenciario: "sem_regime" }
-          # Sem matrícula: conta uma vez, só no mês de referência
+          # Sem matrícula: cada linha conta uma vez (pessoas distintas), só no mês de referência
           - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: null, categoria_regime: "efetivo_concurso", regime_previdenciario: "rpps" }
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: null, categoria_regime: "comissionado", regime_previdenciario: "rpps" }
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 11, matricula: null, categoria_regime: "comissionado", regime_previdenciario: "rpps" }
           # Mesma matrícula em outro portal não se mistura (portal fora de dim_portais não gera linha)
           - { portal_slug: "outro-portal", ano: 2025, mes: 12, matricula: "1", categoria_regime: "efetivo_concurso", regime_previdenciario: "rpps" }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", ano: 2025, total_aporte_exigido: 100000.00, total_aporte_quitado: 80000.00, taxa_adimplencia_aporte: 80.0000, total_empenhado_patronal: 90000.00, total_liquidado_patronal: 50000.00, total_pago_patronal: 30000.00, rombo_patronal_nao_repassado: 20000.00, total_amortizacao_divida: 20000.00, total_casp_plano_saude: 0.00, total_empenhado: 710000.00, total_liquidado: 670000.00, total_pago: 630000.00, servidores_efetivos: 3, servidores_temporarios: 2, servidores_contribuintes_instituto: 3, mes_referencia_folha: 12 }
+        - { portal_slug: "porciuncula-rj", ano: 2025, total_aporte_exigido: 100000.00, total_aporte_quitado: 80000.00, taxa_adimplencia_aporte: 80.0000, total_empenhado_patronal: 90000.00, total_liquidado_patronal: 50000.00, total_pago_patronal: 30000.00, rombo_patronal_nao_repassado: 20000.00, total_amortizacao_divida: 20000.00, total_casp_plano_saude: 0.00, total_empenhado: 710000.00, total_liquidado: 670000.00, total_pago: 630000.00, servidores_efetivos: 3, servidores_temporarios: 3, servidores_contribuintes_instituto: 4, mes_referencia_folha: 12 }
