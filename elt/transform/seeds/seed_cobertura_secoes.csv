@@ -4,7 +4,7 @@ saude,saude_rede,"como a Prefeitura aplica o dinheiro da saúde, a rede de atend
 saude,saude_producao,"como a Prefeitura aplica o dinheiro da saúde, a rede de atendimento e os atendimentos do SUS",ativa,todos
 educacao,siope,"como a Prefeitura aplica o dinheiro da educação e como estão as escolas e os alunos da rede municipal",ativa,todos
 educacao,inep_censo,"como a Prefeitura aplica o dinheiro da educação e como estão as escolas e os alunos da rede municipal",ativa,todos
-farmacia,farmacia_sus,os remédios disponíveis na farmácia do SUS do município,ativa,todos
+farmacia,farmacia_sus,lista de estoque informada pelas unidades,ativa,todos
 obras,obrasgov,as obras do município feitas com dinheiro federal,ativa,todos
 contratos_licitacoes,pncp,"as compras, os contratos e as licitações da Prefeitura",ativa,todos
 contratos_licitacoes,tce_estadual,"as compras, os contratos e as licitações da Prefeitura",ativa,portal_sem_provedor_municipal
