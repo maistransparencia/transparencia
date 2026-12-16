@@ -1,4 +1,4 @@
-import { CardRodape, fmtCompact, fmtPercent } from "@transparencia/ui";
+import { CardRodape, fmtCompact } from "@transparencia/ui";
 import type { ReactNode } from "react";
 import type { PrevidenciaPatrimonioHistoricoDiagnostico } from "@/app/[portalSlug]/previdencia/view-model";
 import { LEGISLACAO, urlLegislacao } from "@/lib/constants/legislacao";
@@ -153,33 +153,6 @@ export function PrevidenciaCausasSection({
             <p className="caption">
               Uma parte costuma ser paga no mês seguinte. Valor conferido e
               ainda não pago é motivo para perguntar, não prova de atraso.
-            </p>
-          </div>
-          {rodape([leiCf])}
-        </div>
-      </SectionWithHeader>
-
-      <SectionWithHeader
-        id="base-servidores"
-        title="Quantos servidores contribuem para o instituto?"
-        summary="Servidores efetivos, temporários e comissionados"
-      >
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <p>
-              {periodo}, {pickTense(isCurrentYear, "são", "eram")}{" "}
-              {diagnostico.servidoresEfetivos} servidores efetivos e{" "}
-              {diagnostico.servidoresTemporariosComissionados} temporários ou
-              comissionados
-              {diagnostico.servidoresEfetivos > 0
-                ? ` (${fmtPercent(diagnostico.razaoTemporariosEfetivosPct, 0)} do número de efetivos)`
-                : ""}
-              .
-            </p>
-            <p className="caption">
-              Temporários e comissionados contribuem para o INSS, não para o
-              instituto da cidade. Quanto menos efetivos, menos gente
-              contribuindo para pagar as aposentadorias.
             </p>
           </div>
           {rodape([leiCf])}

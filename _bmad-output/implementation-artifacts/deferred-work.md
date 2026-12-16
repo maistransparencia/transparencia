@@ -830,7 +830,7 @@ status: open
 
 ## Deferred from: implementation of spec-29-11-farmacia-sus-e-radar-civico.md (2026-12-14)
 
-- **Seed do catálogo de fontes ainda diz "BNAFAR/Hórus" e "os remédios disponíveis na farmácia do SUS"** (`elt/transform/seeds/seed_fontes_coleta.csv`, linhas `farmacia_sus` e `farmacia_sus_uf`). Alimenta "Como atualizamos" e o aviso de fonte. A story não toca em dbt/seed; a tela da Farmácia usa o nome de `FONTES_OFICIAIS.bnafar`. Correção: duas linhas no seed (nome e descrição neutros), `make test` completo e recarga do seed em produção.
+- ~~**Seed do catálogo de fontes ainda diz "BNAFAR/Hórus"** (`farmacia_sus`, `farmacia_sus_uf`)~~ **Resolvido** nos seeds pela story 29.17; falta só a recarga em produção (ver a seção "Deferred from: implementation of 29-17").
 - **Alarme de queda de municípios com estoque** (troca Hórus → e-SUS AF, ~15/12/2026): se várias cidades passarem a `apagao` ao mesmo tempo, a causa provável é o Ministério, não as Prefeituras. A tela já não acusa; falta um alerta interno para a equipe (leitura de dados).
 - **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
 
@@ -851,3 +851,13 @@ status: open
 - **Links antigos do Radar sem redirect (aceito):** `/despesas#gastos-genericos`, `/pessoal#comissionados` e `/receitas#saldo-caixa` (newsletter, social e WhatsApp já enviados) continuam abrindo a página, sem 404, mas sem rolar até a seção. O link antigo de `rombo_caixa` abre `/receitas`, que não é onde está o saldo em caixa (agora `/orcamento#disponibilidade-caixa`). Os links novos saem de `buildAlertaUrl`; só o histórico enviado fica com o destino antigo.
 - **`lrfLimiteMaximo ?? 54` em `view-model.tsx` (card de Pessoal da home):** fallback fixo do limite da LRF; o valor vem do seed e deveria ser obrigatório no DTO.
 - **`valorEsperado` do aviso é sempre número no DTO** (`parseFloat(... ?? "0") || 0` em `radar-civico-alertas.ts`): o texto e o selo já não inventam 30% nem 10% quando o dado vem nulo, mas hoje um critério ausente chegaria como "0%". Tornar `valorEsperado` anulável no DTO (`packages/db`) quando o dbt passar a expor o critério.
+
+## Deferred from: implementation of 29-17-previdencia-contribuintes-do-instituto (2026-12-16)
+
+- **Risco aceito sem advogado/contador humano:** o texto do bloco "Quantos servidores contribuem para o instituto?" foi revisado por `editor-cidadao`, `contador-publico` e `jurista-fiscal`, sem validação de advogado ou contador (CRC). CF art. 40 conferido no texto oficial do Planalto (caput: regime de caráter contributivo para titulares de cargo efetivo; §13, redação da EC 103/2019: cargo em comissão, outro cargo temporário e emprego público no Regime Geral). "Em regra" na nota "os demais contribuem, em regra, para o INSS" é seguro por isso.
+- **Remover `servidores_efetivos` e `servidores_temporarios`** de `fct_previdencia_historia_metricas` (e de `HistoriaPrevidenciaMetricsDTO`, fixture e specs): a tela não as usa mais. Neste ciclo ficaram, contando pessoas só no `mes_referencia_folha`.
+- **Matrícula não é pessoa:** `servidores_contribuintes_instituto` conta matrículas distintas por `portal_slug`, `ano` e mês de referência. Quem tem dois vínculos conta duas vezes, e tenant com mais de um `empresa_id` pode repetir matrícula entre empresas (hoje todos os portais têm uma empresa só na folha). Se surgir tenant assim, contar por `(empresa_id, matricula)`. O `make test` avisa matrícula nula (teste `not_null` com severidade `warn` em `fct_pessoal.matricula`).
+- **Mês corrente x ano fechado:** o ano em curso compara a folha do último mês coletado com a de dezembro do ano anterior; o texto diz o mês de cada lado, mas não é comparação de mesma data.
+- **Fase 2 (fora desta story):** razão contribuintes por aposentado/pensionista (DRAA/CADPREV), só em story própria após spike.
+- **Passo do Julio, pós-merge, com autorização explícita:** em produção, `dbt run` de `fct_previdencia_historia_metricas` (colunas novas) e recarga dos seeds `seed_fontes_coleta` e `seed_cobertura_secoes` (textos da Farmácia: "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"). Nada disso foi rodado contra produção.
+- **Teste de paridade só prova com dados:** `assert_previdencia_contribuintes_igual_fct_pessoal` passa trivialmente no banco efêmero vazio; a paridade real foi conferida à mão no banco local 5544 na revisão. Risco aceito.

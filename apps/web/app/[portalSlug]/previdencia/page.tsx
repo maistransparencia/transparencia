@@ -7,6 +7,7 @@ import { LeiLink } from "@/components/lei-e-fonte";
 import { formatExercisePeriod, PageHeader } from "@/components/page-header";
 import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { PrevidenciaCausasSection } from "@/components/previdencia/previdencia-causas-section";
+import { PrevidenciaContribuintesSection } from "@/components/previdencia/previdencia-contribuintes-section";
 import { PrevidenciaLancamentosTabela } from "@/components/previdencia/previdencia-lancamentos-tabela";
 import { PrevidenciaRepasseSection } from "@/components/previdencia/previdencia-repasse-section";
 import { PrevidenciaResposta } from "@/components/previdencia/previdencia-resposta";
@@ -16,6 +17,7 @@ import { PrevidenciaSaldoCaixaCard } from "@/components/previdencia-saldo-caixa-
 import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
+import { urlLegislacao } from "@/lib/constants/legislacao";
 import { createPortalMetadata, getCachedPortalConfig } from "@/lib/metadata";
 import { loadPrevidenciaData } from "./loader";
 import { PrevidenciaSemProvedor } from "./previdencia-sem-provedor";
@@ -156,6 +158,20 @@ export default async function PrevidenciaPage({
         eyebrow={eyebrow}
         rodape={rodapePortal()}
       />
+
+      {viewModel.contribuintesInstituto && (
+        <PrevidenciaContribuintesSection
+          contribuintes={viewModel.contribuintesInstituto}
+          isCurrentYear={isCurrentYear}
+          siglaInstituto={previdenciaSigla}
+          rodape={rodapePortal([
+            {
+              label: "Constituição, art. 40",
+              url: urlLegislacao("constituicao", "art40"),
+            },
+          ])}
+        />
+      )}
 
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={viewModel.posicaoFinanceira}

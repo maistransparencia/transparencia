@@ -51,7 +51,8 @@ export default async function Image({
     const despesasPagas = previdencia?.totalPago ?? 0;
     const aportesQuitados = previdencia?.totalAporteQuitado ?? 0;
     const pagoPatronal = previdencia?.totalPagoPatronal ?? 0;
-    const servidoresEfetivos = previdencia?.servidoresEfetivos ?? 0;
+    const servidoresContribuintes =
+      previdencia?.servidoresContribuintesInstituto ?? 0;
 
     const metrics: OGMetricItem[] = [
       {
@@ -73,9 +74,9 @@ export default async function Image({
         variant: "default",
       },
       {
-        label: "Servidores Efetivos",
-        value: fmtNumber(servidoresEfetivos),
-        detail: "Segurados do Fundo",
+        label: "Servidores que contribuem",
+        value: fmtNumber(servidoresContribuintes),
+        detail: `Para o ${sigla}`,
         variant: "default",
       },
     ];

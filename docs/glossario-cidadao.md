@@ -170,4 +170,4 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Obra "parada" (paralisada) | Obra que a Prefeitura registrou como paralisada no ObrasGov.br. É motivo para perguntar, não prova de erro | "Abandonada", "Irregular", "Desvio" |
 | Avanço físico | Quanto da obra já está feita, em %, como a Prefeitura informou no ObrasGov.br. O portal não mede. A média da cidade inclui obras em andamento, paradas e concluídas | "Avanço real", "Obra X% pronta" (como fato medido) |
 | Valor previsto da obra | Quanto a Prefeitura informou que a obra deve custar. Não é o que já foi pago | "Gasto", "Custo da obra" |
-
+| Contribui para o instituto | Servidor cujo desconto de aposentadoria vai para o fundo da Prefeitura (regime próprio), não para o INSS. O número é uma contagem do portal, a partir do regime que a folha de pagamento registra, num único mês. Não mostra se o fundo consegue pagar as aposentadorias | "Segurado", "base de contribuição", "ativos"; razão por aposentado |

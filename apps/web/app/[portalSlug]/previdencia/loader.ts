@@ -41,6 +41,50 @@ export function parsePrevidenciaContext(
   };
 }
 
+export interface ContribuintesInstituto {
+  ano: number;
+  total: number;
+  mesReferencia: number;
+  /** Folha do ano anterior, quando existe, para a régua de comparação. */
+  anoAnterior: { ano: number; total: number; mesReferencia: number } | null;
+}
+
+type MetricasContribuintes = {
+  servidoresContribuintesInstituto: number;
+  mesReferenciaFolha: number | null;
+} | null;
+
+/** Sem folha no ano ou sem ninguém no regime próprio, não há bloco (devolve null). */
+export function contribuintesDoInstituto(
+  ano: number,
+  atual: MetricasContribuintes,
+  anterior: MetricasContribuintes,
+): ContribuintesInstituto | null {
+  if (
+    !atual ||
+    atual.servidoresContribuintesInstituto <= 0 ||
+    atual.mesReferenciaFolha === null
+  ) {
+    return null;
+  }
+  const anoAnterior =
+    anterior &&
+    anterior.servidoresContribuintesInstituto > 0 &&
+    anterior.mesReferenciaFolha !== null
+      ? {
+          ano: ano - 1,
+          total: anterior.servidoresContribuintesInstituto,
+          mesReferencia: anterior.mesReferenciaFolha,
+        }
+      : null;
+  return {
+    ano,
+    total: atual.servidoresContribuintesInstituto,
+    mesReferencia: atual.mesReferenciaFolha,
+    anoAnterior,
+  };
+}
+
 function requirePortalSlug(portalSlug: string): string {
   const normalized = portalSlug.trim();
   if (!normalized) {
@@ -91,8 +135,6 @@ async function fetchRawPrevidenciaData(
   const totalAmortizacaoDivida =
     previdenciaMetrics?.totalAmortizacaoDivida ?? 0;
   const totalCaspPlanoSaude = previdenciaMetrics?.totalCaspPlanoSaude ?? 0;
-  const servidoresEfetivos = previdenciaMetrics?.servidoresEfetivos ?? 0;
-  const servidoresTemporarios = previdenciaMetrics?.servidoresTemporarios ?? 0;
 
   const romboAporteNaoRepassado = Math.max(
     0,
@@ -156,14 +198,14 @@ async function fetchRawPrevidenciaData(
       deficitMedioMensal,
       totalAmortizacaoDivida,
       variacaoAmortizacaoPct,
-      servidoresEfetivos,
-      servidoresTemporariosComissionados: servidoresTemporarios,
-      razaoTemporariosEfetivosPct:
-        servidoresEfetivos > 0
-          ? (servidoresTemporarios / servidoresEfetivos) * 100
-          : 0,
     },
   };
+
+  const contribuintesInstituto = contribuintesDoInstituto(
+    context.selectedYear,
+    previdenciaMetrics,
+    previdenciaAnoAnterior,
+  );
 
   const siglaInstituto = portalConfig?.previdencia?.sigla?.trim() || "RPPS";
 
@@ -173,6 +215,7 @@ async function fetchRawPrevidenciaData(
     previdencia,
     caprem: previdencia,
     posicaoFinanceira,
+    contribuintesInstituto,
     /** Calculada aqui, no servidor: o view-model é importado por componente de cliente. */
     resposta: respostaPrevidencia({
       escopo: "aporte",

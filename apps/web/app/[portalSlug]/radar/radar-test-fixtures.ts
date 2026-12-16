@@ -9,7 +9,7 @@ export const alertaDoAno = (
   id: string,
 ): RadarCivicoAlertaDTO => ({
   anomaliaId: id,
-  portalSlug: "porciuncula",
+  portalSlug: "cidade-teste",
   ano,
   tipoAnomalia: "concentracao_dispensa",
   dimensaoReferencia: "dispensas",
@@ -27,10 +27,10 @@ export const alertaDoAno = (
 export function makeRawRadarData(overrides: Partial<RawData> = {}): RawData {
   const currentYear = new Date().getFullYear();
   return {
-    portalSlug: "porciuncula",
+    portalSlug: "cidade-teste",
     portalConfig: {
-      displayName: "Porciúncula",
-      uf: "RJ",
+      displayName: "Cidade Teste",
+      uf: "UF",
     } as unknown as RawData["portalConfig"],
     entidades: [],
     alertas: [],

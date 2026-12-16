@@ -14,9 +14,6 @@ const diagnostico = {
   romboPatronalNaoRepassado: 50_000,
   deficitMedioMensal: 4_000,
   hasRetencaoPatronal: true,
-  servidoresEfetivos: 20,
-  servidoresTemporariosComissionados: 2,
-  razaoTemporariosEfetivosPct: 10,
 };
 
 const trend = [
@@ -48,7 +45,7 @@ describe("PrevidenciaCausasSection", () => {
       />,
     );
 
-    ["atuarial", "patronal", "base-servidores"].forEach((id) => {
+    ["atuarial", "patronal"].forEach((id) => {
       expect(container.querySelector(`section#${id} details`)).not.toBeNull();
     });
   });
