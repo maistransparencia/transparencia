@@ -4,7 +4,7 @@ import pytest
 
 
 @pytest.mark.usefixtures("engine")
-def test_unit_test_e_paridade_da_contagem_do_instituto(pg):
+def test_institute_contributors_unit_and_parity(pg):
     from elt.conftest import _run_dbt
 
     resultado = _run_dbt(

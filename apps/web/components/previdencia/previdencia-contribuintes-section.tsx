@@ -49,7 +49,8 @@ export function PrevidenciaContribuintesSection({
         </div>
         <div className="caption space-y-1">
           <p>
-            Os demais servidores da folha contribuem, em regra, para o INSS.
+            Os demais servidores contribuem, em regra, para o INSS; em alguns
+            casos, a folha não informa o regime.
           </p>
           <p>
             Número calculado pelo portal a partir do regime de previdência que a
