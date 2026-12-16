@@ -403,3 +403,38 @@ def test_staging_data_validade_e_convertida_e_invalida_vira_nula(conn, portais):
         ("v2", None),
         ("v3", None),
     ]
+
+
+def _estoque_com_sistema(conn, portal, id_registro, cnes, medicamento, sistema, data_posicao):
+    conn.execute(
+        text(
+            f"INSERT INTO {_SCHEMA}.estoque_medicamentos "
+            "(portal_slug, id_registro, codigo_cnes, nome_medicamento, quantidade_estoque, data_posicao_estoque, "
+            "sigla_sistema_origem) VALUES (:p, :i, :c, :m, '10', :d, :s)"
+        ),
+        {"p": portal, "i": id_registro, "c": cnes, "m": medicamento, "d": data_posicao, "s": sistema},
+    )
+
+
+def test_posicao_antiga_de_outro_sistema_nao_vira_item_vigente_da_unidade(conn, raw, portais):
+    portal, *_ = portais
+    raw.coleta(portal)
+    raw.cnes(portal, "1234", "UBS Central")
+    _estoque_com_sistema(conn, portal, "h1", "1234", "Medicamento Atual", "HORUS", _dia(2))
+    _estoque_com_sistema(conn, portal, "s1", "1234", "Medicamento Legado", "SI_BNAFAR", _dia(400))
+    conn.commit()
+
+    linhas = _linhas(conn, portal)
+
+    assert [(linha[0], linha[1]) for linha in linhas] == [("conforme", "Medicamento Atual")]
+
+
+def test_portal_so_com_posicao_antiga_do_si_bnafar_nunca_e_conforme(conn, raw, portais):
+    portal, *_ = portais
+    raw.coleta(portal)
+    raw.cnes(portal, "1234", "UBS Central")
+    _estoque_com_sistema(conn, portal, "s1", "1234", "Medicamento Legado", "SI_BNAFAR", _dia(900))
+    conn.commit()
+
+    assert "conforme" not in _status(conn, portal)
+    assert set(_status(conn, portal)) <= {"apagao", "indisponivel"}

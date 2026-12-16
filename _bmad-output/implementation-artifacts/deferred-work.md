@@ -831,7 +831,7 @@ status: open
 ## Deferred from: implementation of spec-29-11-farmacia-sus-e-radar-civico.md (2026-12-14)
 
 - ~~**Seed do catálogo de fontes ainda diz "BNAFAR/Hórus"** (`farmacia_sus`, `farmacia_sus_uf`)~~ **Resolvido** nos seeds pela story 29.17; falta só a recarga em produção (ver a seção "Deferred from: implementation of 29-17").
-- **Alarme de queda de municípios com estoque** (troca Hórus → e-SUS AF, ~15/12/2026): se várias cidades passarem a `apagao` ao mesmo tempo, a causa provável é o Ministério, não as Prefeituras. A tela já não acusa; falta um alerta interno para a equipe (leitura de dados).
+- ~~**Alarme de queda de municípios com estoque**~~ **Entregue como mart + consulta** pela story 29.18 (`fct_farmacia_alarme_leitura`, `fct_farmacia_alarme_uf`; guia em `docs/farmacia-acompanhamento-troca-horus.md`). Falta só a notificação automática (Slack/e-mail/CI), ver a seção "Deferred from: implementation of 29-18".
 - **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
 
 
@@ -861,3 +861,13 @@ status: open
 - **Fase 2 (fora desta story):** razão contribuintes por aposentado/pensionista (DRAA/CADPREV), só em story própria após spike.
 - **Passo do Julio, pós-merge, com autorização explícita:** em produção, `dbt run` de `fct_previdencia_historia_metricas` (colunas novas) e recarga dos seeds `seed_fontes_coleta` e `seed_cobertura_secoes` (textos da Farmácia: "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"). Nada disso foi rodado contra produção.
 - **Teste de paridade só prova com dados:** `assert_previdencia_contribuintes_igual_fct_pessoal` passa trivialmente no banco efêmero vazio; a paridade real foi conferida à mão no banco local 5544 na revisão. Risco aceito.
+
+## Deferred from: implementation of 29-18 (farmácia: acompanhar a troca do Hórus)
+
+- **Recusa do runner (`Connection refused`, desde 11/12):** causa não investigada; fora da story. Hipóteses a testar com o Julio: bloqueio por IP de datacenter/WAF, `User-Agent` (ver memória "curl com user agent"). O caminho de gravação da falha foi confirmado: o `exit 0` do hotfix v2.4.2 fica só no passo final do CI, depois do loader; o loader grava a linha `falha` em `raw_farmacia_sus.coletas` e em `raw_coletas.registro_coletas` (teste novo da recusa de conexão no extrator).
+- **Notificação do alarme:** só mart + consulta. Falta avisar a equipe (Slack/e-mail/CI vermelho) quando `fct_farmacia_alarme_uf` marcar `apagao_ministerio` ou `coleta_falhou`.
+- **Limiar de queda em grupo (30 pontos percentuais em 7 dias, mínimo de 3 portais) e tolerância de 3 dias sem coleta:** valores propostos sem contador/advogado humano (risco aceito); calibrar com a série real depois de algumas semanas de dados.
+- **Nome `apagao_ministerio`:** o editor-cidadao sugeriu um código neutro (ex.: `queda_em_grupo`) por afirmar a causa; mantido porque o spec aprovado fixa o código. Decisão do Julio.
+- **Passo do Julio, pós-merge, com autorização explícita:** `dbt run` em produção dos quatro marts novos; conferir as quatro consultas do guia (reconstruídas, sem o texto original).
+- **Série por UF começa no primeiro dia gravado em produção** (provavelmente um dia só em 14/12).
+- **Ausência de linha de coleta:** o alarme usa a última data da série inteira como referência; se nenhum portal gravar coleta, a série para e o alarme não enxerga a ausência (só a consulta 4 e o aviso de fonte da tela).
