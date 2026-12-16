@@ -129,6 +129,12 @@ function makeRaw(
         "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.",
       ],
     },
+    contribuintesInstituto: {
+      ano: 2024,
+      total: 784,
+      mesReferencia: 12,
+      anoAnterior: { ano: 2023, total: 790, mesReferencia: 12 },
+    },
     portalConfig: {
       portalSlug: "porciuncula-rj",
       displayName: "Prefeitura de Porciúncula",
@@ -162,9 +168,6 @@ function makeRaw(
         deficitMedioMensal: 5,
         totalAmortizacaoDivida: 100,
         variacaoAmortizacaoPct: 0,
-        servidoresEfetivos: 20,
-        servidoresTemporariosComissionados: 2,
-        razaoTemporariosEfetivosPct: 10,
       },
       ...prevOverride,
     },
@@ -191,9 +194,6 @@ function makeRaw(
         deficitMedioMensal: 5,
         totalAmortizacaoDivida: 100,
         variacaoAmortizacaoPct: 0,
-        servidoresEfetivos: 20,
-        servidoresTemporariosComissionados: 2,
-        razaoTemporariosEfetivosPct: 10,
       },
       ...prevOverride,
     },
@@ -478,6 +478,7 @@ describe("PrevidenciaPage", () => {
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual([
       "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
+      "Quantos servidores contribuem para o instituto?",
       "O instituto tem dinheiro guardado?",
       "O dinheiro guardado está crescendo ou diminuindo?",
       "Quanto foi pago com previdência em 2030 e de onde veio o dinheiro?",
@@ -486,8 +487,41 @@ describe("PrevidenciaPage", () => {
       "Onde foi cada lançamento do dinheiro repassado?",
       "Como o aporte atuarial evoluiu ano a ano?",
       "A parte da Prefeitura nas contribuições foi paga em 2030?",
-      "Quantos servidores contribuem para o instituto?",
     ]);
+  });
+
+  it("o bloco de contribuintes fica na Explicação, fora de Para fiscalizar, com a lei linkada e sem razão por aposentado", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
+
+    const { container } = render(await PrevidenciaPage(props));
+
+    const bloco = within(screen.getByTestId("previdencia-contribuintes"));
+    expect(bloco.getByText("784")).toHaveClass("stat-value");
+    expect(bloco.getByText(/contribuíam para o CAPREM/)).toBeInTheDocument();
+    expect(
+      bloco.getByText(/folha de dezembro de 2023, eram 790/),
+    ).toBeInTheDocument();
+    expect(
+      bloco.getByRole("link", { name: /Constituição, art\. 40/ }),
+    ).toHaveAttribute("href", expect.stringContaining("planalto.gov.br"));
+    expect(container.querySelector("section#base-servidores")).not.toBeNull();
+    expect(container.querySelector("details#base-servidores")).toBeNull();
+    expect(
+      screen.queryByText(/efetivos|temporários|por aposentado cada/i),
+    ).toBeNull();
+  });
+
+  it("sem contribuintes do instituto (folha sem RPPS), o bloco não existe", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(
+      makeRaw({ contribuintesInstituto: null }),
+    );
+
+    render(await PrevidenciaPage(props));
+
+    expect(screen.queryByTestId("previdencia-contribuintes")).toBeNull();
+    expect(
+      screen.queryByText("Quantos servidores contribuem para o instituto?"),
+    ).toBeNull();
   });
 
   it("município sem RPPS mostra só o painel neutro, sem blocos de dados", async () => {

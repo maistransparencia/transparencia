@@ -74,9 +74,6 @@ const mockResumo: PrevidenciaPatrimonioHistoricoResumo = {
     romboPatronalNaoRepassado: 150000,
     deficitMedioMensal: 12500,
     hasRetencaoPatronal: true,
-    servidoresEfetivos: 420,
-    servidoresTemporariosComissionados: 180,
-    razaoTemporariosEfetivosPct: 42.86,
   },
 };
 

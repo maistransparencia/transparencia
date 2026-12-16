@@ -36,9 +36,6 @@ function makeRaw(
         deficitMedioMensal: 0,
         totalAmortizacaoDivida: 0,
         variacaoAmortizacaoPct: 0,
-        servidoresEfetivos: 0,
-        servidoresTemporariosComissionados: 0,
-        razaoTemporariosEfetivosPct: 0,
       },
       ...prevOverride,
     },
@@ -65,9 +62,6 @@ function makeRaw(
         deficitMedioMensal: 0,
         totalAmortizacaoDivida: 0,
         variacaoAmortizacaoPct: 0,
-        servidoresEfetivos: 0,
-        servidoresTemporariosComissionados: 0,
-        razaoTemporariosEfetivosPct: 0,
       },
       ...prevOverride,
     },
@@ -273,9 +267,6 @@ describe("buildPrevidenciaViewModel", () => {
           deficitMedioMensal: 12500,
           totalAmortizacaoDivida: 80000,
           variacaoAmortizacaoPct: 14.28,
-          servidoresEfetivos: 100,
-          servidoresTemporariosComissionados: 50,
-          razaoTemporariosEfetivosPct: 50,
         },
       },
     });
@@ -305,7 +296,6 @@ describe("buildPrevidenciaViewModel", () => {
     expect(resumo.diagnostico.totalEmpenhadoPatronal).toBe(600000);
     expect(resumo.diagnostico.totalLiquidadoPatronal).toBe(600000);
     expect(resumo.diagnostico.romboPatronalNaoRepassado).toBe(150000);
-    expect(resumo.diagnostico.razaoTemporariosEfetivosPct).toBe(50);
   });
 
   it("trata graciosa e defensivamente actuarialTrend vazia", () => {
