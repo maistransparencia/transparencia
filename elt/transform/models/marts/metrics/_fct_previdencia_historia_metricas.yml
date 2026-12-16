@@ -126,16 +126,26 @@ models:
         data_type: integer
         constraints:
           - type: not_null
-        description: "Quantidade de servidores estatutários efetivos ativos"
+        description: "Pessoas efetivas na folha do mes_referencia_folha (count distinct matricula; linha sem matrícula conta uma a uma). Candidata a remoção: a tela não a usa mais."
         tests:
           - not_null
       - name: servidores_temporarios
         data_type: integer
         constraints:
           - type: not_null
-        description: "Quantidade de servidores temporários ou comissionados"
+        description: "Pessoas temporárias ou comissionadas na folha do mes_referencia_folha (mesmo critério de servidores_efetivos). Candidata a remoção: a tela não a usa mais."
         tests:
           - not_null
+      - name: servidores_contribuintes_instituto
+        data_type: integer
+        constraints:
+          - type: not_null
+        description: "Pessoas na folha do mes_referencia_folha cujo regime previdenciário registrado é o regime próprio (rpps): count distinct matricula, linha sem matrícula conta uma a uma. Inclui comissionado ou temporário que a folha põe no regime próprio; exclui quem a folha põe no INSS. É foto de um mês, não razão nem prova de sustentabilidade."
+        tests:
+          - not_null
+      - name: mes_referencia_folha
+        data_type: integer
+        description: "Mês da folha usado nas contagens de servidores (maior mes de fct_pessoal por portal_slug e ano). Nulo quando não há folha no ano."
 
 unit_tests:
   - name: test_previdencia_historia_metricas_calculos
@@ -158,8 +168,17 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", ano: 2025, elemento: "13", fornecedor_nome: "INSS RECEITA FEDERAL", natureza_despesa: "INSS GERAL", descricao: "INSS FOLHA DIVERSA", fornecedor_cpf_cnpj: "00.000.000/0001-00", empenhado_liquido: 500000.00, liquidado: 500000.00, pago: 500000.00, tipo_empenho: "OR", fonte: "exercicio" }
       - input: ref('fct_pessoal')
         rows:
-          - { portal_slug: "porciuncula-rj", ano: 2025, categoria_regime: "efetivo_concurso" }
-          - { portal_slug: "porciuncula-rj", ano: 2025, categoria_regime: "comissionado" }
+          # Mês 11 (anterior ao de referência): não conta, mesmo para a mesma matrícula
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 11, matricula: "1", categoria_regime: "efetivo_concurso", regime_previdenciario: "rpps" }
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "1", categoria_regime: "efetivo_concurso", regime_previdenciario: "rpps" }
+          # Comissionado no regime próprio conta; efetivo no INSS não
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "2", categoria_regime: "comissionado", regime_previdenciario: "rpps" }
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "3", categoria_regime: "efetivo_concurso", regime_previdenciario: "rgps" }
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: "4", categoria_regime: "contrato_temporario", regime_previdenciario: "sem_regime" }
+          # Sem matrícula: conta uma vez, só no mês de referência
+          - { portal_slug: "porciuncula-rj", ano: 2025, mes: 12, matricula: null, categoria_regime: "efetivo_concurso", regime_previdenciario: "rpps" }
+          # Mesma matrícula em outro portal não se mistura (portal fora de dim_portais não gera linha)
+          - { portal_slug: "outro-portal", ano: 2025, mes: 12, matricula: "1", categoria_regime: "efetivo_concurso", regime_previdenciario: "rpps" }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", ano: 2025, total_aporte_exigido: 100000.00, total_aporte_quitado: 80000.00, taxa_adimplencia_aporte: 80.0000, total_empenhado_patronal: 90000.00, total_liquidado_patronal: 50000.00, total_pago_patronal: 30000.00, rombo_patronal_nao_repassado: 20000.00, total_amortizacao_divida: 20000.00, total_casp_plano_saude: 0.00, total_empenhado: 710000.00, total_liquidado: 670000.00, total_pago: 630000.00, servidores_efetivos: 1, servidores_temporarios: 1 }
+        - { portal_slug: "porciuncula-rj", ano: 2025, total_aporte_exigido: 100000.00, total_aporte_quitado: 80000.00, taxa_adimplencia_aporte: 80.0000, total_empenhado_patronal: 90000.00, total_liquidado_patronal: 50000.00, total_pago_patronal: 30000.00, rombo_patronal_nao_repassado: 20000.00, total_amortizacao_divida: 20000.00, total_casp_plano_saude: 0.00, total_empenhado: 710000.00, total_liquidado: 670000.00, total_pago: 630000.00, servidores_efetivos: 3, servidores_temporarios: 2, servidores_contribuintes_instituto: 3, mes_referencia_folha: 12 }
