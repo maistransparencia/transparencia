@@ -33,7 +33,7 @@ export function PrevidenciaContribuintesSection({
     >
       <div className="space-y-4" data-testid="previdencia-contribuintes">
         <div className="space-y-1">
-          <p className="stat-value numeric">{fmtNumber(contribuintes.total)}</p>
+          <p className="stat-value">{fmtNumber(contribuintes.total)}</p>
           <p>
             servidores {pickTense(isCurrentYear, "contribuem", "contribuíam")}{" "}
             para o {siglaInstituto}, o fundo de aposentadoria dos servidores da
