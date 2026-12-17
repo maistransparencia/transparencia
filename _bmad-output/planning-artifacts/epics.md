@@ -5391,3 +5391,5 @@ So that the pharmacy page never shows old stock as current and we tell a Ministr
 - `make test` completo antes do merge (mexe em dbt).
 
 **Dependências:** 29.11 (Farmácia na nova anatomia) e 29.17 (junto do seed corrigido, se couber na mesma rodada de dbt).
+
+**Status (2026-12-17): concluída.** Quatro marts (série por sistema por UF e por portal, alarme por portal e por UF), com limiares do alarme propostos e não validados. Pendente do Julio, sem urgência: `dbt run` dos marts em produção, as quatro consultas do guia `docs/farmacia-acompanhamento-troca-horus.md`, a causa da recusa do runner e a notificação do alarme (`deferred-work.md`).

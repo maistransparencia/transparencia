@@ -2,7 +2,7 @@
 title: 'Farmácia SUS: acompanhar a troca do Hórus pelo e-SUS AF (série por sistema e alarme interno)'
 type: 'feature'
 created: '2026-12-16'
-status: 'approved'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0
