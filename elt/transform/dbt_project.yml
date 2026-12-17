@@ -41,6 +41,17 @@ vars:
   administracao_min_valid_year: 2000
   ano_inicial_historico: 2021
   limiar_reconciliacao_caixa: 0.05
+  # Farmacia SUS, alarme interno (sem tela): aumento minimo, em fracao (0.30 = 30 pontos percentuais), da parcela de
+  # portais da UF sem enviar estoque frente a 7 dias antes para o alarme apontar queda em grupo (indicio de causa
+  # externa ao municipio, nao conclusao). Os tres valores da farmacia (0.30, 3 portais, 3 dias) sao PROPOSTOS, NAO VALIDADOS: contador-publico e editor-cidadao nao deram numero; calibrar com a serie real.
+  farmacia_sus_limiar_queda_em_grupo: 0.30
+  # Minimo de portais da UF com coleta bem-sucedida no dia para a UF poder ser apontada como queda em grupo.
+  farmacia_sus_minimo_portais_queda_em_grupo: 3
+  # Dias seguidos sem nenhuma coleta (fim de semana e feriado incluidos) antes de o portal contar como coleta_falhou.
+  farmacia_sus_dias_tolerancia_sem_coleta: 3
+  # Farmacia SUS, alarme interno: data de referencia do build (AAAA-MM-DD) que fecha o calendario do alarme por portal.
+  # Sem valor, usa current_date; os testes fixam um valor para nao depender da virada do dia.
+  farmacia_sus_data_referencia: null
 
 seeds:
   transparencia:

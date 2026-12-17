@@ -831,7 +831,7 @@ status: open
 ## Deferred from: implementation of spec-29-11-farmacia-sus-e-radar-civico.md (2026-12-14)
 
 - ~~**Seed do catálogo de fontes ainda diz "BNAFAR/Hórus"** (`farmacia_sus`, `farmacia_sus_uf`)~~ **Resolvido** nos seeds pela story 29.17; falta só a recarga em produção (ver a seção "Deferred from: implementation of 29-17").
-- **Alarme de queda de municípios com estoque** (troca Hórus → e-SUS AF, ~15/12/2026): se várias cidades passarem a `apagao` ao mesmo tempo, a causa provável é o Ministério, não as Prefeituras. A tela já não acusa; falta um alerta interno para a equipe (leitura de dados).
+- ~~**Alarme de queda de municípios com estoque**~~ **Entregue como mart + consulta** pela story 29.18 (`fct_farmacia_alarme_leitura`, `fct_farmacia_alarme_uf`; guia em `docs/farmacia-acompanhamento-troca-horus.md`). Falta só a notificação automática (Slack/e-mail/CI), ver a seção "Deferred from: implementation of 29-18".
 - **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
 
 
@@ -861,3 +861,15 @@ status: open
 - **Fase 2 (fora desta story):** razão contribuintes por aposentado/pensionista (DRAA/CADPREV), só em story própria após spike.
 - **Passo do Julio, pós-merge, com autorização explícita:** em produção, `dbt run` de `fct_previdencia_historia_metricas` (colunas novas) e recarga dos seeds `seed_fontes_coleta` e `seed_cobertura_secoes` (textos da Farmácia: "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"). Nada disso foi rodado contra produção.
 - **Teste de paridade só prova com dados:** `assert_previdencia_contribuintes_igual_fct_pessoal` passa trivialmente no banco efêmero vazio; a paridade real foi conferida à mão no banco local 5544 na revisão. Risco aceito.
+
+## Deferred from: implementation of 29-18 (farmácia: acompanhar a troca do Hórus)
+
+- **Recusa do runner (`Connection refused`, desde 11/12):** causa não investigada; fora da story. Hipóteses a testar com o Julio: bloqueio por IP de datacenter/WAF, `User-Agent` (ver memória "curl com user agent"). O extrator devolve a linha `falha` com `fonte_fora_do_ar` num `ConnectionError` (teste novo); a gravação pelo loader tem testes por elo (`test_coleta_com_falha_preserva_estoque` para `raw_farmacia_sus.coletas`; `test_main_skips_failed_source_keeps_farmacia_history_records_failure_and_exits_nonzero` para `raw_coletas.registro_coletas`), mas o encadeamento ponta a ponta e o `exit 0` no passo final do CI não foram provados por teste e seguem pendentes de conferência em produção (consultas 3 e 4 do guia).
+- **Notificação do alarme:** só mart + consulta. Falta avisar a equipe (Slack/e-mail/CI vermelho) quando `fct_farmacia_alarme_uf` marcar `queda_em_grupo` ou `coleta_falhou`.
+- **Limiar de queda em grupo (30 pontos percentuais em 7 dias, mínimo de 3 portais) e tolerância de 3 dias sem coleta: PROPOSTOS, NÃO VALIDADOS.** Saíram do raciocínio do implementador; o `contador-publico` devolveu só checklist e o `editor-cidadao` só avaliou o tom, nenhum deu valor. Baixo demais acusa o Ministério à toa; alto demais deixa passar queda real. Sem contador/advogado humano (risco aceito). Revisar com algumas semanas de série real.
+- **Nome da causa por UF:** o código da queda em grupo por UF era um nome que citava o Ministério; virou `queda_em_grupo` por decisão do Julio, porque o nome antigo afirmava uma causa desconhecida.
+- **Passo do Julio, pós-merge, com autorização explícita:** `dbt run` em produção dos quatro marts novos; conferir as quatro consultas do guia (reconstruídas, sem o texto original).
+- **Série por UF começa no primeiro dia gravado em produção** (provavelmente um dia só em 14/12).
+- **Unit tests dbt no yml (T2 do spec):** lacuna formal, desvio aceito; os testes Python com dados reais nas tabelas raw (`test_fct_farmacia_acompanhamento_troca.py`) cobrem os mesmos cenários.
+- **Regra de `trocou_de_sistema`:** compara com o último sistema definido (`horus` ou `si_bnafar`) da série; `ambos_sistemas`, `sem_estoque` e `sistema_nao_informado` no meio do caminho não interrompem a troca (horus, ambos_sistemas, si_bnafar conta como troca), mas passar a `ambos_sistemas` sozinho não conta.
+- **Fim do calendário do alarme:** a data de referência do build (var `farmacia_sus_data_referencia`, padrão `current_date`), então portais que param de gravar coleta caem em `coleta_falhou`.
