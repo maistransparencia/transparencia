@@ -405,35 +405,35 @@ def test_staging_data_validade_e_convertida_e_invalida_vira_nula(conn, portais):
     ]
 
 
-def _estoque_com_sistema(conn, portal, id_registro, cnes, medicamento, sistema, data_posicao):
+def _stock_with_system(conn, portal, record_id, cnes, medication, system, position_date):
     conn.execute(
         text(
             f"INSERT INTO {_SCHEMA}.estoque_medicamentos "
             "(portal_slug, id_registro, codigo_cnes, nome_medicamento, quantidade_estoque, data_posicao_estoque, "
             "sigla_sistema_origem) VALUES (:p, :i, :c, :m, '10', :d, :s)"
         ),
-        {"p": portal, "i": id_registro, "c": cnes, "m": medicamento, "d": data_posicao, "s": sistema},
+        {"p": portal, "i": record_id, "c": cnes, "m": medication, "d": position_date, "s": system},
     )
 
 
-def test_posicao_antiga_de_outro_sistema_nao_vira_item_vigente_da_unidade(conn, raw, portais):
+def test_old_position_from_another_system_is_not_a_current_unit_item(conn, raw, portais):
     portal, *_ = portais
     raw.coleta(portal)
     raw.cnes(portal, "1234", "UBS Central")
-    _estoque_com_sistema(conn, portal, "h1", "1234", "Medicamento Atual", "HORUS", _dia(2))
-    _estoque_com_sistema(conn, portal, "s1", "1234", "Medicamento Legado", "SI_BNAFAR", _dia(400))
+    _stock_with_system(conn, portal, "h1", "1234", "Medicamento Atual", "HORUS", _dia(2))
+    _stock_with_system(conn, portal, "s1", "1234", "Medicamento Legado", "SI_BNAFAR", _dia(400))
     conn.commit()
 
-    linhas = _linhas(conn, portal)
+    rows = _linhas(conn, portal)
 
-    assert [(linha[0], linha[1]) for linha in linhas] == [("conforme", "Medicamento Atual")]
+    assert [(row[0], row[1]) for row in rows] == [("conforme", "Medicamento Atual")]
 
 
-def test_portal_so_com_posicao_antiga_do_si_bnafar_nunca_e_conforme(conn, raw, portais):
+def test_portal_with_only_an_old_si_bnafar_position_is_never_conforme(conn, raw, portais):
     portal, *_ = portais
     raw.coleta(portal)
     raw.cnes(portal, "1234", "UBS Central")
-    _estoque_com_sistema(conn, portal, "s1", "1234", "Medicamento Legado", "SI_BNAFAR", _dia(900))
+    _stock_with_system(conn, portal, "s1", "1234", "Medicamento Legado", "SI_BNAFAR", _dia(900))
     conn.commit()
 
     assert "conforme" not in _status(conn, portal)

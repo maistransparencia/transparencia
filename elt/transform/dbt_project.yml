@@ -49,6 +49,9 @@ vars:
   farmacia_sus_minimo_portais_queda_em_grupo: 3
   # Dias seguidos sem nenhuma coleta (fim de semana e feriado incluidos) antes de o portal contar como coleta_falhou.
   farmacia_sus_dias_tolerancia_sem_coleta: 3
+  # Farmacia SUS, alarme interno: data de referencia do build (AAAA-MM-DD) que fecha o calendario do alarme por portal.
+  # Sem valor, usa current_date; os testes fixam um valor para nao depender da virada do dia.
+  farmacia_sus_data_referencia: null
 
 seeds:
   transparencia:

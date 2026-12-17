@@ -1,7 +1,8 @@
 -- Fato: alarme interno de leitura da Farmacia SUS, por portal e dia. Nao aparece na tela do cidadao.
 -- Grao: portal_slug, data_coleta. Causas (codigo snake_case), por precedencia:
 --   coleta_falhou: ultima coleta com status falha, ou nenhum dia de coleta alem da tolerancia (causa nossa/da coleta);
---   trocou_de_sistema: a posicao mais nova passou de horus para si_bnafar (ou o inverso) em relacao ao dia anterior da serie;
+--   trocou_de_sistema: a posicao mais nova passou de horus para si_bnafar (ou o inverso) em relacao ao ultimo sistema definido
+--     da serie (ambos_sistemas, sem_estoque e sistema_nao_informado no meio do caminho nao interrompem a troca);
 --   cidade_parou_de_enviar: coleta bem-sucedida e posicao de estoque mais velha que o limite de defasagem da tela;
 --   normal.
 -- Indicio de leitura, nunca conclusao sobre o municipio.
@@ -11,15 +12,17 @@
 
 {% set limite_dias_defasagem = var('farmacia_sus_limite_dias_defasagem', 15) %}
 {% set dias_tolerancia_sem_coleta = var('farmacia_sus_dias_tolerancia_sem_coleta', 3) %}
+{% set data_referencia = var('farmacia_sus_data_referencia', none) %}
 
 with serie as (
     select *
     from {{ ref('fct_farmacia_sistema_por_portal_dia') }}
 ),
 
+-- Fim do calendario = data de referencia do build, nao a ultima coleta gravada: se todos os portais param de
+-- gravar coleta, os dias seguintes continuam entrando e caem em coleta_falhou.
 datas_da_serie as (
-    select max(data_coleta) as ultima_data_da_serie
-    from serie
+    select {% if data_referencia %}'{{ data_referencia }}'::date{% else %}current_date{% endif %} as ultima_data_da_serie
 ),
 
 -- Um dia por portal ate a ultima data da serie: dias sem linha viram candidatos a coleta_falhou.
@@ -66,13 +69,36 @@ dias_avaliados as (
         or (data_coleta - data_ultima_coleta) > {{ dias_tolerancia_sem_coleta }}
 ),
 
+-- Sistema definido (horus ou si_bnafar) de cada dia; ambos_sistemas, sem_estoque e sistema_nao_informado ficam de fora.
+com_sistema_definido as (
+    select
+        *,
+        case when sigla_sistema_origem in ('horus', 'si_bnafar') then sigla_sistema_origem end as sistema_definido
+    from dias_avaliados
+),
+
+-- Cada dia com sistema definido abre um grupo; first_value do grupo e o ultimo sistema definido ate o dia.
+com_grupo_de_sistema as (
+    select
+        *,
+        count(sistema_definido) over (partition by portal_slug order by data_coleta) as grupo_de_sistema
+    from com_sistema_definido
+),
+
+com_ultimo_sistema_definido as (
+    select
+        *,
+        first_value(sistema_definido) over (
+            partition by portal_slug, grupo_de_sistema order by data_coleta
+        ) as ultimo_sistema_definido
+    from com_grupo_de_sistema
+),
+
 com_sistema_anterior as (
     select
         *,
-        lag(sigla_sistema_origem) over (
-            partition by portal_slug order by data_coleta
-        ) as sistema_anterior
-    from dias_avaliados
+        lag(ultimo_sistema_definido) over (partition by portal_slug order by data_coleta) as sistema_anterior
+    from com_ultimo_sistema_definido
 )
 
 select

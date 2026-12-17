@@ -1,7 +1,7 @@
 -- Fato: alarme interno de leitura da Farmacia SUS por UF e dia (queda em grupo). Nao aparece na tela do cidadao.
 -- Grao: codigo_uf, data_coleta. Causas, por precedencia:
---   coleta_falhou: todos os portais da UF com coleta falhou no dia (causa nossa; nunca vira apagao_ministerio);
---   apagao_ministerio: entre os portais com coleta bem-sucedida (minimo configurado), a parcela sem enviar estoque
+--   coleta_falhou: todos os portais da UF com coleta falhou no dia (causa nossa; nunca vira queda_em_grupo);
+--   queda_em_grupo: entre os portais com coleta bem-sucedida (minimo configurado), a parcela sem enviar estoque
 --     subiu pelo menos o limiar frente a 7 dias antes; e indicio de causa externa aos municipios, nao conclusao;
 --   normal.
 {{ config(
@@ -40,7 +40,7 @@ select
         when atual.total_portais_coleta_falhou = atual.total_portais then 'coleta_falhou'
         when atual.total_portais_com_coleta >= {{ minimo_portais_queda_em_grupo }}
             and atual.percentual_portais_parou_de_enviar - semana_anterior.percentual_portais_parou_de_enviar
-                >= {{ limiar_queda_em_grupo }} then 'apagao_ministerio'
+                >= {{ limiar_queda_em_grupo }} then 'queda_em_grupo'
         else 'normal'
     end as causa_alarme_uf,
     atual.total_portais,

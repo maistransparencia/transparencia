@@ -107,7 +107,7 @@ models:
         data_type: text
 
   - name: fct_farmacia_alarme_uf
-    description: "Alarme interno (sem tela do cidadão) por UF e dia: coleta_falhou (todos os portais da UF falharam), apagao_ministerio (a parcela de portais sem enviar estoque subiu pelo menos o limiar da var farmacia_sus_limiar_queda_em_grupo frente a 7 dias antes, com o mínimo de portais da var farmacia_sus_minimo_portais_queda_em_grupo; é indício de causa externa aos municípios, não conclusão) ou normal. Coleta que falhou nunca vira apagao_ministerio."
+    description: "Alarme interno (sem tela do cidadão) por UF e dia: coleta_falhou (todos os portais da UF falharam), queda_em_grupo (a parcela de portais sem enviar estoque subiu pelo menos o limiar da var farmacia_sus_limiar_queda_em_grupo frente a 7 dias antes, com o mínimo de portais da var farmacia_sus_minimo_portais_queda_em_grupo; é indício de causa externa aos municípios, não conclusão) ou normal. Coleta que falhou nunca vira queda_em_grupo."
     config:
       contract:
         enforced: true
@@ -129,7 +129,7 @@ models:
           - type: not_null
         tests:
           - accepted_values:
-              values: [normal, coleta_falhou, apagao_ministerio]
+              values: [normal, coleta_falhou, queda_em_grupo]
       - name: total_portais
         data_type: integer
       - name: total_portais_coleta_falhou

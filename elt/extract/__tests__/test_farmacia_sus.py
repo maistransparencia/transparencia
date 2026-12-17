@@ -129,7 +129,7 @@ def test_extract_falha_registra_coleta_falha_sem_estoque():
     assert extrator.last_error_code == "fonte_fora_do_ar"
 
 
-def test_extract_recusa_de_conexao_do_runner_registra_coleta_falha_com_codigo_de_fonte_fora_do_ar():
+def test_extract_connection_refused_from_the_runner_records_a_failed_collection_with_source_down_code():
     extrator = FarmaciaSusExtractor(min_interval_seconds=0, max_retries=2)
     sessao = MagicMock()
     sessao.get.side_effect = requests.ConnectionError("[Errno 111] Connection refused")
