@@ -103,18 +103,12 @@ export const nomeExibicaoFavorecido = (
 export const mesEAno = (dataIso: string): string =>
   `${dataIso.slice(5, 7)}/${dataIso.slice(0, 4)}`;
 
-/** Textos do recebido e do pago da União nas emendas federais (página de emendas), num lugar só para a revisão de linguagem. */
+/** Textos do pago da União na Explicação de `/emendas`, num lugar só para a revisão de linguagem. */
 export const TEXTOS_PAGO_DA_UNIAO = {
-  /** Página: o segundo destaque quando a União registra pagamento. */
-  destaquePago: { pergunta: "Quanto a União diz ter pago?" },
-  /** Página: o segundo destaque quando o pago da União é zero (aparece só depois da execução). */
-  destaqueSemPagamento: {
-    pergunta: "A União já registrou pagamento?",
-    valor: "Ainda não",
-    legenda:
-      "A União ainda não registrou pagamento nas emendas da lista. Isso não quer dizer que nada tenha chegado à Prefeitura.",
-  },
-  /** Página: só quando há recebido e pago ao mesmo tempo. */
-  criteriosDiferentes:
-    "Recebido e pago usam critérios diferentes e não se somam.",
+  pergunta: "O que a União registra como pago?",
+  semPagamento:
+    "A União ainda não registrou pagamento nas emendas da lista. Isso não quer dizer que nada tenha chegado à Prefeitura.",
+  /** O pago da União soma todos os anos de cada emenda; o recebido, só o ano escolhido. */
+  criterios:
+    "É outro critério e não se soma ao que chegou à Prefeitura: o valor pode ser R$ 0,00 mesmo com dinheiro já recebido, e em emenda de vários municípios ele nem aparece.",
 } as const;

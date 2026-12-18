@@ -110,4 +110,35 @@ describe("finalidade da emenda", () => {
       "Atencao basica (SUS) e protecao social (SUAS)",
     );
   });
+
+  it("as cinco maiores por recebido, sem as que nada receberam", () => {
+    const emendas = Array.from({ length: 7 }, (_, indice) => ({
+      ...emendaMultipla,
+      codigoEmenda: `E${indice}`,
+      recebidoFavorecido: indice === 6 ? null : (indice + 1) * 100,
+    }));
+    const viewModel = buildEmendasFederaisViewModel({
+      ...base,
+      emendas: makeEmendas(emendas),
+      favorecidos: null,
+    });
+    expect(viewModel.maiores.map((linha) => linha.codigoEmenda)).toEqual([
+      "E5",
+      "E4",
+      "E3",
+      "E2",
+      "E1",
+    ]);
+    expect(viewModel.quantidadeEmendasTexto).toBe("7 emendas");
+  });
+
+  it("repassa a resposta calculada no servidor; sem ela, nula", () => {
+    const viewModel = buildEmendasFederaisViewModel({
+      ...base,
+      emendas: makeEmendas(),
+      favorecidos: null,
+    });
+    expect(viewModel.resposta).toBeNull();
+    expect(viewModel.partialPeriod).toBe("");
+  });
 });
