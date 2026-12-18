@@ -920,30 +920,102 @@ const montarCardDividaHome = (
   };
 };
 
+export interface EmendasRespostaEntrada {
+  resumo: EmendasResumoEntrada;
+  /** Ano anterior ao do resumo; nulo quando a consulta falhou ou não há dado. */
+  anoAnterior?: Pick<
+    EmendasResumoEntrada,
+    "ano" | "recebidoFavorecido" | "quantidadeChegou"
+  > | null;
+  isCurrentYear?: boolean;
+}
+
+export type EstadoRespostaEmendas =
+  | "com_recebido"
+  | "sem_recebido"
+  | "sem_pagamento_no_ano";
+
+export interface RespostaEmendas {
+  pergunta: string;
+  estado: EstadoRespostaEmendas;
+  /** Texto do card da home: o valor ou a frase curta do estado vazio. */
+  manchete: string;
+  /** Número da Resposta da página: "—" quando não há valor recebido. */
+  valor: string;
+  /** Legenda do card ("em N emendas"); nula nos estados vazios. */
+  complemento: string | null;
+  /** O que o número mede, na página. */
+  medida: string;
+  /** Ano anterior como régua; nula sem dado de comparação. */
+  regua: string | null;
+}
+
+const contagemEmendas = (quantidade: number): string =>
+  `${fmtNumber(quantidade)} ${quantidade === 1 ? "emenda" : "emendas"}`;
+
+const reguaEmendas = (entrada: EmendasRespostaEntrada): string | null => {
+  const { anoAnterior, isCurrentYear } = entrada;
+  if (!anoAnterior || anoAnterior.quantidadeChegou <= 0) return null;
+  const valor = fmtCompact(anoAnterior.recebidoFavorecido);
+  return isCurrentYear
+    ? `Em ${anoAnterior.ano}, o ano inteiro, chegaram ${valor}. O ano atual ainda está em andamento.`
+    : `Em ${anoAnterior.ano} chegaram ${valor}.`;
+};
+
+/** Resposta de "Quanto dinheiro de emendas federais chegou à cidade?", igual na home e em `/emendas`: o recebido pela Prefeitura e pelos fundos; o pago da União nunca se soma. */
+export const respostaEmendas = (
+  entrada: EmendasRespostaEntrada,
+): RespostaEmendas => {
+  const { ano, recebidoFavorecido, quantidadeEmendas, quantidadeChegou } =
+    entrada.resumo;
+  if (quantidadeEmendas === 0) {
+    return {
+      pergunta: PERGUNTA_EMENDAS,
+      estado: "sem_pagamento_no_ano",
+      manchete: `Nenhuma emenda paga em ${ano}`,
+      valor: "—",
+      complemento: null,
+      medida: `Nenhuma emenda federal foi paga à cidade em ${ano}. Escolha outro ano para ver os demais pagamentos.`,
+      regua: null,
+    };
+  }
+  if (quantidadeChegou === 0) {
+    return {
+      pergunta: PERGUNTA_EMENDAS,
+      estado: "sem_recebido",
+      manchete: "Nenhum valor recebido ainda",
+      valor: "—",
+      complemento: null,
+      medida:
+        "Nenhuma emenda aparece como recebida pela Prefeitura ou por um fundo municipal.",
+      regua: null,
+    };
+  }
+  const valor = fmtCompact(recebidoFavorecido);
+  return {
+    pergunta: PERGUNTA_EMENDAS,
+    estado: "com_recebido",
+    manchete: valor,
+    valor,
+    complemento: `em ${contagemEmendas(quantidadeChegou)}`,
+    medida: `recebidos pela Prefeitura e pelos fundos municipais, em ${contagemEmendas(quantidadeChegou)} pagas em ${ano}. Receber não é o mesmo que gastar.`,
+    regua: reguaEmendas(entrada),
+  };
+};
+
 /** Manchete e linhas do card de emendas: recebido pela Prefeitura e pelos fundos em destaque; o pago da União nunca se soma. */
 const montarCardEmendas = (
   params: BuildSituacaoCidadeParams,
 ): SituacaoCidadeCardModel | null => {
   const { emendasResumo, emendasDetailUrl } = params;
   if (!emendasResumo || !emendasDetailUrl) return null;
-  const { ano, recebidoFavorecido, quantidadeEmendas } = emendasResumo;
-  const semPagamentoNoAno = quantidadeEmendas === 0;
-  const semRecebido =
-    !semPagamentoNoAno && emendasResumo.quantidadeChegou === 0;
-  const manchete = (() => {
-    if (semPagamentoNoAno) return `Nenhuma emenda paga em ${ano}`;
-    if (semRecebido) return "Nenhum valor recebido ainda";
-    return fmtCompact(recebidoFavorecido);
-  })();
+  const resposta = respostaEmendas({ resumo: emendasResumo });
   return {
     area: "emendas",
     eyebrow: "Emendas federais",
-    pergunta: PERGUNTA_EMENDAS,
-    manchete,
-    complemento:
-      semPagamentoNoAno || semRecebido
-        ? null
-        : `em ${fmtNumber(emendasResumo.quantidadeChegou)} ${emendasResumo.quantidadeChegou === 1 ? "emenda" : "emendas"}`,
+    pergunta: resposta.pergunta,
+    manchete: resposta.manchete,
+    complemento: resposta.complemento,
     sentidoComplemento: null,
     fontes: FONTES_EMENDAS,
     notaOrigem: emendasResumo.dataArquivo
