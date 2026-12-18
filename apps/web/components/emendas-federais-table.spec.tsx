@@ -29,8 +29,7 @@ const FINALIDADE_TRANSFERENCIA_ESPECIAL =
   "Repasse direto, sem destino fixado. A Prefeitura informa o uso depois, no plano de trabalho.";
 const FINALIDADE_AINDA_NAO_REGISTRADA =
   "Uso ainda não registrado. Aparece quando a emenda começa a ser executada.";
-const LINK_STF =
-  "https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=499330&ori=1";
+const LINK_STF = "https://legis.senado.leg.br/norma/36822451";
 
 const props = {
   rotuloRecebido: "Recebido pela Prefeitura e pelos fundos municipais",
@@ -220,7 +219,7 @@ describe("EmendasFederaisTable textos de ausência por tipo", () => {
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(document.body.textContent).toContain(
-      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional por falta de transparência.",
+      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência.",
     );
   });
 

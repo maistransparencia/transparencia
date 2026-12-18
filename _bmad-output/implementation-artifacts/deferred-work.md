@@ -873,3 +873,8 @@ status: open
 - **Unit tests dbt no yml (T2 do spec):** lacuna formal, desvio aceito; os testes Python com dados reais nas tabelas raw (`test_fct_farmacia_acompanhamento_troca.py`) cobrem os mesmos cenários.
 - **Regra de `trocou_de_sistema`:** compara com o último sistema definido (`horus` ou `si_bnafar`) da série; `ambos_sistemas`, `sem_estoque` e `sistema_nao_informado` no meio do caminho não interrompem a troca (horus, ambos_sistemas, si_bnafar conta como troca), mas passar a `ambos_sistemas` sozinho não conta.
 - **Fim do calendário do alarme:** a data de referência do build (var `farmacia_sus_data_referencia`, padrão `current_date`), então portais que param de gravar coleta caem em `coleta_falhou`.
+
+## Deferred from: implementation of 29-10 (emendas)
+
+- **Régua do ano anterior (recebido por data de pagamento, ano em andamento parcial):** conferida pelo `contador-publico` só por checklist (mesma base nos dois anos, sem soma de estágios, sem limite legal). Sem contador humano, risco aceito; o texto diz que o ano anterior é inteiro quando o atual está em andamento.
+- **Nota sobre emenda de relator:** a notícia do STF antes citada devolve 403 a leitores automáticos e não foi lida nesta rodada. O link passou para o acórdão da ADPF 854 (19/12/2022) na base do Senado (`legis.senado.leg.br/norma/36822451`); a existência e a data foram confirmadas por busca, mas o texto integral do acórdão não foi lido, então a frase foi suavizada para "entre outros motivos por falta de transparência". NÃO VERIFICADO: conferir o acórdão. Sem advogado humano (risco aceito).

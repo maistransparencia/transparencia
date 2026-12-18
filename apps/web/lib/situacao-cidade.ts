@@ -998,7 +998,7 @@ export const respostaEmendas = (
     manchete: valor,
     valor,
     complemento: `em ${contagemEmendas(quantidadeChegou)}`,
-    medida: `recebidos pela Prefeitura e pelos fundos municipais, em ${contagemEmendas(quantidadeChegou)} pagas em ${ano}. Receber não é o mesmo que gastar.`,
+    medida: `recebidos pela Prefeitura e pelos fundos municipais, em ${contagemEmendas(quantidadeChegou)} pagas em ${ano}. Receber o dinheiro não é o mesmo que gastá-lo.`,
     regua: reguaEmendas(entrada),
   };
 };

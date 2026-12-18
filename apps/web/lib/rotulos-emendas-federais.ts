@@ -18,9 +18,9 @@ const CATEGORIA_FAVORECIDO: Record<CategoriaFavorecidoEmenda, string> = {
   fornecedor: "Empresa ou entidade",
 };
 
-/** Notícia oficial do Supremo Tribunal Federal sobre as emendas de relator (julgamento de 2022). */
+/** Acórdão da ADPF 854 (19/12/2022), publicado na base de legislação do Senado Federal. */
 export const LINK_STF_EMENDA_DE_RELATOR =
-  "https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=499330&ori=1";
+  "https://legis.senado.leg.br/norma/36822451";
 
 /** Texto da ausência de um dado; `ancora` é o trecho de `texto` que vira o link para `href`. */
 export interface TextoAusencia {
@@ -47,7 +47,7 @@ const AUTOR_NAO_REGISTRADO: Record<TipoEmendaFederal, TextoAusencia> = {
   },
   relator: {
     texto:
-      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional por falta de transparência.",
+      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência.",
     ancora: "Supremo Tribunal Federal",
     href: LINK_STF_EMENDA_DE_RELATOR,
   },
