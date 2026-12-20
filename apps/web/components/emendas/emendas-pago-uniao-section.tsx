@@ -3,6 +3,8 @@ import { TEXTOS_PAGO_DA_UNIAO } from "@/lib/rotulos-emendas-federais";
 
 export interface EmendasPagoUniaoSectionProps {
   pagoEmenda: number;
+  /** Nenhuma emenda aparece como recebida pela Prefeitura ou pelos fundos. */
+  semRecebido?: boolean;
   /** Ano do seletor; o pago da União soma todos os anos de cada emenda, e não só ele. */
   ano?: number;
   rodape: React.ReactNode;
@@ -11,6 +13,7 @@ export interface EmendasPagoUniaoSectionProps {
 /** Explicação "O que a União registra como pago?": em texto, nunca em número grande nem somado ao recebido. */
 export function EmendasPagoUniaoSection({
   pagoEmenda,
+  semRecebido = false,
   ano,
   rodape,
 }: EmendasPagoUniaoSectionProps) {
@@ -26,7 +29,9 @@ export function EmendasPagoUniaoSection({
           A União registra {fmtCurrency(pagoEmenda)} como pago nas emendas da
           lista, somando todos os anos de cada uma
           {ano === undefined ? "" : `, e não só ${ano}`}.{" "}
-          {TEXTOS_PAGO_DA_UNIAO.criterios}
+          {semRecebido
+            ? TEXTOS_PAGO_DA_UNIAO.criteriosSemRecebido
+            : TEXTOS_PAGO_DA_UNIAO.criterios}
         </p>
       ) : (
         <p>{TEXTOS_PAGO_DA_UNIAO.semPagamento}</p>

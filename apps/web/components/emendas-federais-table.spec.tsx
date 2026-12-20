@@ -209,25 +209,25 @@ describe("EmendasFederaisTable textos de ausência por tipo", () => {
     expect(screen.getAllByText(texto).length).toBeGreaterThan(0);
   });
 
-  it("emenda de relator explica que não identifica quem pediu e leva ao Supremo em outra aba", () => {
+  it("emenda de relator explica que não identifica quem pediu e leva ao acórdão em outra aba", () => {
     render(<EmendasFederaisTable emendas={[semAutor("relator")]} {...props} />);
 
     const link = screen.getAllByRole("link", {
-      name: /Supremo Tribunal Federal/,
+      name: /acórdão da ADPF 854/,
     })[0] as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe(LINK_STF);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(document.body.textContent).toContain(
-      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência.",
+      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência (acórdão da ADPF 854",
     );
   });
 
-  it("só a emenda de relator tem link do Supremo", () => {
+  it("só a emenda de relator tem link do acórdão", () => {
     render(
       <EmendasFederaisTable emendas={[semAutor("comissao")]} {...props} />,
     );
-    expect(screen.queryByRole("link", { name: /Supremo/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /ADPF 854/ })).toBeNull();
   });
 
   it("finalidade sem registro: repasse direto para a transferência especial e uso ainda não registrado para os demais", () => {

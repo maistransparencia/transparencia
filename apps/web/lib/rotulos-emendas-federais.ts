@@ -47,8 +47,8 @@ const AUTOR_NAO_REGISTRADO: Record<TipoEmendaFederal, TextoAusencia> = {
   },
   relator: {
     texto:
-      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência.",
-    ancora: "Supremo Tribunal Federal",
+      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência (acórdão da ADPF 854).",
+    ancora: "acórdão da ADPF 854",
     href: LINK_STF_EMENDA_DE_RELATOR,
   },
 };
@@ -111,4 +111,7 @@ export const TEXTOS_PAGO_DA_UNIAO = {
   /** O pago da União soma todos os anos de cada emenda; o recebido, só o ano escolhido. */
   criterios:
     "É outro critério e não se soma ao que chegou à Prefeitura: o valor pode ser R$ 0,00 mesmo com dinheiro já recebido, e em emenda de vários municípios ele nem aparece.",
+  /** Sem nada recebido pela Prefeitura, "mesmo com dinheiro já recebido" não se aplica. */
+  criteriosSemRecebido:
+    "É outro critério, e em emenda de vários municípios o valor nem aparece.",
 } as const;

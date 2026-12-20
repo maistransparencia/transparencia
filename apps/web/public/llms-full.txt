@@ -468,7 +468,7 @@ Emendas parlamentares federais que chegaram ao município, segundo o Portal da T
   - Individual e transferência especial sem execução: "Autor ainda não registrado. Ele aparece quando a emenda começa a ser executada."
   - Comissão: "Emenda de uma comissão do Congresso, não de um parlamentar só."
   - Bancada: "Emenda de uma bancada, um grupo de parlamentares do estado."
-  - Relator: o tipo não identifica quem pediu o dinheiro; o [Supremo Tribunal Federal julgou esse modelo inconstitucional em 2022, entre outros motivos por falta de transparência](https://legis.senado.leg.br/norma/36822451).
+  - Relator: o tipo não identifica quem pediu o dinheiro; o Supremo Tribunal Federal julgou esse modelo inconstitucional em 2022, entre outros motivos por falta de transparência ([acórdão da ADPF 854](https://legis.senado.leg.br/norma/36822451)).
   - Finalidade sem registro: "Uso ainda não registrado. Aparece quando a emenda começa a ser executada."; na transferência especial, "Repasse direto, sem destino fixado. A Prefeitura informa o uso depois, no plano de trabalho."
 - **Finalidade é o uso previsto**, segundo o registro da União; o portal não confere se o dinheiro foi gasto nisso.
 
