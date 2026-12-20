@@ -958,7 +958,7 @@ const reguaEmendas = (entrada: EmendasRespostaEntrada): string | null => {
   if (!anoAnterior || anoAnterior.quantidadeChegou <= 0) return null;
   const valor = fmtCompact(anoAnterior.recebidoFavorecido);
   return isCurrentYear
-    ? `Em ${anoAnterior.ano}, o ano inteiro, chegaram ${valor}. O ano atual ainda está em andamento.`
+    ? `Em ${anoAnterior.ano} chegaram ${valor} no ano inteiro. Este ano ainda está em andamento.`
     : `Em ${anoAnterior.ano} chegaram ${valor}.`;
 };
 

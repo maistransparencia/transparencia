@@ -459,7 +459,7 @@ describe("emendas federais", () => {
         anoAnterior,
         isCurrentYear: true,
       });
-      expect(resposta.regua).toContain("o ano inteiro");
+      expect(resposta.regua).toContain("no ano inteiro");
       expect(resposta.regua).toContain("em andamento");
     });
 
