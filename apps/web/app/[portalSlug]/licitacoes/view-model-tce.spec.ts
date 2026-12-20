@@ -132,6 +132,22 @@ describe("resposta e maiores compras", () => {
     expect(vm.maioresSemValor).toBe(false);
   });
 
+  it("com a consulta do ano, as maiores são as dela, mesmo fora da lista carregada", () => {
+    const vm = montar([compraComValor("recente", 10)], {
+      maioresCompras: [compraComValor("antiga-maior", 900000)],
+    });
+    expect(vm.maiores.map((c) => c.numeroControlePncp)).toEqual([
+      "antiga-maior",
+    ]);
+    expect(vm.maioresSemValor).toBe(false);
+  });
+
+  it("consulta do ano vazia com compras sem valor: as mais recentes, com sinal", () => {
+    const vm = montar([compraComValor("a", null)], { maioresCompras: [] });
+    expect(vm.maiores.map((c) => c.numeroControlePncp)).toEqual(["a"]);
+    expect(vm.maioresSemValor).toBe(true);
+  });
+
   it("menos de 5 compras: mostra todas com valor", () => {
     expect(
       montar([compraComValor("a", 1), compraComValor("b", 2)]).maiores,

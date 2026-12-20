@@ -158,6 +158,15 @@ export const escolherMaiores = (
     : { maiores: comValor.slice(0, COMPRAS_NA_LISTA), semValor: false };
 };
 
+/** As maiores vêm da consulta sobre todo o ano; se ela falhou, valem as maiores entre as compras já carregadas. */
+const escolherMaioresDoAno = (
+  doAno: CompraPncpLinha[] | null,
+  carregadas: CompraPncpLinha[],
+): { maiores: CompraPncpLinha[]; semValor: boolean } =>
+  doAno !== null && doAno.length > 0
+    ? { maiores: doAno, semValor: false }
+    : escolherMaiores(carregadas);
+
 /** Só organiza o que o `@transparencia/db` entrega: nenhuma conta nova. */
 export function buildContratosTceViewModel({
   portalSlug,
@@ -167,6 +176,7 @@ export function buildContratosTceViewModel({
   primeiroAnoPncp = null,
   isCurrentYear = false,
   comprasAnoAnterior = null,
+  maioresCompras = null,
   compraEmDestaque = null,
   compraNaoEncontrada = false,
 }: Pick<RawContratosTceData, "portalSlug" | "selectedYear" | "pncp"> &
@@ -176,6 +186,7 @@ export function buildContratosTceViewModel({
       | "primeiroAnoPncp"
       | "isCurrentYear"
       | "comprasAnoAnterior"
+      | "maioresCompras"
       | "compraEmDestaque"
       | "compraNaoEncontrada"
     >
@@ -183,7 +194,10 @@ export function buildContratosTceViewModel({
     tce: ContratosLicitacoesTceDTO;
   }): ContratosTceViewModel {
   const comprasPncp = pncp?.compras.map(linhaCompra) ?? [];
-  const { maiores, semValor } = escolherMaiores(comprasPncp);
+  const { maiores, semValor } = escolherMaioresDoAno(
+    maioresCompras?.map(linhaCompra) ?? null,
+    comprasPncp,
+  );
   return {
     resposta: pncp
       ? {

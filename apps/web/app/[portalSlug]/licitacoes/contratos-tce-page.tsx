@@ -43,7 +43,6 @@ export function ContratosTcePage({ viewModel }: ContratosTcePageProps) {
           maiores={viewModel.maiores}
           maioresSemValor={viewModel.maioresSemValor}
           totalNaTabela={totalNaTabela}
-          comprasTruncadas={pncp.comprasTruncadas}
           compraEmDestaque={viewModel.compraEmDestaque}
           compraNaoEncontrada={viewModel.compraNaoEncontrada}
         />
@@ -58,7 +57,7 @@ export function ContratosTcePage({ viewModel }: ContratosTcePageProps) {
             defaultOpen={viewModel.compraEmDestaque !== null}
           >
             {pncp.comprasTruncadas && (
-              <p className="caption" data-testid="aviso-lista-tabela-cortada">
+              <p className="caption" data-testid="aviso-lista-compras-cortada">
                 Esta lista mostra as {fmtNumber(totalNaTabela)} compras mais
                 recentes de {viewModel.selectedYear}. No ano há{" "}
                 {fmtNumber(pncp.totais.quantidadeCompras)} compras; para ver as

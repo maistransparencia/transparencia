@@ -1,17 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCompra, makePncp, makeTce } from "./fixtures-tce";
 
-const { getTceMock, getPncpMock, getPrimeiroAnoMock, captureExceptionMock } =
-  vi.hoisted(() => ({
-    getTceMock: vi.fn(),
-    getPncpMock: vi.fn(),
-    getPrimeiroAnoMock: vi.fn(),
-    captureExceptionMock: vi.fn(),
-  }));
+const {
+  getTceMock,
+  getPncpMock,
+  getMaioresMock,
+  getPrimeiroAnoMock,
+  captureExceptionMock,
+} = vi.hoisted(() => ({
+  getTceMock: vi.fn(),
+  getPncpMock: vi.fn(),
+  getMaioresMock: vi.fn(),
+  getPrimeiroAnoMock: vi.fn(),
+  captureExceptionMock: vi.fn(),
+}));
 
 vi.mock("@transparencia/db", () => ({
   getContratosLicitacoesTce: getTceMock,
   getComprasPncp: getPncpMock,
+  getMaioresComprasPncp: getMaioresMock,
   getPrimeiroAnoComprasPncp: getPrimeiroAnoMock,
 }));
 vi.mock("@/posthog-server", () => ({
@@ -28,6 +35,7 @@ describe("loadContratosTceData", () => {
   beforeEach(() => {
     getTceMock.mockReset().mockResolvedValue(makeTce());
     getPncpMock.mockReset().mockResolvedValue(makePncp());
+    getMaioresMock.mockReset().mockResolvedValue([]);
     getPrimeiroAnoMock.mockReset().mockResolvedValue(2024);
     captureExceptionMock.mockClear();
   });
@@ -70,6 +78,21 @@ describe("loadContratosTceData", () => {
       expect.objectContaining({ ano: 2030, limit: 1 }),
     );
     expect(dados.compraEmDestaque).toBeNull();
+  });
+
+  it("as maiores compras vêm da consulta própria do ano, e a falha vira nulo", async () => {
+    const maior = makeCompra({ numeroControlePncp: "maior" });
+    getMaioresMock.mockResolvedValue([maior]);
+    const dados = await loadContratosTceData("cidade", { ano: "2031" });
+    expect(getMaioresMock).toHaveBeenCalledWith({
+      portalSlug: "cidade",
+      ano: 2031,
+    });
+    expect(dados.maioresCompras).toEqual([maior]);
+    getMaioresMock.mockRejectedValue(new Error("falhou"));
+    expect(
+      (await loadContratosTceData("cidade", {})).maioresCompras,
+    ).toBeNull();
   });
 
   it("régua: quantidade do ano anterior; falha da consulta vira nulo", async () => {

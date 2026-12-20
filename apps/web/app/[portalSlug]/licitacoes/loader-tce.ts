@@ -4,6 +4,7 @@ import {
   type ContratosLicitacoesTceDTO,
   getComprasPncp,
   getContratosLicitacoesTce,
+  getMaioresComprasPncp,
   getPrimeiroAnoComprasPncp,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
@@ -27,6 +28,8 @@ export interface RawContratosTceData {
   primeiroAnoPncp: number | null;
   /** Compra pedida por `?compra=` (deep link do Radar), mesmo fora da página atual; nula sem o parâmetro ou se não existe. */
   compraEmDestaque: CompraPncpDTO | null;
+  /** As maiores compras do ano (todas as do ano, não só as 500 da lista); nulo se a consulta falhou. */
+  maioresCompras: CompraPncpDTO[] | null;
   /** O ano pedido é o ano corrente: a Resposta avisa que o ano anterior é inteiro. */
   isCurrentYear: boolean;
   /** Compras do ano anterior (só `totais`), régua da Resposta; nulo se a consulta falhou. */
@@ -43,6 +46,11 @@ const loadTceCached = createCachedDataLoader(
 const loadPncpCached = createCachedDataLoader(
   getComprasPncp,
   "licitacoes-pncp",
+);
+
+const loadMaioresCached = createCachedDataLoader(
+  getMaioresComprasPncp,
+  "licitacoes-pncp-maiores",
 );
 
 const loadPrimeiroAnoCached = createCachedDataLoader(
@@ -68,8 +76,8 @@ export async function loadContratosTceData(
     ? searchParams.compra[0]
     : searchParams.compra;
   const highlightedControlNumber = purchaseFromUrl?.trim() || undefined;
-  const [tce, pncp, primeiroAnoPncp, destaque, anoAnterior] = await Promise.all(
-    [
+  const [tce, pncp, primeiroAnoPncp, destaque, anoAnterior, maiores] =
+    await Promise.all([
       loadTceCached({
         portalSlug: tenantSlug,
         ano: selectedYear,
@@ -95,13 +103,16 @@ export async function loadContratosTceData(
         ano: selectedYear - 1,
         limit: 1,
       }).catch(reportFailure("licitacoes:pncp-ano-anterior")),
-    ],
-  );
+      loadMaioresCached({ portalSlug: tenantSlug, ano: selectedYear }).catch(
+        reportFailure("licitacoes:pncp-maiores"),
+      ),
+    ]);
   return {
     portalSlug: tenantSlug,
     selectedYear,
     isCurrentYear: selectedYear === new Date().getFullYear(),
     comprasAnoAnterior: anoAnterior?.totais.quantidadeCompras ?? null,
+    maioresCompras: maiores,
     tce,
     pncp,
     primeiroAnoPncp,

@@ -1,5 +1,4 @@
 import type { CardRodapeProps } from "@transparencia/ui";
-import { fmtNumber } from "@transparencia/ui";
 import type { ContratosTceViewModel } from "@/app/[portalSlug]/licitacoes/view-model-tce";
 import { SectionWithHeader } from "../section-with-header";
 import { ComprasPncpLista } from "./compras-pncp-lista";
@@ -9,7 +8,6 @@ export interface ComprasMaioresSectionProps {
   maioresSemValor: boolean;
   /** Compras na tabela completa (até o corte). */
   totalNaTabela: number;
-  comprasTruncadas: boolean;
   compraEmDestaque: ContratosTceViewModel["compraEmDestaque"];
   compraNaoEncontrada: boolean;
   sourceLine?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
@@ -20,7 +18,6 @@ export function ComprasMaioresSection({
   maiores,
   maioresSemValor,
   totalNaTabela,
-  comprasTruncadas,
   compraEmDestaque,
   compraNaoEncontrada,
   sourceLine,
@@ -33,19 +30,7 @@ export function ComprasMaioresSection({
     <SectionWithHeader
       id="maiores-compras"
       title="Quais foram as maiores compras do ano?"
-      description={
-        comprasTruncadas ? (
-          <>
-            {descricao}{" "}
-            <span data-testid="aviso-lista-compras-cortada">
-              Entre as {fmtNumber(totalNaTabela)} compras mais recentes do ano;
-              uma compra grande mais antiga pode não aparecer aqui.
-            </span>
-          </>
-        ) : (
-          descricao
-        )
-      }
+      description={descricao}
     >
       <ComprasPncpLista
         compras={maiores}
