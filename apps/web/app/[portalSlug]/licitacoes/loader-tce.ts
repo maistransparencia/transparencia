@@ -27,6 +27,10 @@ export interface RawContratosTceData {
   primeiroAnoPncp: number | null;
   /** Compra pedida por `?compra=` (deep link do Radar), mesmo fora da página atual; nula sem o parâmetro ou se não existe. */
   compraEmDestaque: CompraPncpDTO | null;
+  /** O ano pedido é o ano corrente: a Resposta avisa que o ano anterior é inteiro. */
+  isCurrentYear: boolean;
+  /** Compras do ano anterior (só `totais`), régua da Resposta; nulo se a consulta falhou. */
+  comprasAnoAnterior: number | null;
   /** `?compra=` veio na URL e a consulta não achou a compra; a tela avisa e limpa o parâmetro. */
   compraNaoEncontrada: boolean;
 }
@@ -64,31 +68,40 @@ export async function loadContratosTceData(
     ? searchParams.compra[0]
     : searchParams.compra;
   const highlightedControlNumber = purchaseFromUrl?.trim() || undefined;
-  const [tce, pncp, primeiroAnoPncp, destaque] = await Promise.all([
-    loadTceCached({
-      portalSlug: tenantSlug,
-      ano: selectedYear,
-      limit: LIMITE_LISTA_FONTE,
-    }).catch(reportFailure("licitacoes:tce")),
-    loadPncpCached({
-      portalSlug: tenantSlug,
-      ano: selectedYear,
-      limit: LIMITE_COMPRAS_PNCP,
-    }).catch(reportFailure("licitacoes:pncp")),
-    loadPrimeiroAnoCached(tenantSlug).catch(
-      reportFailure("licitacoes:pncp-primeiro-ano"),
-    ),
-    highlightedControlNumber
-      ? loadPncpCached({
-          portalSlug: tenantSlug,
-          numeroControlePncp: highlightedControlNumber,
-          limit: 1,
-        }).catch(reportFailure("licitacoes:pncp-compra"))
-      : Promise.resolve(null),
-  ]);
+  const [tce, pncp, primeiroAnoPncp, destaque, anoAnterior] = await Promise.all(
+    [
+      loadTceCached({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        limit: LIMITE_LISTA_FONTE,
+      }).catch(reportFailure("licitacoes:tce")),
+      loadPncpCached({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        limit: LIMITE_COMPRAS_PNCP,
+      }).catch(reportFailure("licitacoes:pncp")),
+      loadPrimeiroAnoCached(tenantSlug).catch(
+        reportFailure("licitacoes:pncp-primeiro-ano"),
+      ),
+      highlightedControlNumber
+        ? loadPncpCached({
+            portalSlug: tenantSlug,
+            numeroControlePncp: highlightedControlNumber,
+            limit: 1,
+          }).catch(reportFailure("licitacoes:pncp-compra"))
+        : Promise.resolve(null),
+      loadPncpCached({
+        portalSlug: tenantSlug,
+        ano: selectedYear - 1,
+        limit: 1,
+      }).catch(reportFailure("licitacoes:pncp-ano-anterior")),
+    ],
+  );
   return {
     portalSlug: tenantSlug,
     selectedYear,
+    isCurrentYear: selectedYear === new Date().getFullYear(),
+    comprasAnoAnterior: anoAnterior?.totais.quantidadeCompras ?? null,
     tce,
     pncp,
     primeiroAnoPncp,

@@ -63,10 +63,30 @@ describe("loadContratosTceData", () => {
     expect(dados.compraEmDestaque).toEqual(compra);
   });
 
-  it("sem ?compra= não faz a consulta extra", async () => {
-    const dados = await loadContratosTceData("cidade", {});
-    expect(getPncpMock).toHaveBeenCalledTimes(1);
+  it("sem ?compra= não faz a consulta da compra: só o ano e o ano anterior", async () => {
+    const dados = await loadContratosTceData("cidade", { ano: "2031" });
+    expect(getPncpMock).toHaveBeenCalledTimes(2);
+    expect(getPncpMock).toHaveBeenCalledWith(
+      expect.objectContaining({ ano: 2030, limit: 1 }),
+    );
     expect(dados.compraEmDestaque).toBeNull();
+  });
+
+  it("régua: quantidade do ano anterior; falha da consulta vira nulo", async () => {
+    getPncpMock.mockResolvedValue(
+      makePncp({
+        totais: { quantidadeCompras: 7, valorEstimado: 0, valorHomologado: 0 },
+      }),
+    );
+    expect(
+      (await loadContratosTceData("cidade", { ano: "2031" }))
+        .comprasAnoAnterior,
+    ).toBe(7);
+    getPncpMock.mockRejectedValue(new Error("falhou"));
+    expect(
+      (await loadContratosTceData("cidade", { ano: "2031" }))
+        .comprasAnoAnterior,
+    ).toBeNull();
   });
 
   it("?compra= que não existe marca compraNaoEncontrada", async () => {

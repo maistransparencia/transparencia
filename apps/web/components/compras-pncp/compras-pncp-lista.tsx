@@ -2,6 +2,8 @@
 
 import {
   Badge,
+  CardRodape,
+  type CardRodapeProps,
   type Column,
   DenseTable,
   fmtCurrency,
@@ -9,7 +11,7 @@ import {
 } from "@transparencia/ui";
 import { ExternalLink } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { CompraPncpLinha } from "@/app/[portalSlug]/licitacoes/view-model-tce";
 import {
   CompraPncpModal,
@@ -17,7 +19,7 @@ import {
   NO_VALUE,
   PNCP_SEARCH_URL,
   purchaseDate,
-} from "./compra-pncp-modal";
+} from "../compra-pncp-modal";
 
 export interface ComprasPncpListaProps {
   compras: CompraPncpLinha[];
@@ -25,7 +27,23 @@ export interface ComprasPncpListaProps {
   compraEmDestaque: CompraPncpLinha | null;
   /** `?compra=` sem compra correspondente: avisa e limpa o parâmetro da URL. */
   compraNaoEncontrada: boolean;
+  /** `lista`: as maiores compras em linhas; `tabela`: a `DenseTable` completa. */
+  view?: "lista" | "tabela";
+  /** Só a instância do corpo observa `?compra=`; a da tabela abre o modal por estado local (evita dois modais). */
+  observarUrl?: boolean;
+  /** Âncora da tabela completa, para o link no fim da lista. */
+  fullTableHref?: string;
+  /** Quantas compras a tabela completa tem, para o rótulo do link. */
+  totalNaTabela?: number;
+  /** Linha de Fonte no fim da lista, ao lado do link para a tabela. */
+  sourceLine?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
 }
+
+const SEM_VALOR_DIVULGADO = "Não divulgado";
+
+/** Com uma compra só, "todas as 1" não soa bem. */
+const rotuloVerTodas = (total: number): string =>
+  total === 1 ? "Ver na tabela completa" : `Ver todas as ${total} compras`;
 
 /** Conteúdo do accordion da linha: objeto completo, dados principais e links; o resto fica em "Ver detalhes". */
 function CompraExpandida({
@@ -115,11 +133,25 @@ export function ComprasPncpLista({
   compras,
   compraEmDestaque,
   compraNaoEncontrada,
+  view = "tabela",
+  observarUrl = true,
+  fullTableHref,
+  totalNaTabela = compras.length,
+  sourceLine,
 }: ComprasPncpListaProps) {
-  const [openPurchaseId, setOpenPurchase] = useQueryState(
+  const [urlPurchaseId, setUrlPurchase] = useQueryState(
     "compra",
     parseAsString.withOptions({ shallow: true, history: "push" }),
   );
+  const [localPurchaseId, setLocalPurchase] = useState<string | null>(null);
+  const openPurchaseId = observarUrl ? urlPurchaseId : localPurchaseId;
+  const setOpenPurchase = (
+    id: string | null,
+    options?: { history: "replace" },
+  ) =>
+    observarUrl
+      ? setUrlPurchase(id, options)
+      : Promise.resolve(setLocalPurchase(id));
 
   const openPurchase =
     openPurchaseId === null
@@ -134,13 +166,20 @@ export function ComprasPncpLista({
   // Limpa só um `?compra=` que não corresponde a nenhuma compra conhecida; uma compra válida aberta depois do aviso fica.
   useEffect(() => {
     if (
+      observarUrl &&
       compraNaoEncontrada &&
       openPurchaseId !== null &&
       openPurchase === null
     ) {
-      setOpenPurchase(null, { history: "replace" });
+      setUrlPurchase(null, { history: "replace" });
     }
-  }, [compraNaoEncontrada, openPurchaseId, openPurchase, setOpenPurchase]);
+  }, [
+    observarUrl,
+    compraNaoEncontrada,
+    openPurchaseId,
+    openPurchase,
+    setUrlPurchase,
+  ]);
 
   const columns: Column<CompraPncpLinha>[] = [
     {
@@ -204,9 +243,80 @@ export function ComprasPncpLista({
     },
   ];
 
+  const modal = openPurchase && (
+    <CompraPncpModal
+      compra={openPurchase}
+      onClose={() => setOpenPurchase(null, { history: "replace" })}
+    />
+  );
+
+  if (view === "lista") {
+    return (
+      <div className="space-y-2">
+        {observarUrl && compraNaoEncontrada && openPurchase === null && (
+          <p role="status" className="caption">
+            Compra não encontrada. O link pode estar desatualizado.
+          </p>
+        )}
+        <ul
+          className="divide-line2 border-line2 divide-y border-t"
+          data-testid="compras-lista"
+        >
+          {compras.map((compra) => (
+            // No celular o valor desce para o lado da situação, e o objeto usa a largura toda.
+            <li
+              key={compra.numeroControlePncp}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
+              data-testid="compra-linha"
+            >
+              <p
+                className="text-ink col-span-2 line-clamp-2 sm:col-span-1"
+                title={compra.objeto ?? undefined}
+              >
+                {compra.objeto ?? NO_VALUE}
+              </p>
+              <p className="caption flex min-w-0 flex-wrap items-center gap-1.5">
+                <Badge variant="default">{compra.situacaoRotulo}</Badge>
+                <span>{compra.modalidadeRotulo}</span>
+              </p>
+              <p className="text-right sm:col-start-2 sm:row-span-3 sm:row-start-1">
+                {compra.valorEstimado && compra.valorEstimado > 0 ? (
+                  <span className="numeric text-ink block font-bold">
+                    {fmtCurrency(compra.valorEstimado)}
+                  </span>
+                ) : (
+                  <span className="caption">{SEM_VALOR_DIVULGADO}</span>
+                )}
+              </p>
+              <div className="col-span-2 sm:col-span-1">
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  onClick={() => setOpenPurchase(compra.numeroControlePncp)}
+                  className="text-brand-text inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2"
+                  aria-label={`Ver detalhes da compra ${compra.numeroExibicao}`}
+                >
+                  Ver detalhes
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {fullTableHref && compras.length > 0 && (
+          <CardRodape
+            {...sourceLine}
+            href={fullTableHref}
+            actionLabel={rotuloVerTodas(totalNaTabela)}
+          />
+        )}
+        {modal}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      {compraNaoEncontrada && openPurchase === null && (
+      {observarUrl && compraNaoEncontrada && openPurchase === null && (
         <p role="status" className="caption">
           Compra não encontrada. O link pode estar desatualizado.
         </p>
@@ -237,12 +347,7 @@ export function ComprasPncpLista({
         exportFilename="compras_pncp.csv"
         recordLabel="licitações"
       />
-      {openPurchase && (
-        <CompraPncpModal
-          compra={openPurchase}
-          onClose={() => setOpenPurchase(null, { history: "replace" })}
-        />
-      )}
+      {modal}
     </div>
   );
 }

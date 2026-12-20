@@ -39,7 +39,24 @@ export interface CompraPncpLinha extends CompraPncpDTO {
   fornecedoresTexto: string;
 }
 
+/** Quantas compras a lista do corpo mostra; o resto fica na tabela completa. */
+export const COMPRAS_NA_LISTA = 5;
+
+/** Resposta do topo: quantas compras o ano teve e a régua do ano anterior. */
+export interface ComprasRespostaViewModel {
+  quantidadeCompras: number;
+  isCurrentYear: boolean;
+  /** Ano anterior e sua quantidade; nulo sem compras nele ou com a consulta falha (só o número). */
+  anoAnterior: { ano: number; quantidadeCompras: number } | null;
+}
+
 export interface ContratosTceViewModel {
+  /** Nulo com a consulta de compras falha. */
+  resposta: ComprasRespostaViewModel | null;
+  /** As maiores compras por valor estimado (só com valor); sem nenhuma com valor, as mais recentes. */
+  maiores: CompraPncpLinha[];
+  /** Nenhuma compra tem valor estimado: `maiores` são as mais recentes. */
+  maioresSemValor: boolean;
   selectedYear: number;
   portalSlug: string;
   /** Com contratos marcados "a conferir" a tela mostra o pago com e sem eles; sem marcados, um só. */
@@ -123,6 +140,24 @@ const linhaCompra = (compra: CompraPncpDTO): CompraPncpLinha => ({
   fornecedoresTexto: compra.fornecedores.join(" · "),
 });
 
+const temValor = (compra: CompraPncpLinha): boolean =>
+  compra.valorEstimado !== null && compra.valorEstimado > 0;
+
+/** Ordem de exibição, sem conta nova: maior `valorEstimado` primeiro; compra sem valor fica fora do ranking. */
+export const escolherMaiores = (
+  compras: CompraPncpLinha[],
+): { maiores: CompraPncpLinha[]; semValor: boolean } => {
+  const comValor = compras
+    .filter(temValor)
+    .sort((a, b) => (b.valorEstimado ?? 0) - (a.valorEstimado ?? 0));
+  return comValor.length === 0
+    ? {
+        maiores: compras.slice(0, COMPRAS_NA_LISTA),
+        semValor: compras.length > 0,
+      }
+    : { maiores: comValor.slice(0, COMPRAS_NA_LISTA), semValor: false };
+};
+
 /** Só organiza o que o `@transparencia/db` entrega: nenhuma conta nova. */
 export function buildContratosTceViewModel({
   portalSlug,
@@ -130,18 +165,38 @@ export function buildContratosTceViewModel({
   tce,
   pncp,
   primeiroAnoPncp = null,
+  isCurrentYear = false,
+  comprasAnoAnterior = null,
   compraEmDestaque = null,
   compraNaoEncontrada = false,
 }: Pick<RawContratosTceData, "portalSlug" | "selectedYear" | "pncp"> &
   Partial<
     Pick<
       RawContratosTceData,
-      "primeiroAnoPncp" | "compraEmDestaque" | "compraNaoEncontrada"
+      | "primeiroAnoPncp"
+      | "isCurrentYear"
+      | "comprasAnoAnterior"
+      | "compraEmDestaque"
+      | "compraNaoEncontrada"
     >
   > & {
     tce: ContratosLicitacoesTceDTO;
   }): ContratosTceViewModel {
+  const comprasPncp = pncp?.compras.map(linhaCompra) ?? [];
+  const { maiores, semValor } = escolherMaiores(comprasPncp);
   return {
+    resposta: pncp
+      ? {
+          quantidadeCompras: pncp.totais.quantidadeCompras,
+          isCurrentYear,
+          anoAnterior:
+            comprasAnoAnterior !== null && comprasAnoAnterior > 0
+              ? { ano: selectedYear - 1, quantidadeCompras: comprasAnoAnterior }
+              : null,
+        }
+      : null,
+    maiores,
+    maioresSemValor: semValor,
     portalSlug,
     selectedYear,
     doisTotais: tce.totais.quantidadeValorAConferir > 0,
@@ -152,7 +207,7 @@ export function buildContratosTceViewModel({
     ),
     semContratos: tce.totais.quantidadeContratos === 0,
     pncp,
-    comprasPncp: pncp?.compras.map(linhaCompra) ?? [],
+    comprasPncp,
     semComprasPncp: pncp !== null && pncp.totais.quantidadeCompras === 0,
     ultimoAnoComComprasPncp: pncp?.ultimoAnoComCompras ?? null,
     primeiroAnoPncp,
