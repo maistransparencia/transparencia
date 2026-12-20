@@ -135,3 +135,11 @@ context:
 
 **Manual checks:**
 - Prints antes/depois de `/emendas` (ano fechado, em andamento, sem emenda no ano, sem recebido, cidade sem portal; 390px e desktop); abrir `#emendas-federais` pelo link da home; busca e expansão da tabela dentro de "Para fiscalizar".
+
+## Desvios na implementação
+
+- **Aviso de conferência só na Resposta:** o D4 pedia o aviso detalhado também em "Para fiscalizar"; ficou só como nota da Resposta (`emendas-resposta.tsx`), porque afeta a leitura do número e repeti-lo na mesma página diz a mesma coisa duas vezes. "Para fiscalizar" mantém "Por que os números não batem" e a nota de conciliação.
+- **Link do relator:** aponta para o acórdão da ADPF 854 na base do Senado, com o rótulo "acórdão da ADPF 854" (a notícia do STF devolve 403 a leitores automáticos).
+- **Contagem de emendas:** a Resposta conta as emendas com dinheiro recebido (M) e a lista, todas as pagas no ano (N). Quando M é diferente de N, os textos da lista dizem "M delas com dinheiro recebido em {ano}"; quando são iguais, o texto é simples.
+- **Fonte em cada bloco:** igual ao padrão de Obras e Previdência (a linha de Fonte se repete em cada bloco, além da Resposta).
+- **Loader:** o ano anterior e a frescura da fonte só são buscados quando a página passa o contexto (`isCurrentYear` vindo de `parseLicitacoesContext`); a home não paga a consulta extra.
