@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "../../client";
-import { getMaioresComprasPncp } from "../compras-pncp";
+import {
+  getMaioresComprasPncp,
+  getQuantidadeComprasPncp,
+} from "../compras-pncp";
 
 const PORTAL = "portal_pncp_maiores_teste";
 const OUTRO_PORTAL = "portal_pncp_maiores_outro_teste";
@@ -11,13 +14,14 @@ const compra = (dados: {
   ano?: number;
   estimado: number | null;
   publicacao: string;
+  situacao?: string;
 }) => ({
   portal_slug: dados.portalSlug ?? PORTAL,
   numero_controle_pncp: dados.controle,
   ano: dados.ano ?? 2033,
   objeto: `Objeto ${dados.controle}`,
   modalidade: "pregao_eletronico",
-  situacao_compra: "divulgada_no_pncp",
+  situacao_compra: dados.situacao ?? "divulgada_no_pncp",
   valor_total_estimado: dados.estimado,
   data_publicacao_pncp: dados.publicacao,
   registro_de_precos: false,
@@ -107,6 +111,27 @@ describe("getMaioresComprasPncp", () => {
     expect(todas).toHaveLength(6);
     expect(todas).not.toContain("sem-valor");
     expect(todas).not.toContain("valor-zero");
+  });
+
+  it("compra anulada ou revogada, mesmo enorme, não entra no ranking", async () => {
+    const todas = await controles(20);
+    expect(todas).not.toContain("anulada-enorme");
+    expect(todas).not.toContain("revogada-enorme");
+  });
+
+  it("conta as compras do ano do município, de qualquer situação e valor", async () => {
+    expect(
+      await getQuantidadeComprasPncp({ portalSlug: PORTAL, ano: 2033 }),
+    ).toBe(10);
+    expect(
+      await getQuantidadeComprasPncp({ portalSlug: PORTAL, ano: 2032 }),
+    ).toBe(1);
+    expect(
+      await getQuantidadeComprasPncp({ portalSlug: PORTAL, ano: 1999 }),
+    ).toBe(0);
+    expect(await getQuantidadeComprasPncp({ portalSlug: " ", ano: 2033 })).toBe(
+      0,
+    );
   });
 
   it("respeita o limite pedido", async () => {

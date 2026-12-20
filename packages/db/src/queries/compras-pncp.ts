@@ -443,11 +443,14 @@ export async function getPrimeiroAnoComprasPncp(
   return toNullableNumber(linha?.primeiro_ano);
 }
 
+/** Compra anulada ou revogada não vale como compra: não lidera o ranking das maiores (a lista completa as mostra). */
+const SITUACOES_FORA_DO_RANKING = ["anulada", "revogada"];
+
 /** Quantas compras de "as maiores" a tela mostra; o chamador pode pedir outro número. */
 const MAIORES_COMPRAS_PADRAO = 5;
 
 /**
- * As maiores compras do ano por valor estimado (só com valor > 0), sobre todas as compras do ano, não só as mais
+ * As maiores compras do ano por valor estimado (só com valor > 0, sem anuladas nem revogadas), sobre todas as compras do ano, não só as mais
  * recentes. Empate desempata pelo número de controle. A lista completa (`getComprasPncp`) segue por data e com corte.
  */
 export async function getMaioresComprasPncp({
@@ -464,6 +467,7 @@ export async function getMaioresComprasPncp({
   const linhas = await consultaDeCompras(portalSlug)
     .where("ano", "=", ano)
     .where("valor_total_estimado", ">", 0)
+    .where("situacao_compra", "not in", SITUACOES_FORA_DO_RANKING)
     .orderBy("valor_total_estimado", "desc")
     .orderBy("numero_controle_pncp")
     .limit(limite)
@@ -473,4 +477,22 @@ export async function getMaioresComprasPncp({
     linhas.map((linha) => linha.numero_controle_pncp),
   );
   return linhas.map((linha) => montarCompraPncp(linha, fornecedoresPorCompra));
+}
+
+/** Quantas compras o município tem no ano; consulta só de contagem, para a régua do ano anterior. */
+export async function getQuantidadeComprasPncp({
+  portalSlug,
+  ano,
+}: {
+  portalSlug: string;
+  ano: number;
+}): Promise<number> {
+  if (typeof portalSlug !== "string" || portalSlug.trim() === "") return 0;
+  const linha = await db
+    .selectFrom("fct_pncp_compras")
+    .where("portal_slug", "=", portalSlug)
+    .where("ano", "=", ano)
+    .select(sql<string>`count(*)`.as("quantidade"))
+    .executeTakeFirst();
+  return Number(linha?.quantidade ?? 0);
 }
