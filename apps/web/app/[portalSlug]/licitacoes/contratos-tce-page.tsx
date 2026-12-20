@@ -38,10 +38,16 @@ export function ContratosTcePage({ viewModel }: ContratosTcePageProps) {
           primeiroAno={viewModel.primeiroAnoPncp}
         />
       )}
-      {pncp !== null && temCompras && (
+      {pncp !== null && viewModel.compraNaoEncontrada && !temCompras && (
+        <p role="status" className="caption">
+          Compra não encontrada. O link pode estar desatualizado.
+        </p>
+      )}
+      {pncp !== null && temCompras && viewModel.maiores.length > 0 && (
         <ComprasMaioresSection
           maiores={viewModel.maiores}
           maioresSemValor={viewModel.maioresSemValor}
+          somenteComprasgov={pncp.coberturaCompras === "somente_comprasgov"}
           totalNaTabela={totalNaTabela}
           compraEmDestaque={viewModel.compraEmDestaque}
           compraNaoEncontrada={viewModel.compraNaoEncontrada}

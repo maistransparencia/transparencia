@@ -101,6 +101,7 @@ describe("resposta e maiores compras", () => {
     extra: Partial<Parameters<typeof buildContratosTceViewModel>[0]> = {},
   ) =>
     buildContratosTceViewModel({
+      maioresCompras: [],
       portalSlug: "outra-cidade",
       selectedYear: 2027,
       tce: makeTce(),
@@ -114,23 +115,6 @@ describe("resposta e maiores compras", () => {
       }),
       ...extra,
     });
-
-  it("as 5 maiores por valor estimado; sem valor fica fora", () => {
-    const vm = montar([
-      compraComValor("a", 10),
-      compraComValor("sem", null),
-      compraComValor("zero", 0),
-      ...[50, 40, 30, 20, 60].map((v) => compraComValor(`v${v}`, v)),
-    ]);
-    expect(vm.maiores.map((c) => c.numeroControlePncp)).toEqual([
-      "v60",
-      "v50",
-      "v40",
-      "v30",
-      "v20",
-    ]);
-    expect(vm.maioresSemValor).toBe(false);
-  });
 
   it("com a consulta do ano, as maiores são as dela, mesmo fora da lista carregada", () => {
     const vm = montar([compraComValor("recente", 10)], {
@@ -148,10 +132,18 @@ describe("resposta e maiores compras", () => {
     expect(vm.maioresSemValor).toBe(true);
   });
 
-  it("menos de 5 compras: mostra todas com valor", () => {
-    expect(
-      montar([compraComValor("a", 1), compraComValor("b", 2)]).maiores,
-    ).toHaveLength(2);
+  it("consulta do ano falhou: a lista das maiores some, sem ranking parcial", () => {
+    const vm = montar([compraComValor("a", 10), compraComValor("b", 20)], {
+      maioresCompras: null,
+    });
+    expect(vm.maiores).toEqual([]);
+    expect(vm.maioresSemValor).toBe(false);
+  });
+
+  it("consulta vazia mas há compra com valor carregada (anulada ou revogada): a lista some", () => {
+    const vm = montar([compraComValor("a", 10)], { maioresCompras: [] });
+    expect(vm.maiores).toEqual([]);
+    expect(vm.maioresSemValor).toBe(false);
   });
 
   it("todas sem valor: as mais recentes na ordem da query, com sinal", () => {

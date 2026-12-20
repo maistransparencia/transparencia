@@ -36,6 +36,10 @@ describe("LicitacoesPage sem provedor municipal", () => {
     selectedYear: 2031,
     isCurrentYear: false,
     comprasAnoAnterior: 40,
+    maioresCompras: [
+      makeCompra({ numeroControlePncp: "b", valorEstimado: 30 }),
+      makeCompra({ numeroControlePncp: "a", valorEstimado: 10 }),
+    ],
     tce: makeTce(),
     pncp: makePncp({
       compras: [
@@ -69,11 +73,10 @@ describe("LicitacoesPage sem provedor municipal", () => {
       ),
     ).toBeInTheDocument();
     expect(within(resposta).getByText("Em 2030 foram 40.")).toBeInTheDocument();
+    // O aviso de cobertura abaixo da Resposta basta; a nota curta não o repete.
     expect(
-      within(resposta).getByText(
-        /Só aparecem compras publicadas no ComprasGov/,
-      ),
-    ).toBeInTheDocument();
+      within(resposta).queryByText(/Só aparecem compras publicadas/),
+    ).toBeNull();
     expect(screen.getByTestId("aviso-somente-comprasgov")).toBeInTheDocument();
     expect(screen.getAllByTestId("compra-linha")).toHaveLength(2);
     // Sem tabela no corpo: a tabela vive só em "Para fiscalizar".
@@ -110,6 +113,88 @@ describe("LicitacoesPage sem provedor municipal", () => {
     ).toBeTruthy();
     expect(container.textContent).not.toMatch(/\(PNCP\)/);
     expect(loadLicitacoesMock).not.toHaveBeenCalled();
+  });
+
+  it("sem aviso de cobertura da fonte, a nota curta diz que só entra o ComprasGov", async () => {
+    semProvedorMock.mockResolvedValue(true);
+    loadTceMock.mockResolvedValue(
+      comCompras({
+        pncp: makePncp({
+          compras: [makeCompra()],
+          totais: {
+            quantidadeCompras: 1,
+            valorEstimado: 1,
+            valorHomologado: 0,
+          },
+          coberturaCompras: "somente_comprasgov",
+          avisoCoberturaCompras: null,
+        }),
+      }),
+    );
+    await desenhar();
+    expect(
+      within(screen.getByTestId("compras-resposta")).getByText(
+        /Só aparecem compras publicadas no ComprasGov/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("consulta das maiores falhou: some a lista das maiores, a tabela completa continua", async () => {
+    semProvedorMock.mockResolvedValue(true);
+    loadTceMock.mockResolvedValue(comCompras({ maioresCompras: null }));
+    const { container } = await desenhar();
+    expect(container.querySelector("#maiores-compras")).toBeNull();
+    expect(screen.queryByTestId("compra-linha")).toBeNull();
+    expect(
+      within(
+        container.querySelector("#para-fiscalizar") as HTMLElement,
+      ).getByRole("table"),
+    ).toBeInTheDocument();
+  });
+
+  it("todas sem valor: o título diz 'mais recentes' e a lista qualifica o ComprasGov quando há valor", async () => {
+    semProvedorMock.mockResolvedValue(true);
+    loadTceMock.mockResolvedValue(
+      comCompras({
+        pncp: makePncp({
+          compras: [makeCompra({ valorEstimado: null })],
+          totais: {
+            quantidadeCompras: 1,
+            valorEstimado: 0,
+            valorHomologado: 0,
+          },
+          coberturaCompras: "somente_comprasgov",
+        }),
+        maioresCompras: [],
+      }),
+    );
+    await desenhar();
+    expect(
+      screen.getByRole("heading", {
+        name: "Quais são as compras mais recentes do ano?",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("O valor não foi divulgado nestas compras."),
+    ).toBeInTheDocument();
+  });
+
+  it("com valor em cidade só ComprasGov, a descrição diz 'entre as compras publicadas no ComprasGov'", async () => {
+    semProvedorMock.mockResolvedValue(true);
+    loadTceMock.mockResolvedValue(comCompras());
+    await desenhar();
+    expect(
+      screen.getByText(/entre as compras publicadas no ComprasGov/),
+    ).toBeInTheDocument();
+  });
+
+  it("?compra= inexistente em ano sem compras: mostra o aviso mesmo sem lista", async () => {
+    semProvedorMock.mockResolvedValue(true);
+    loadTceMock.mockResolvedValue(
+      comCompras({ pncp: makePncp(), compraNaoEncontrada: true }),
+    );
+    await desenhar({ compra: "x" });
+    expect(screen.getByText(/Compra não encontrada/)).toBeInTheDocument();
   });
 
   it("ano em andamento: a régua diz que o ano anterior é inteiro", async () => {

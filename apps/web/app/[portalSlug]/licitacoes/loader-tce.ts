@@ -6,6 +6,7 @@ import {
   getContratosLicitacoesTce,
   getMaioresComprasPncp,
   getPrimeiroAnoComprasPncp,
+  getQuantidadeComprasPncp,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
 import { getPostHogServer } from "@/posthog-server";
@@ -32,7 +33,7 @@ export interface RawContratosTceData {
   maioresCompras: CompraPncpDTO[] | null;
   /** O ano pedido é o ano corrente: a Resposta avisa que o ano anterior é inteiro. */
   isCurrentYear: boolean;
-  /** Compras do ano anterior (só `totais`), régua da Resposta; nulo se a consulta falhou. */
+  /** Quantidade de compras do ano anterior, régua da Resposta; nulo se a consulta falhou. */
   comprasAnoAnterior: number | null;
   /** `?compra=` veio na URL e a consulta não achou a compra; a tela avisa e limpa o parâmetro. */
   compraNaoEncontrada: boolean;
@@ -53,6 +54,11 @@ const loadMaioresCached = createCachedDataLoader(
   "licitacoes-pncp-maiores",
 );
 
+const loadQuantidadeCached = createCachedDataLoader(
+  getQuantidadeComprasPncp,
+  "licitacoes-pncp-quantidade",
+);
+
 const loadPrimeiroAnoCached = createCachedDataLoader(
   getPrimeiroAnoComprasPncp,
   "licitacoes-pncp-primeiro-ano",
@@ -71,7 +77,7 @@ export async function loadContratosTceData(
   searchParams: LicitacoesSearchParams & { compra?: string | string[] },
 ): Promise<RawContratosTceData> {
   const tenantSlug = portalSlug.trim();
-  const { selectedYear } = parseLicitacoesContext(searchParams);
+  const { selectedYear, isCurrentYear } = parseLicitacoesContext(searchParams);
   const purchaseFromUrl = Array.isArray(searchParams.compra)
     ? searchParams.compra[0]
     : searchParams.compra;
@@ -98,10 +104,9 @@ export async function loadContratosTceData(
             limit: 1,
           }).catch(reportFailure("licitacoes:pncp-compra"))
         : Promise.resolve(null),
-      loadPncpCached({
+      loadQuantidadeCached({
         portalSlug: tenantSlug,
         ano: selectedYear - 1,
-        limit: 1,
       }).catch(reportFailure("licitacoes:pncp-ano-anterior")),
       loadMaioresCached({ portalSlug: tenantSlug, ano: selectedYear }).catch(
         reportFailure("licitacoes:pncp-maiores"),
@@ -110,8 +115,8 @@ export async function loadContratosTceData(
   return {
     portalSlug: tenantSlug,
     selectedYear,
-    isCurrentYear: selectedYear === new Date().getFullYear(),
-    comprasAnoAnterior: anoAnterior?.totais.quantidadeCompras ?? null,
+    isCurrentYear,
+    comprasAnoAnterior: anoAnterior,
     maioresCompras: maiores,
     tce,
     pncp,

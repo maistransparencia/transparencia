@@ -4,12 +4,14 @@ import { makeCompra, makePncp, makeTce } from "./fixtures-tce";
 const {
   getTceMock,
   getPncpMock,
+  getQuantidadeMock,
   getMaioresMock,
   getPrimeiroAnoMock,
   captureExceptionMock,
 } = vi.hoisted(() => ({
   getTceMock: vi.fn(),
   getPncpMock: vi.fn(),
+  getQuantidadeMock: vi.fn(),
   getMaioresMock: vi.fn(),
   getPrimeiroAnoMock: vi.fn(),
   captureExceptionMock: vi.fn(),
@@ -20,12 +22,13 @@ vi.mock("@transparencia/db", () => ({
   getComprasPncp: getPncpMock,
   getMaioresComprasPncp: getMaioresMock,
   getPrimeiroAnoComprasPncp: getPrimeiroAnoMock,
+  getQuantidadeComprasPncp: getQuantidadeMock,
 }));
 vi.mock("@/posthog-server", () => ({
   getPostHogServer: () => ({ captureException: captureExceptionMock }),
 }));
 vi.mock("./loader", () => ({
-  parseLicitacoesContext: () => ({ selectedYear: 2031 }),
+  parseLicitacoesContext: () => ({ selectedYear: 2031, isCurrentYear: false }),
 }));
 
 const { loadContratosTceData, LIMITE_COMPRAS_PNCP, LIMITE_LISTA_FONTE } =
@@ -35,6 +38,7 @@ describe("loadContratosTceData", () => {
   beforeEach(() => {
     getTceMock.mockReset().mockResolvedValue(makeTce());
     getPncpMock.mockReset().mockResolvedValue(makePncp());
+    getQuantidadeMock.mockReset().mockResolvedValue(0);
     getMaioresMock.mockReset().mockResolvedValue([]);
     getPrimeiroAnoMock.mockReset().mockResolvedValue(2024);
     captureExceptionMock.mockClear();
@@ -73,10 +77,11 @@ describe("loadContratosTceData", () => {
 
   it("sem ?compra= não faz a consulta da compra: só o ano e o ano anterior", async () => {
     const dados = await loadContratosTceData("cidade", { ano: "2031" });
-    expect(getPncpMock).toHaveBeenCalledTimes(2);
-    expect(getPncpMock).toHaveBeenCalledWith(
-      expect.objectContaining({ ano: 2030, limit: 1 }),
-    );
+    expect(getPncpMock).toHaveBeenCalledTimes(1);
+    expect(getQuantidadeMock).toHaveBeenCalledWith({
+      portalSlug: "cidade",
+      ano: 2030,
+    });
     expect(dados.compraEmDestaque).toBeNull();
   });
 
@@ -96,16 +101,12 @@ describe("loadContratosTceData", () => {
   });
 
   it("régua: quantidade do ano anterior; falha da consulta vira nulo", async () => {
-    getPncpMock.mockResolvedValue(
-      makePncp({
-        totais: { quantidadeCompras: 7, valorEstimado: 0, valorHomologado: 0 },
-      }),
-    );
+    getQuantidadeMock.mockResolvedValue(7);
     expect(
       (await loadContratosTceData("cidade", { ano: "2031" }))
         .comprasAnoAnterior,
     ).toBe(7);
-    getPncpMock.mockRejectedValue(new Error("falhou"));
+    getQuantidadeMock.mockRejectedValue(new Error("falhou"));
     expect(
       (await loadContratosTceData("cidade", { ano: "2031" }))
         .comprasAnoAnterior,

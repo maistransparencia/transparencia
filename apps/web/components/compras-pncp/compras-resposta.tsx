@@ -65,7 +65,10 @@ export function ComprasResposta({
       : `Em ${anoAnterior.ano} foram ${fmtNumber(anoAnterior.quantidadeCompras)}.`;
   })();
   const notes = [
-    somenteComprasgov ? TEXTO_SO_COMPRASGOV : null,
+    // O aviso de cobertura logo abaixo já diz isto; a nota só entra quando ele não existe.
+    somenteComprasgov && pncp.avisoCoberturaCompras === null
+      ? TEXTO_SO_COMPRASGOV
+      : null,
     primeiroAno !== null && !somenteComprasgov ? (
       <span key="cobertura" data-testid="aviso-cobertura-pncp">
         Esta lista começa em {primeiroAno}, o primeiro ano em que encontramos

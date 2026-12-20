@@ -143,29 +143,24 @@ const linhaCompra = (compra: CompraPncpDTO): CompraPncpLinha => ({
 const temValor = (compra: CompraPncpLinha): boolean =>
   compra.valorEstimado !== null && compra.valorEstimado > 0;
 
-/** Ordem de exibição, sem conta nova: maior `valorEstimado` primeiro; compra sem valor fica fora do ranking. */
-export const escolherMaiores = (
-  compras: CompraPncpLinha[],
-): { maiores: CompraPncpLinha[]; semValor: boolean } => {
-  const comValor = compras
-    .filter(temValor)
-    .sort((a, b) => (b.valorEstimado ?? 0) - (a.valorEstimado ?? 0));
-  return comValor.length === 0
-    ? {
-        maiores: compras.slice(0, COMPRAS_NA_LISTA),
-        semValor: compras.length > 0,
-      }
-    : { maiores: comValor.slice(0, COMPRAS_NA_LISTA), semValor: false };
-};
-
-/** As maiores vêm da consulta sobre todo o ano; se ela falhou, valem as maiores entre as compras já carregadas. */
+/**
+ * As maiores vêm da consulta sobre todo o ano. Se ela falhou (nulo), a lista some: o que há carregado são só as 500
+ * mais recentes e daria um ranking errado sem aviso. Vazia, só vale o caso "nenhuma compra com valor", que mostra as
+ * mais recentes; se há compra com valor carregada (todas anuladas ou revogadas), a lista também some.
+ */
 const escolherMaioresDoAno = (
   doAno: CompraPncpLinha[] | null,
   carregadas: CompraPncpLinha[],
-): { maiores: CompraPncpLinha[]; semValor: boolean } =>
-  doAno !== null && doAno.length > 0
-    ? { maiores: doAno, semValor: false }
-    : escolherMaiores(carregadas);
+): { maiores: CompraPncpLinha[]; semValor: boolean } => {
+  if (doAno === null) return { maiores: [], semValor: false };
+  if (doAno.length > 0) return { maiores: doAno, semValor: false };
+  return carregadas.some(temValor)
+    ? { maiores: [], semValor: false }
+    : {
+        maiores: carregadas.slice(0, COMPRAS_NA_LISTA),
+        semValor: carregadas.length > 0,
+      };
+};
 
 /** Só organiza o que o `@transparencia/db` entrega: nenhuma conta nova. */
 export function buildContratosTceViewModel({
