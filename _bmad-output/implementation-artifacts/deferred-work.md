@@ -888,4 +888,8 @@ status: open
 - **OG de `/licitacoes` em cidade sem provedor:** `opengraph-image.tsx` lê marts municipais e mostra zeros nessas cidades. Follow-up: condicionar o OG à variante (com mockup da Sally se for desenhar).
 - **Busca do topo:** `LicitacoesSearchBar` não existe na variante sem provedor; a tabela de "Para fiscalizar" mantém a busca própria.
 - **Payload duplicado:** até 500 compras serializadas para a tabela mais as 5 da lista; não medido, só otimizar se pesar.
+- **Modal aberto pela tabela de "Para fiscalizar" não atualiza `?compra=` (limitação aceita):** a tabela abre o modal por estado local (`observarUrl=false`) para não ter dois modais; a lista do corpo, que observa a URL, só conhece as 5 maiores e a compra do deep link, então sincronizar a URL a partir da tabela exigiria passar todas as compras à lista. Compartilhar o link de uma compra aberta pela tabela não funciona; pelo corpo funciona.
+- **Ano corrente do loader:** `isCurrentYear` vem de `parseLicitacoesContext` (`new Date().getFullYear()`, como todos os loaders do projeto, que não têm helper de fuso do Brasil). Perto da virada de ano o servidor em UTC pode divergir por horas; igual ao resto do site.
+- **Compra suspensa continua no ranking das maiores** (só anulada e revogada saem): suspensa pode voltar. A tabela completa mostra a situação de todas.
+- **Régua do ano anterior:** agora é `getQuantidadeComprasPncp` (contagem por `portal_slug` e ano), sem trazer a lista inteira.
 
