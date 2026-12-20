@@ -24,6 +24,7 @@ import {
   PERGUNTA_REMEDIOS,
   respostaArrecadacao,
   respostaEducacao,
+  respostaEmendas,
   respostaExecucaoOrcamento,
   respostaFarmacia,
   respostaObras,
@@ -435,6 +436,74 @@ describe("emendas federais", () => {
       "emendas",
     );
     expect(emendas?.manchete).toBe("Nenhuma emenda paga em 2031");
+  });
+
+  describe("respostaEmendas", () => {
+    const anoAnterior = {
+      ano: 2030,
+      recebidoFavorecido: 12_000_000,
+      quantidadeChegou: 10,
+    };
+
+    it("ano fechado: valor, medida e a régua do ano anterior", () => {
+      const resposta = respostaEmendas({ resumo, anoAnterior });
+      expect(resposta.estado).toBe("com_recebido");
+      expect(resposta.valor).toBe(resposta.manchete);
+      expect(resposta.medida).toContain("em 30 emendas pagas em 2031");
+      expect(resposta.regua).toMatch(/^Em 2030 chegaram /);
+    });
+
+    it("ano em andamento: a régua diz que o ano anterior é inteiro", () => {
+      const resposta = respostaEmendas({
+        resumo,
+        anoAnterior,
+        isCurrentYear: true,
+      });
+      expect(resposta.regua).toContain("no ano inteiro");
+      expect(resposta.regua).toContain("em andamento");
+    });
+
+    it("ano anterior ausente ou sem recebido: só o valor, sem régua nem R$ 0", () => {
+      expect(respostaEmendas({ resumo }).regua).toBeNull();
+      expect(
+        respostaEmendas({
+          resumo,
+          anoAnterior: { ...anoAnterior, quantidadeChegou: 0 },
+        }).regua,
+      ).toBeNull();
+    });
+
+    it("emenda paga e nada recebido: valor traço e a causa", () => {
+      const resposta = respostaEmendas({
+        resumo: { ...resumo, quantidadeChegou: 0 },
+        anoAnterior,
+      });
+      expect(resposta).toMatchObject({ estado: "sem_recebido", valor: "—" });
+      expect(resposta.medida).toBe(
+        "Nenhuma emenda aparece como recebida pela Prefeitura ou por um fundo municipal.",
+      );
+      expect(resposta.regua).toBeNull();
+    });
+
+    it("ano sem pagamento: traço e a frase do ano", () => {
+      const resposta = respostaEmendas({
+        resumo: { ...resumo, quantidadeEmendas: 0, quantidadeChegou: 0 },
+      });
+      expect(resposta).toMatchObject({
+        estado: "sem_pagamento_no_ano",
+        valor: "—",
+      });
+      expect(resposta.medida).toContain("em 2031");
+    });
+
+    it("home e página mostram o mesmo número no mesmo ano e portal", () => {
+      const resposta = respostaEmendas({ resumo, anoAnterior });
+      expect(card(comEmendas(), "emendas")).toMatchObject({
+        pergunta: resposta.pergunta,
+        manchete: resposta.manchete,
+        complemento: resposta.complemento,
+      });
+    });
   });
 });
 

@@ -6,12 +6,14 @@ import type {
   FavorecidoEmendaDTO,
   InstrumentoEmendaDTO,
 } from "@transparencia/db";
-import { toTitleCase } from "@transparencia/ui";
+import { getPartialYearPeriod, toTitleCase } from "@transparencia/ui";
+import type { FonteDaPaginaViewModel } from "@/lib/frescor-fontes";
 import {
   nomeExibicaoFavorecido,
   rotuloCategoriaFavorecido,
   rotuloTipoEmendaFederal,
 } from "@/lib/rotulos-emendas-federais";
+import type { RespostaEmendas } from "@/lib/situacao-cidade";
 import type { RawEmendasFederaisData } from "./loader";
 
 export interface FornecedorEmendaLinha extends FavorecidoEmendaDTO {
@@ -54,7 +56,21 @@ export interface EmendasFederaisViewModel {
   /** Nenhum valor recebido por ente municipal: a tela mostra "—" com a causa, nunca "R$ 0". */
   semRecebido: boolean;
   semEmendas: boolean;
+  /** Resposta do topo, já calculada no servidor; nula sem ano escolhido. */
+  resposta: RespostaEmendas | null;
+  seloFonte: FonteDaPaginaViewModel | null;
+  isCurrentYear: boolean;
+  /** "jan–nov" do arquivo da União no ano em andamento; vazio fora dele. */
+  partialPeriod: string;
+  /** As cinco emendas que mais pesaram no que chegou à Prefeitura (ordenação de exibição). */
+  maiores: EmendaFederalLinha[];
+  /** Quantidade de emendas da lista, por extenso ("1 emenda", "32 emendas"). */
+  quantidadeEmendasTexto: string;
+  /** "M delas com dinheiro recebido em {ano}"; nulo quando todas as emendas da lista receberam (nada a explicar). */
+  quantidadeRecebidaTexto: string | null;
 }
+
+const QUANTIDADE_DE_MAIORES = 5;
 
 /** Nome de parlamentar em maiúsculas e minúsculas (cada autor, se houver mais de um); bancada e comissão aparecem como a fonte traz. */
 const autorDaEmenda = (nome: string | null): string | null => {
@@ -99,9 +115,15 @@ export function buildEmendasFederaisViewModel({
   selectedYear,
   emendas,
   favorecidos,
-}: RawEmendasFederaisData & {
-  emendas: EmendasFederaisDTO;
-}): EmendasFederaisViewModel {
+  isCurrentYear = false,
+  resposta = null,
+  seloFonte = null,
+}: Pick<RawEmendasFederaisData, "portalSlug" | "selectedYear" | "favorecidos"> &
+  Partial<
+    Pick<RawEmendasFederaisData, "isCurrentYear" | "resposta" | "seloFonte">
+  > & {
+    emendas: EmendasFederaisDTO;
+  }): EmendasFederaisViewModel {
   const fornecedoresPorEmenda = (favorecidos?.fornecedores ?? []).reduce(
     (grupos, fornecedor) =>
       grupos.set(fornecedor.codigoEmenda, [
@@ -110,12 +132,8 @@ export function buildEmendasFederaisViewModel({
       ]),
     new Map<string, FornecedorEmendaLinha[]>(),
   );
-  return {
-    portalSlug,
-    selectedYear,
-    emendas,
-    favorecidos,
-    linhas: emendas.emendas.map((emenda) => ({
+  const linhas = emendas.emendas.map(
+    (emenda): EmendaFederalLinha => ({
       ...emenda,
       tipoRotulo: rotuloTipoEmendaFederal(emenda.tipoEmenda),
       autorExibicao: autorDaEmenda(emenda.nomeAutorEmenda),
@@ -128,7 +146,21 @@ export function buildEmendasFederaisViewModel({
         objetoExibicao: textoLegivel(instrumento.objeto),
       })),
       fornecedores: fornecedoresPorEmenda.get(emenda.codigoEmenda) ?? [],
-    })),
+    }),
+  );
+  const quantidade = emendas.totais.quantidadeEmendas;
+  return {
+    portalSlug,
+    selectedYear,
+    emendas,
+    favorecidos,
+    linhas,
+    maiores: linhas
+      .filter((linha) => (linha.recebidoFavorecido ?? 0) > 0)
+      .toSorted(
+        (a, b) => (b.recebidoFavorecido ?? 0) - (a.recebidoFavorecido ?? 0),
+      )
+      .slice(0, QUANTIDADE_DE_MAIORES),
     entesMunicipais: (favorecidos?.entesMunicipais ?? []).map((ente) => ({
       ...ente,
       nomeExibicao: nomeExibicaoFavorecido(
@@ -136,6 +168,17 @@ export function buildEmendasFederaisViewModel({
         "ente_municipal",
       ),
     })),
+    resposta,
+    seloFonte,
+    isCurrentYear,
+    partialPeriod: isCurrentYear
+      ? getPartialYearPeriod(emendas.dataArquivo)
+      : "",
+    quantidadeEmendasTexto: `${quantidade} ${quantidade === 1 ? "emenda" : "emendas"}`,
+    quantidadeRecebidaTexto:
+      emendas.totais.quantidadeChegou === quantidade
+        ? null
+        : `${emendas.totais.quantidadeChegou} delas com dinheiro recebido${selectedYear === undefined ? "" : ` em ${selectedYear}`}`,
     semRecebido: emendas.totais.quantidadeChegou === 0,
     semEmendas: emendas.totais.quantidadeEmendas === 0,
   };

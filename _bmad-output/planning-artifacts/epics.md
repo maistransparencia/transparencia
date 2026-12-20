@@ -5282,6 +5282,8 @@ As a citizen, I want the pension page to answer one plain question first. **AC:*
 
 As a citizen, I want the amendments page in the same grammar. **AC:** comuns da epic; o nome do parlamentar continua visível (decisão registrada na Epic 28).
 
+**Status:** concluída em 2026-12-20. Resposta: quanto dinheiro de emendas federais chegou à cidade no ano (mesmo número da home, calculado por `respostaEmendas`), com o ano anterior como régua; o "pago pela União" virou texto na Explicação; 5 maiores e quem recebeu na Explicação; tabela completa em "Para fiscalizar"; `HeroDoisValores` e sua exceção removidos; autor da emenda visível. Sem dbt. Ver `spec-29-10-emendas.md`.
+
 ### Story 29.11: Farmácia SUS e Radar Cívico
 
 As a citizen, I want these two pages to open like the others. **AC:** comuns da epic, adaptados: na Farmácia a busca de remédio é a Resposta; no Radar, alerta segue linguagem não acusatória (Epic 12) e a lista técnica vai para "Para fiscalizar".
