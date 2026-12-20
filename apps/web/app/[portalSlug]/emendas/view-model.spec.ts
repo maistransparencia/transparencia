@@ -141,4 +141,24 @@ describe("finalidade da emenda", () => {
     expect(viewModel.resposta).toBeNull();
     expect(viewModel.partialPeriod).toBe("");
   });
+
+  it("diz quantas emendas da lista receberam só quando nem todas receberam", () => {
+    const parcial = buildEmendasFederaisViewModel({
+      ...base,
+      selectedYear: 2031,
+      emendas: makeEmendas(),
+      favorecidos: null,
+    });
+    expect(parcial.quantidadeRecebidaTexto).toBe(
+      "1 delas com dinheiro recebido em 2031",
+    );
+    const todas = buildEmendasFederaisViewModel({
+      ...base,
+      emendas: makeEmendas(
+        [emendaMultipla].map((e) => ({ ...e, chegouComBaseNoRecebido: true })),
+      ),
+      favorecidos: null,
+    });
+    expect(todas.quantidadeRecebidaTexto).toBeNull();
+  });
 });

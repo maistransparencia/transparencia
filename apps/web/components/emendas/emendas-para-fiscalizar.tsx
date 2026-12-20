@@ -15,14 +15,20 @@ export function EmendasParaFiscalizar({
   viewModel,
   rodape,
 }: EmendasParaFiscalizarProps) {
-  const { emendas, linhas, favorecidos, quantidadeEmendasTexto } = viewModel;
+  const {
+    emendas,
+    linhas,
+    favorecidos,
+    quantidadeEmendasTexto,
+    quantidadeRecebidaTexto,
+  } = viewModel;
   const { totais, rotulos } = emendas;
   return (
     <ParaFiscalizarSection description="Para conferir cada emenda, quem recebeu e de onde vem cada número.">
       <SectionWithHeader
         id="emendas-lista"
         title="Quais são todas as emendas da cidade?"
-        summary={`Lista com ${quantidadeEmendasTexto}, busca, autor e quem recebeu`}
+        summary={`Lista com ${quantidadeEmendasTexto}${quantidadeRecebidaTexto ? ` (${quantidadeRecebidaTexto})` : ""}, busca, autor e quem recebeu`}
       >
         <div className="space-y-4">
           <p className="caption">

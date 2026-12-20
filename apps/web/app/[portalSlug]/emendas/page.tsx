@@ -45,8 +45,12 @@ export default async function EmendasPage({
 }: EmendasPageProps) {
   const { portalSlug } = await params;
   const titulo = "Emendas federais";
-  const { selectedYear } = parseLicitacoesContext(await searchParams);
-  const dados = await loadEmendasFederaisData(portalSlug, selectedYear);
+  const { selectedYear, isCurrentYear } = parseLicitacoesContext(
+    await searchParams,
+  );
+  const dados = await loadEmendasFederaisData(portalSlug, selectedYear, {
+    isCurrentYear,
+  });
   // Falha da consulta principal: página neutra, sem 404.
   if (!dados.emendas || !dados.resposta) {
     return <SecaoIndisponivel portalSlug={portalSlug} titulo={titulo} />;
@@ -106,6 +110,7 @@ export default async function EmendasPage({
           <EmendasMaioresSection
             maiores={viewModel.maiores}
             totalDeEmendas={emendas.totais.quantidadeEmendas}
+            quantidadeRecebidaTexto={viewModel.quantidadeRecebidaTexto}
             rodape={rodape}
           />
           <EmendasQuemRecebeuSection
@@ -114,6 +119,7 @@ export default async function EmendasPage({
           />
           <EmendasPagoUniaoSection
             pagoEmenda={emendas.totais.pagoEmenda}
+            semRecebido={viewModel.semRecebido}
             ano={viewModel.selectedYear}
             rodape={rodape}
           />

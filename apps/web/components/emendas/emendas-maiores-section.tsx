@@ -10,6 +10,8 @@ export interface EmendasMaioresSectionProps {
   maiores: EmendaFederalLinha[];
   /** Quantas emendas a lista completa tem; "Ver todas" só aparece se há mais que as mostradas. */
   totalDeEmendas: number;
+  /** "M delas com dinheiro recebido em {ano}"; nulo quando a lista inteira recebeu. */
+  quantidadeRecebidaTexto?: string | null;
   rodape: React.ReactNode;
 }
 
@@ -17,6 +19,7 @@ export interface EmendasMaioresSectionProps {
 export function EmendasMaioresSection({
   maiores,
   totalDeEmendas,
+  quantidadeRecebidaTexto = null,
   rodape,
 }: EmendasMaioresSectionProps) {
   if (maiores.length === 0) return null;
@@ -67,6 +70,7 @@ export function EmendasMaioresSection({
           >
             Ver todas as {totalDeEmendas} emendas
           </a>
+          {quantidadeRecebidaTexto ? ` (${quantidadeRecebidaTexto})` : ""}
         </p>
       )}
     </section>

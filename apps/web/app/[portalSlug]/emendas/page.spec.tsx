@@ -96,6 +96,25 @@ describe("EmendasPage", () => {
     expect(container.textContent).not.toMatch(/\(20\d\d–20\d\d\)/);
   });
 
+  it("quando só parte das emendas recebeu, diz o critério da contagem; quando todas, texto simples", async () => {
+    semProvedorMock.mockResolvedValue(false);
+    // makeEmendas() tem 2 emendas, só 1 com dinheiro recebido.
+    loadMock.mockResolvedValue(loaderData(makeEmendas()));
+    const { container, unmount } = render(await EmendasPage(props));
+    expect(container.textContent).toMatch(
+      new RegExp(
+        `Lista com 2 emendas \\(1 delas com dinheiro recebido em ${currentYear}\\)`,
+      ),
+    );
+    unmount();
+    loadMock.mockResolvedValue(
+      loaderData(makeEmendas([emendaComRecebido, emendaComRecebido])),
+    );
+    const todas = render(await EmendasPage(props));
+    expect(todas.container.textContent).toMatch(/Lista com 2 emendas, busca/);
+    expect(todas.container.textContent).not.toMatch(/delas com dinheiro/);
+  });
+
   it("autor da emenda fica visível nas maiores, sem ranking", async () => {
     semProvedorMock.mockResolvedValue(false);
     loadMock.mockResolvedValue(loaderData(makeEmendas()));
@@ -151,7 +170,9 @@ describe("EmendasPage", () => {
         searchParams: Promise.resolve({ ano: "2027" }),
       }),
     );
-    expect(loadMock).toHaveBeenCalledWith("cidade", 2027);
+    expect(loadMock).toHaveBeenCalledWith("cidade", 2027, {
+      isCurrentYear: false,
+    });
     expect(container.textContent).toMatch(/Exercício 2027/);
     expect(container.textContent).not.toMatch(/2017/);
   });

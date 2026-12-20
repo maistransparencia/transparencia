@@ -66,6 +66,8 @@ export interface EmendasFederaisViewModel {
   maiores: EmendaFederalLinha[];
   /** Quantidade de emendas da lista, por extenso ("1 emenda", "32 emendas"). */
   quantidadeEmendasTexto: string;
+  /** "M delas com dinheiro recebido em {ano}"; nulo quando todas as emendas da lista receberam (nada a explicar). */
+  quantidadeRecebidaTexto: string | null;
 }
 
 const QUANTIDADE_DE_MAIORES = 5;
@@ -173,6 +175,10 @@ export function buildEmendasFederaisViewModel({
       ? getPartialYearPeriod(emendas.dataArquivo)
       : "",
     quantidadeEmendasTexto: `${quantidade} ${quantidade === 1 ? "emenda" : "emendas"}`,
+    quantidadeRecebidaTexto:
+      emendas.totais.quantidadeChegou === quantidade
+        ? null
+        : `${emendas.totais.quantidadeChegou} delas com dinheiro recebido${selectedYear === undefined ? "" : ` em ${selectedYear}`}`,
     semRecebido: emendas.totais.quantidadeChegou === 0,
     semEmendas: emendas.totais.quantidadeEmendas === 0,
   };

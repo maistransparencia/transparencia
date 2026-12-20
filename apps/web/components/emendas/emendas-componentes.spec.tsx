@@ -77,6 +77,20 @@ describe("EmendasMaioresSection", () => {
     ).toHaveAttribute("href", "#emendas-lista");
   });
 
+  it("diz o critério da contagem quando só parte das emendas recebeu", () => {
+    render(
+      <EmendasMaioresSection
+        maiores={viewModel.maiores}
+        totalDeEmendas={9}
+        quantidadeRecebidaTexto="6 delas com dinheiro recebido em 2031"
+        rodape={rodape}
+      />,
+    );
+    expect(
+      screen.getByText(/6 delas com dinheiro recebido em 2031/),
+    ).toBeInTheDocument();
+  });
+
   it("sem emenda recebida, o bloco não existe", () => {
     const { container } = render(
       <EmendasMaioresSection maiores={[]} totalDeEmendas={2} rodape={rodape} />,
@@ -94,6 +108,14 @@ describe("EmendasPagoUniaoSection", () => {
     expect(
       screen.getByText(/outro critério e não se soma/),
     ).toBeInTheDocument();
+  });
+
+  it("sem nada recebido pela Prefeitura, não diz 'mesmo com dinheiro já recebido'", () => {
+    const { container } = render(
+      <EmendasPagoUniaoSection pagoEmenda={1500} semRecebido rodape={rodape} />,
+    );
+    expect(container.textContent).toMatch(/outro critério/);
+    expect(container.textContent).not.toMatch(/dinheiro já recebido/);
   });
 
   it("zero: não escreve R$ 0", () => {

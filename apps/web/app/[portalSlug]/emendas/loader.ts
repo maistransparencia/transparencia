@@ -51,10 +51,17 @@ const reportFailure =
     return null;
   };
 
-/** Sem ano escolhido (só para saber se a cidade tem emendas em algum ano), nada além da consulta principal é buscado. */
+/** Contexto da página `/emendas`; só com ele o loader busca o ano anterior e a frescura da fonte (a home não precisa). */
+export interface EmendasPageContext {
+  /** Vem de `parseLicitacoesContext`, o mesmo do seletor de ano. */
+  isCurrentYear: boolean;
+}
+
+/** Sem ano escolhido (só para saber se a cidade tem emendas em algum ano), ou sem o contexto da página, nada além da consulta principal e dos favorecidos é buscado. */
 export async function loadEmendasFederaisData(
   portalSlug: string,
   selectedYear?: number,
+  pageContext?: EmendasPageContext,
 ): Promise<RawEmendasFederaisData> {
   const tenantSlug = portalSlug.trim();
   const params = { portalSlug: tenantSlug, ano: selectedYear };
@@ -69,7 +76,7 @@ export async function loadEmendasFederaisData(
         }).catch(reportFailure("emendas:federais-ano-anterior")),
     selectedYear === undefined ? [] : loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
-  const isCurrentYear = selectedYear === new Date().getFullYear();
+  const isCurrentYear = pageContext?.isCurrentYear ?? false;
   return {
     portalSlug: tenantSlug,
     selectedYear,
@@ -78,7 +85,7 @@ export async function loadEmendasFederaisData(
     isCurrentYear,
     anoAnterior,
     resposta:
-      emendas && selectedYear !== undefined
+      emendas && selectedYear !== undefined && pageContext
         ? respostaEmendas({
             resumo: {
               ano: selectedYear,
