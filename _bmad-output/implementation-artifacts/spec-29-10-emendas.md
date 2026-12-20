@@ -2,7 +2,7 @@
 title: 'Emendas: quanto dinheiro de emendas federais chegou à cidade?, na anatomia nova'
 type: 'feature'
 created: '2026-12-17'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0
