@@ -2,7 +2,7 @@
 title: 'Licitações nas cidades sem portal próprio: as 5 maiores compras no corpo'
 type: 'feature'
 created: '2026-12-20'
-status: 'ready-for-dev'
+status: 'done'
 baseline_commit: ''
 route: 'dispatch'
 review_loop_iteration: 0
