@@ -5304,6 +5304,8 @@ So that it reads like the page of cities that have a portal.
 
 **Dependências:** 29.3.
 
+**Status:** concluída em 2026-12-21. Resposta "Quantas compras a Prefeitura publicou em {ano}?" com o ano anterior como régua; as 5 maiores compras do ano vêm de todas as compras do ano por valor (`getMaioresComprasPncp`, sem anuladas e revogadas); tabela completa em "Para fiscalizar" com layout próprio no celular; aviso de cobertura do ComprasGov logo abaixo da Resposta. Sem dbt. Ver `spec-29-13-licitacoes-cidades-sem-portal-as-5-maiores-no-corpo.md`.
+
 ### Story 29.14: Home: Card de Licitações e Contratos
 
 As a citizen opening the portal,  
