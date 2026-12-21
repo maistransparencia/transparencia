@@ -50,15 +50,15 @@ describe("Pessoal, Receitas e Orçamento no padrão Divisórias", () => {
     },
   );
 
-  it("pessoal usa IndicatorPanel, receitas e orçamento usam o destaque; receitas e orçamento usam SectionHeader do UI", () => {
+  it("pessoal usa IndicatorPanel; receitas e orçamento usam o destaque no AnswerBlock do UI", () => {
     const [pessoal, receitas, orcamento] = ARQUIVOS.map((a) => a.fonte);
     expect(pessoal).toContain('data-testid="pessoal-destaque"');
     expect(pessoal).toContain("<IndicatorPanel>");
-    expect(receitas).toContain('data-testid="receitas-destaque"');
-    expect(orcamento).toContain('data-testid="orcamento-destaque"');
+    expect(receitas).toContain('testId="receitas-destaque"');
+    expect(orcamento).toContain('testId="orcamento-destaque"');
     for (const pagina of [receitas, orcamento]) {
       expect(pagina).toMatch(
-        /import \{[^}]*\bSectionHeader\b[^}]*\} from "@transparencia\/ui"/,
+        /import \{[^}]*\bAnswerBlock\b[^}]*\} from "@transparencia\/ui"/,
       );
     }
   });

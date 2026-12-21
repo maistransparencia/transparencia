@@ -16,13 +16,8 @@ function makeFonte(overrides: Record<string, unknown> = {}) {
     totalPrevisto: 1800,
     totalArrecadado: 1550,
     pctPropria: 58,
-    pctArrecadado: 0.86,
     alertaDependencia: false,
     totalPctChange: 5,
-    emendasTotalArrecadado: 0,
-    emendasTotalEmpenhado: 0,
-    emendasPixArrecadado: 0,
-    emendasIndividuaisArrecadado: 0,
     fpmArrecadado: 0,
     icmsArrecadado: 0,
     issIptuArrecadado: 0,
@@ -39,6 +34,30 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
       entidadesIds: undefined,
     },
     fonte: makeFonte(),
+    emendasReceitas: null,
+    emendasCadastro: {
+      totalAutorizado: 0,
+      totalEmpenhado: 0,
+      totalRecebidoFundo: 0,
+      totalReceitaPossivel: 0,
+      taxaEmpenho: 0,
+      maiorEmenda: 0,
+      lista: [],
+    },
+    emendasEstaduais: {
+      ano: null,
+      situacao: "sem_fonte",
+      fontes: [],
+      emendas: [],
+      totalChegaPrefeitura: 0,
+      totalEstadoExecuta: 0,
+      totalOrganizacao: 0,
+      totalNaoIdentificado: 0,
+      totalIndicado: 0,
+      posicaoExecucao: null,
+    },
+    comparacaoReceitaEstadual: null,
+    fontesEmendas: [],
     frescorFontes: [
       {
         fonte: "portal_municipal",
@@ -53,7 +72,7 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
 }
 
 describe("buildReceitasViewModel", () => {
-  it("repassa a origem das entradas fora do orçamento à linha correspondente", () => {
+  it("separa as entradas fora do orçamento das origens com previsão", () => {
     const origem = [
       {
         categoria: "imposto_renda_retido",
@@ -62,8 +81,27 @@ describe("buildReceitasViewModel", () => {
       },
     ];
     const vm = buildReceitasViewModel(makeRaw({ origemExtra: origem }));
-    const linha = vm.origensData.find((item) => item.semPrevisao);
-    expect(linha?.origem).toEqual(origem);
+    expect(vm.origensData.map((item) => item.fonte)).toEqual([
+      "Transferências da União",
+      "Transferências do Estado",
+      "Receita própria",
+    ]);
+    expect(vm.entradasForaOrcamento?.origem).toEqual(origem);
+  });
+
+  it("sem entradas fora do orçamento não há item de fiscalização", () => {
+    const vm = buildReceitasViewModel(
+      makeRaw({
+        fonte: { ...makeRaw().fonte, receitaExtraOrcamentariaArrecadado: 0 },
+      }),
+    );
+    expect(vm.entradasForaOrcamento).toBeNull();
+  });
+
+  it("monta a resposta com pergunta no passado e percentual com 1 casa", () => {
+    const { resposta } = buildReceitasViewModel(makeRaw());
+    expect(resposta.pergunta).toBe("Quanto dinheiro entrou em 2024?");
+    expect(resposta.percentualTexto).toBe("86,1%");
   });
 
   it("usa valores zerados quando não há fonte de receita disponível", () => {
@@ -135,16 +173,17 @@ describe("buildReceitasViewModel", () => {
     expect(transferenciasUniao?.pctRealizado).toBe(0);
   });
 
-  it("mapeia emendasTotalEmpenhado corretamente a partir do loader", () => {
+  it("esconde o bloco de emendas quando não há emenda em nenhum estágio", () => {
     const vm = buildReceitasViewModel(
-      makeRaw({ fonte: makeFonte({ emendasTotalEmpenhado: 75000 }) }),
+      makeRaw({ emendasReceitas: { temEmendas: false } }),
     );
-    expect(vm.rec.emendasTotalEmpenhado).toBe(75000);
+    expect(vm.emendasReceitas).toBeNull();
   });
 
-  it("usa 0 como fallback para emendasTotalEmpenhado quando ausente", () => {
-    const vm = buildReceitasViewModel(makeRaw({ fonte: undefined }));
-    expect(vm.rec.emendasTotalEmpenhado).toBe(0);
+  it("repassa o bloco de emendas quando há emenda", () => {
+    const emendasReceitas = { temEmendas: true, ano: 2024 };
+    const vm = buildReceitasViewModel(makeRaw({ emendasReceitas }));
+    expect(vm.emendasReceitas).toBe(emendasReceitas);
   });
 
   it("resolve cardDependencia como null quando não há alertas de dependência", () => {
@@ -177,9 +216,7 @@ describe("buildReceitasViewModel", () => {
     );
     expect(vm.cardDependencia).not.toBeNull();
     expect(vm.cardDependencia?.tipoAnomalia).toBe("dependencia_transferencias");
-    expect(vm.cardDependencia?.titulo).toBe(
-      "Dependência de Transferências Externas",
-    );
+    expect(vm.cardDependencia?.titulo).toBe("Pouca receita própria");
     expect(vm.cardDependencia?.valorObservadoFormatted).toBe("5%");
     expect(vm.cardDependencia?.valorEsperadoFormatted).toBe("10%");
   });

@@ -1,5 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import type { ServidorDivergenciaCadastralDTO } from "@transparencia/db";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   type PessoalRegimeItem,
@@ -45,17 +44,11 @@ describe("PessoalRegimeSection Component", () => {
   });
 
   it("renderiza cabeçalho, contagem total e volume financeiro", () => {
-    render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2026}
-        portalSlug="porciuncula-rj"
-      />,
-    );
+    render(<PessoalRegimeSection data={mockData} ano={2026} />);
 
     expect(
       screen.getByRole("heading", {
-        name: /Quadro e Folha por Regime Jurídico/i,
+        name: /Quantos servidores a Prefeitura tem e de que tipo\\?/i,
       }),
     ).toBeInTheDocument();
 
@@ -66,70 +59,19 @@ describe("PessoalRegimeSection Component", () => {
     expect(screen.getByText(/4,0\s*mi/i)).toBeInTheDocument();
   });
 
-  it("renderiza nota de auditoria cívica data-driven quando totalDivergencias > 0", () => {
+  it("renderiza abertura e rodapé dados pela página e não traz mais o alerta de vínculos", () => {
     render(
       <PessoalRegimeSection
         data={mockData}
         ano={2026}
-        portalSlug="porciuncula-rj"
-        totalDivergencias={187}
+        abertura={<p>indicadores da abertura</p>}
+        rodape={<p>linha de fonte</p>}
       />,
     );
 
-    expect(screen.getByText(/Vínculos reclassificados/i)).toBeInTheDocument();
-    expect(screen.getByText(/187 servidores/i)).toBeInTheDocument();
-
-    const linkLei = screen.getByRole("link", {
-      name: /Art\. 37 da Constituição Federal/i,
-    });
-    expect(linkLei).toBeInTheDocument();
-    expect(linkLei).toHaveAttribute(
-      "href",
-      "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art37",
-    );
-    expect(linkLei).toHaveAttribute("target", "_blank");
-    expect(linkLei).toHaveAttribute("rel", "noopener noreferrer");
-  });
-
-  it("renderiza no singular quando totalDivergencias é 1", () => {
-    render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2022}
-        portalSlug="porciuncula-rj"
-        totalDivergencias={1}
-      />,
-    );
-
-    expect(screen.getByText(/Vínculos reclassificados/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 servidor aparece/i)).toBeInTheDocument();
-  });
-
-  it("não exibe a nota de auditoria cívica quando totalDivergencias é 0 ou ausente", () => {
-    const { rerender } = render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2025}
-        portalSlug="porciuncula-rj"
-        totalDivergencias={0}
-      />,
-    );
-
-    expect(
-      screen.queryByText(/Auditoria Cívica: Vínculos reclassificados/i),
-    ).not.toBeInTheDocument();
-
-    rerender(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2025}
-        portalSlug="porciuncula-rj"
-      />,
-    );
-
-    expect(
-      screen.queryByText(/Auditoria Cívica: Vínculos reclassificados/i),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("indicadores da abertura")).toBeInTheDocument();
+    expect(screen.getByText("linha de fonte")).toBeInTheDocument();
+    expect(screen.queryByText(/Vínculos reclassificados/i)).toBeNull();
   });
 
   it("renderiza cards individuais para cada categoria com métricas", () => {
@@ -165,32 +107,6 @@ describe("PessoalRegimeSection Component", () => {
     expect(screen.getByText("500 servidores")).toBeInTheDocument();
   });
 
-  it("renderiza botão ShowYourWorkButton quando portalSlug é fornecido", () => {
-    render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2025}
-        portalSlug="porciuncula-rj"
-      />,
-    );
-
-    expect(
-      screen.getAllByRole("button", {
-        name: /opções de auditoria/i,
-      }).length,
-    ).toBeGreaterThan(0);
-  });
-
-  it("não renderiza ShowYourWorkButton quando portalSlug não é fornecido", () => {
-    render(<PessoalRegimeSection data={mockData} ano={2025} />);
-
-    expect(
-      screen.queryByRole("button", {
-        name: /opções de auditoria/i,
-      }),
-    ).not.toBeInTheDocument();
-  });
-
   it("renderiza badges de variação YoY ao lado de profissionais e volume em folha", () => {
     const dataComVariacao: PessoalRegimeItem[] = [
       {
@@ -210,46 +126,5 @@ describe("PessoalRegimeSection Component", () => {
 
     expect(screen.getByText("+4% vs 2024")).toBeInTheDocument();
     expect(screen.getByText("+8.5% vs 2024")).toBeInTheDocument();
-  });
-
-  it("renderiza botão de auditoria e abre modal com tabela de servidores divergentes", () => {
-    const mockServidoresDivergentes: ServidorDivergenciaCadastralDTO[] = [
-      {
-        matricula: "12345",
-        cargo: "Assessor Técnico",
-        orgaoNome: "Gabinete do Prefeito",
-        categoriaRegime: "comissionado",
-        categoriaFuncional: "Comissionado",
-        vinculo: "Estatutário",
-        formaProvimento: "Nomeação em Comissão",
-        proventos: 4500,
-      },
-    ];
-
-    render(
-      <PessoalRegimeSection
-        data={mockData}
-        ano={2026}
-        portalSlug="porciuncula-rj"
-        totalDivergencias={1}
-        servidoresDivergentes={mockServidoresDivergentes}
-      />,
-    );
-
-    const btn = screen.getByRole("button", {
-      name: /ver detalhes \(1\)/i,
-    });
-    expect(btn).toBeInTheDocument();
-
-    fireEvent.click(btn);
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByText("Servidores com vínculo reclassificado — 2026"),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("12345").length).toBeGreaterThanOrEqual(1);
-    expect(
-      screen.getAllByText("Assessor Técnico").length,
-    ).toBeGreaterThanOrEqual(1);
   });
 });

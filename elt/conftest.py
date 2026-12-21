@@ -1,6 +1,8 @@
+import json
 import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Iterator
 from urllib.parse import urlparse
@@ -172,6 +174,15 @@ def _run_dbt(pg_url: str, *args: str) -> subprocess.CompletedProcess:
     )
 
 
+# Fixed once per session so the pharmacy alarm calendar does not depend on the midnight rollover during a run.
+FARMACIA_REFERENCE_DATE = date.today()
+
+
+@pytest.fixture(scope="session")
+def farmacia_reference_date() -> date:
+    return FARMACIA_REFERENCE_DATE
+
+
 @pytest.fixture(scope="session")
 def pg():
     with testing.postgresql.Postgresql() as pg:
@@ -190,7 +201,12 @@ def engine(pg):
     # dbt cria staging/intermediate (views) em public e marts (views em test_mode) em analytics
     _run_dbt(pg_url, "deps")
     _run_dbt(pg_url, "seed")
-    _run_dbt(pg_url, "run", "--vars", '{"test_mode": true}')
+    _run_dbt(
+        pg_url,
+        "run",
+        "--vars",
+        json.dumps({"test_mode": True, "farmacia_sus_data_referencia": FARMACIA_REFERENCE_DATE.isoformat()}),
+    )
     return eng
 
 

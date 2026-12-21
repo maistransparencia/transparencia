@@ -220,6 +220,7 @@ describe("ordem dos temas", () => {
       arrecadacao: true,
       despesa: true,
       caixa: true,
+      licitacoes: true,
     });
     expect(vereditos.map((item) => item.tema)).toEqual([...TEMAS_VEREDITO]);
   });

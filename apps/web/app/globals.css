@@ -126,6 +126,8 @@
 }
 
 @theme inline {
+  /* Largura de leitura: texto corrido nunca passa disso (DESIGN.md, `measure`). */
+  --container-measure: 85ch;
   --color-page: var(--page);
   --color-ink: var(--ink);
   --color-onink: var(--onink);
@@ -332,7 +334,7 @@ h3,
 }
 
 @utility lead {
-  max-width: 65ch;
+  max-width: var(--container-measure);
   color: var(--mute);
 }
 

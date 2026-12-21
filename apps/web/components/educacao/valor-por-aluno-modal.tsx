@@ -1,8 +1,8 @@
 "use client";
 
-import { fmtCurrency, ModalDialog } from "@transparencia/ui";
+import { CardRodape, fmtCurrency, ModalDialog } from "@transparencia/ui";
 import type { ValorPorAlunoView } from "@/app/[portalSlug]/educacao/view-model";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { FONTE_SIOPE, NOTA_DECLARACAO, NOTA_INFLACAO } from "./educacao-textos";
 
@@ -26,7 +26,7 @@ export function ValorPorAlunoModal({
       maxWidth="3xl"
       showShareButton={false}
       footer={
-        <LinhaLeiEFonte
+        <CardRodape
           source={
             <>
               <LeiLink label={FONTE_SIOPE} url={FONTES_OFICIAIS.siope.url} />,

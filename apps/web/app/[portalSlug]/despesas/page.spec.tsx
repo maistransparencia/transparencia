@@ -88,12 +88,10 @@ describe("DespesasPage", () => {
     const element = await DespesasPage(props);
     render(element);
 
-    expect(
-      screen.getByText("Despesas & Controle de Gastos"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Despesas")).toBeInTheDocument();
     expect(screen.getByText("Reservado (empenhado)")).toBeInTheDocument();
     expect(
-      screen.getByText("Gastos que merecem acompanhamento"),
+      screen.getByText("Os gastos que a população mais acompanha subiram?"),
     ).toBeInTheDocument();
     expect(screen.getAllByText("Combustíveis & Frotas").length).toBeGreaterThan(
       0,
@@ -191,7 +189,7 @@ describe("DespesasPage", () => {
     expect(screen.getByText("Fornecedor X")).toBeInTheDocument();
   });
 
-  it("ordena as seções: resumo, áreas, fornecedores, acompanhamento, dívidas", async () => {
+  it("ordena as seções: resumo, áreas, fornecedores, acompanhamento e, no fim, Para fiscalizar", async () => {
     loadDespesasDataMock.mockResolvedValue(
       makeRaw({
         areasPorFuncao: [
@@ -219,10 +217,12 @@ describe("DespesasPage", () => {
       (h) => h.textContent,
     );
     expect(titulos).toEqual([
-      "Para quais áreas o dinheiro foi",
-      "Quem mais recebeu",
-      "Gastos que merecem acompanhamento",
-      "Dívidas de anos anteriores",
+      expect.stringMatching(/^Quanto a Prefeitura (já )?pagou em \d{4}\?$/),
+      "Para onde foi o dinheiro?",
+      "Quem mais recebeu da Prefeitura?",
+      "Os gastos que a população mais acompanha subiram?",
+      "Para fiscalizar",
+      "Quanto a Prefeitura ainda deve de anos anteriores?",
     ]);
     expect(
       screen.getByText(
@@ -230,8 +230,8 @@ describe("DespesasPage", () => {
       ),
     ).toBeInTheDocument();
     const destaque = screen.getByTestId("despesas-resumo-destaque");
-    expect(destaque).toHaveTextContent("Dinheiro que saiu (pago) em");
-    expect(destaque).toHaveTextContent("70,00%");
+    expect(destaque).toHaveTextContent(/Quanto a Prefeitura (já )?pagou em/);
+    expect(destaque).toHaveTextContent("70,0%");
     expect(screen.getByText("Empresa A")).toBeInTheDocument();
   });
 
@@ -264,19 +264,94 @@ describe("DespesasPage", () => {
     expect(screen.queryByText("Quem mais recebeu")).not.toBeInTheDocument();
   });
 
-  it("mostra o selo da fonte nas seções e some quando a fonte não vem no DTO", async () => {
+  it("mostra a linha de fonte no fim dos blocos e some quando a fonte não vem no DTO", async () => {
     loadDespesasDataMock.mockResolvedValue(makeRaw());
     const { unmount } = render(await DespesasPage(props));
-    expect(screen.getAllByTestId("selo-fonte").length).toBeGreaterThanOrEqual(
-      2,
+    const linhas = screen.getAllByTestId("card-rodape");
+    expect(linhas.length).toBeGreaterThanOrEqual(2);
+    expect(linhas[0]).toHaveTextContent(
+      "Fonte: sistema contábil da Prefeitura · verificado em 12/11/2026",
     );
     expect(
-      screen.getAllByRole("link", { name: "Como atualizamos" })[0],
-    ).toHaveAttribute("href", "/portal_x/como-atualizamos");
+      screen.queryByRole("link", { name: "Como atualizamos" }),
+    ).not.toBeInTheDocument();
     unmount();
 
     loadDespesasDataMock.mockResolvedValue(makeRaw({ frescorFontes: [] }));
     render(await DespesasPage(props));
-    expect(screen.queryByTestId("selo-fonte")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("card-rodape")).not.toBeInTheDocument();
+  });
+
+  it("com fonte atrasada, mostra o aviso uma única vez, no topo", async () => {
+    loadDespesasDataMock.mockResolvedValue(
+      makeRaw({
+        frescorFontes: [
+          {
+            fonte: "portal_municipal",
+            descricaoDados: "sistema contábil da Prefeitura",
+            frequenciaEsperada: "diaria",
+            ultimaColetaEm: "2026-10-01T08:00:00.000Z",
+            situacao: "coleta_atrasada",
+          },
+        ],
+      }),
+    );
+    render(await DespesasPage(props));
+    const avisos = screen.getAllByText(/Não conseguimos verificar/);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0].closest("header")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Como atualizamos" }),
+    ).toHaveAttribute("href", "/portal_x/como-atualizamos");
+  });
+
+  describe("âncora do Radar (#gastos-em-outros)", () => {
+    const opacidadeContabil = {
+      portalSlug: "porciuncula-rj",
+      ano: 2026,
+      exercicioAtual: {
+        portalSlug: "porciuncula-rj",
+        ano: 2026,
+        totalEmpenhos: 500,
+        empenhosResidual99: 280,
+        empenhosDesvioSensivel99: 120,
+        taxaEmpenhosOpacidadePct: 56,
+        totalPago: 10000000,
+        pagoResidual99: 5640000,
+        pagoDesvioSensivel99: 3200000,
+        taxaValorOpacidadePct: 56.4,
+        taxaDesvioSensivelPct: 56.74,
+        classificacaoRisco: "critico",
+      },
+      historico: [],
+      topElementos: [],
+      topCredores: [],
+      limiares: { limiteAtencaoPct: 15, limiteCriticoPct: 30 },
+      basesLegais: [],
+    };
+
+    it("existe dentro de Para fiscalizar, recolhido, e abre ao chegar pelo link do Radar", async () => {
+      loadDespesasDataMock.mockResolvedValue(makeRaw({ opacidadeContabil }));
+      window.location.hash = "#gastos-em-outros";
+
+      const { container } = render(await DespesasPage(props));
+
+      const item = container.querySelector(
+        "#para-fiscalizar #gastos-em-outros",
+      );
+      expect(item).toBeInTheDocument();
+      expect(item?.querySelector("details")).toHaveAttribute("open");
+      window.location.hash = "";
+    });
+
+    it("sem o hash, o item fica recolhido", async () => {
+      loadDespesasDataMock.mockResolvedValue(makeRaw({ opacidadeContabil }));
+
+      const { container } = render(await DespesasPage(props));
+
+      expect(
+        container.querySelector("#gastos-em-outros details"),
+      ).not.toHaveAttribute("open");
+    });
   });
 });

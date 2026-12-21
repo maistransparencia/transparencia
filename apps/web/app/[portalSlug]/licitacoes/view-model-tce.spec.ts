@@ -92,3 +92,107 @@ describe("buildContratosTceViewModel", () => {
     expect(viewModel.ultimoAnoComComprasPncp).toBe(2030);
   });
 });
+
+describe("resposta e maiores compras", () => {
+  const compraComValor = (id: string, valorEstimado: number | null) =>
+    makeCompra({ numeroControlePncp: id, valorEstimado });
+  const montar = (
+    compras: ReturnType<typeof makeCompra>[],
+    extra: Partial<Parameters<typeof buildContratosTceViewModel>[0]> = {},
+  ) =>
+    buildContratosTceViewModel({
+      maioresCompras: [],
+      portalSlug: "outra-cidade",
+      selectedYear: 2027,
+      tce: makeTce(),
+      pncp: makePncp({
+        compras,
+        totais: {
+          quantidadeCompras: compras.length,
+          valorEstimado: 0,
+          valorHomologado: 0,
+        },
+      }),
+      ...extra,
+    });
+
+  it("com a consulta do ano, as maiores são as dela, mesmo fora da lista carregada", () => {
+    const vm = montar([compraComValor("recente", 10)], {
+      maioresCompras: [compraComValor("antiga-maior", 900000)],
+    });
+    expect(vm.maiores.map((c) => c.numeroControlePncp)).toEqual([
+      "antiga-maior",
+    ]);
+    expect(vm.maioresSemValor).toBe(false);
+  });
+
+  it("consulta do ano vazia com compras sem valor: as mais recentes, com sinal", () => {
+    const vm = montar([compraComValor("a", null)], { maioresCompras: [] });
+    expect(vm.maiores.map((c) => c.numeroControlePncp)).toEqual(["a"]);
+    expect(vm.maioresSemValor).toBe(true);
+  });
+
+  it("consulta do ano falhou: a lista das maiores some, sem ranking parcial", () => {
+    const vm = montar([compraComValor("a", 10), compraComValor("b", 20)], {
+      maioresCompras: null,
+    });
+    expect(vm.maiores).toEqual([]);
+    expect(vm.maioresSemValor).toBe(false);
+  });
+
+  it("consulta vazia mas há compra com valor carregada (anulada ou revogada): a lista some", () => {
+    const vm = montar([compraComValor("a", 10)], { maioresCompras: [] });
+    expect(vm.maiores).toEqual([]);
+    expect(vm.maioresSemValor).toBe(false);
+  });
+
+  it("todas sem valor: as mais recentes na ordem da query, com sinal", () => {
+    const vm = montar(
+      ["a", "b", "c", "d", "e", "f"].map((id) => compraComValor(id, null)),
+    );
+    expect(vm.maiores.map((c) => c.numeroControlePncp)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+    ]);
+    expect(vm.maioresSemValor).toBe(true);
+  });
+
+  it("resposta usa o total do ano, não o tamanho da lista cortada", () => {
+    const vm = buildContratosTceViewModel({
+      portalSlug: "x",
+      selectedYear: 2017,
+      tce: makeTce(),
+      pncp: makePncp({
+        compras: [compraComValor("a", 1)],
+        comprasTruncadas: true,
+        totais: {
+          quantidadeCompras: 730,
+          valorEstimado: 0,
+          valorHomologado: 0,
+        },
+      }),
+      comprasAnoAnterior: 650,
+      isCurrentYear: true,
+    });
+    expect(vm.resposta).toEqual({
+      quantidadeCompras: 730,
+      isCurrentYear: true,
+      anoAnterior: { ano: 2016, quantidadeCompras: 650 },
+    });
+  });
+
+  it("ano anterior ausente ou sem compras: só o número", () => {
+    expect(montar([compraComValor("a", 1)]).resposta?.anoAnterior).toBeNull();
+    expect(
+      montar([compraComValor("a", 1)], { comprasAnoAnterior: 0 }).resposta
+        ?.anoAnterior,
+    ).toBeNull();
+  });
+
+  it("consulta falha: sem resposta", () => {
+    expect(montar([], { pncp: null }).resposta).toBeNull();
+  });
+});

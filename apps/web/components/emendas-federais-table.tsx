@@ -7,16 +7,15 @@ import {
   fmtCurrency,
   fmtDate,
 } from "@transparencia/ui";
-import { ExternalLink } from "lucide-react";
 import type {
   EmendaFederalLinha,
   FornecedorEmendaLinha,
   InstrumentoEmendaLinha,
 } from "@/app/[portalSlug]/emendas/view-model";
+import { AusenciaTexto } from "@/components/emendas/ausencia-texto";
 import {
   AVISO_AUTOR_E_FINALIDADE,
   mesEAno,
-  type TextoAusencia,
   textoAutorNaoRegistrado,
   textoFinalidadeNaoRegistrada,
 } from "@/lib/rotulos-emendas-federais";
@@ -30,28 +29,11 @@ export interface EmendasFederaisTableProps {
 
 const SEM_VALOR = "—";
 
-/** Texto da ausência de um dado; quando há link oficial, ele abre em outra aba (regra de leis e normas citadas). */
-function Ausencia({ texto, ancora, href }: TextoAusencia) {
-  const [antes, depois] = ancora ? texto.split(ancora) : [texto, ""];
-  return (
-    <span className="caption">
-      {antes}
-      {ancora && href && (
-        <a href={href} target="_blank" rel="noopener noreferrer">
-          {ancora}
-          <ExternalLink className="ml-1 inline h-3 w-3" aria-hidden="true" />
-        </a>
-      )}
-      {depois}
-    </span>
-  );
-}
-
 const autorNaoRegistrado = (row: EmendaFederalLinha) => (
-  <Ausencia {...textoAutorNaoRegistrado(row.tipoEmenda)} />
+  <AusenciaTexto {...textoAutorNaoRegistrado(row.tipoEmenda)} />
 );
 const finalidadeNaoRegistrada = (row: EmendaFederalLinha) => (
-  <Ausencia {...textoFinalidadeNaoRegistrada(row.tipoEmenda)} />
+  <AusenciaTexto {...textoFinalidadeNaoRegistrada(row.tipoEmenda)} />
 );
 
 /** Lista de emendas com busca; autor, valores e quem recebeu cada emenda ficam no detalhe expansível da linha. */
@@ -178,6 +160,12 @@ export function EmendasFederaisTable({
                 <dt className="eyebrow">Ano da emenda</dt>
                 <dd>{row.ano}</dd>
               </div>
+              {row.ultimoMesRecebimento && (
+                <div>
+                  <dt className="eyebrow">Último repasse recebido em</dt>
+                  <dd>{mesEAno(row.ultimoMesRecebimento)}</dd>
+                </div>
+              )}
               <div>
                 <dt className="eyebrow">{rotuloPago}</dt>
                 <dd>

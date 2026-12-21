@@ -8,9 +8,14 @@ models:
         enforced: true
     tests:
       - dbt_utils.expression_is_true:
-          name: fct_contratos_servicos_empenhado_gte_liquidado
+          name: fct_contratos_servicos_empenhado_gte_liquidado_base_empenhado
+          # Na mesma base: entregue <= reservado. O liquidado do caixa (com restos) pode passar do reservado, por isso nao entra aqui.
           arguments:
-            expression: "total_empenhado >= total_liquidado"
+            expression: "total_empenhado >= total_liquidado_base_empenhado"
+      - dbt_utils.expression_is_true:
+          name: fct_contratos_servicos_liquidado_base_gte_pago_base
+          arguments:
+            expression: "total_liquidado_base_empenhado >= total_pago_base_empenhado"
       - dbt_utils.expression_is_true:
           name: fct_contratos_servicos_liquidado_gte_pago
           arguments:
@@ -78,6 +83,50 @@ models:
       - name: total_pago
         data_type: numeric(15, 2)
         tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: total_liquidado_base_empenhado
+        description: "Liquidado (entregue) na mesma base do total_empenhado: só o exercício do ano e, sem empenho do ano, os restos a pagar. O total_liquidado é o caixa do ano (exercício + restos)."
+        data_type: numeric(15, 2)
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: total_pago_base_empenhado
+        description: "Pago na mesma base do total_empenhado (ver total_liquidado_base_empenhado). O total_pago é o caixa do ano (exercício + restos)."
+        data_type: numeric(15, 2)
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+      - name: origem_reservado
+        description: "De onde vem o total_empenhado (e a mesma base de liquidado e pago): exercicio (empenho do ano) ou restos_a_pagar (sem empenho do ano, restos de anos anteriores); sem_empenho quando não há nenhum."
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['exercicio', 'restos_a_pagar', 'sem_empenho']
+      - name: vinculo_reservado
+        description: "Como o total_empenhado chegou ao contrato: processo (empenhos com o número da licitação do contrato) ou fornecedor (empenhos sem o número, rateados entre os contratos do fornecedor: estimativa); sem_empenho quando não há nenhum."
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['processo', 'fornecedor', 'sem_empenho']
+      - name: total_pago_restos_sem_processo
+        description: "Parte do total_pago (caixa do ano) que veio de restos a pagar do fornecedor sem número do processo, rateada entre os contratos dele; zero quando o contrato não casa pela licitação. Marca que o pago não bate com a tabela de empenhos do processo."
+        data_type: numeric(15, 2)
+        constraints:
+          - type: not_null
+        tests:
+          - not_null
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
                 min_value: 0
@@ -150,7 +199,7 @@ unit_tests:
           - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", fornecedor_cpf_cnpj: "11.816.706/0001-42", fornecedor_nome: "L.PHILIPPE CONSTRUCOES LTDA", empenhado_liquido: 10615123.41, liquidado: 500776.48, pago: 22034.17 }
     expect:
       rows:
-        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2937/24", fornecedor_nome: "L.PHILIPPE CONSTRUCOES LTDA", fornecedor_cnpj: "11.816.706/0001-42", objeto_descricao: "Obras de esgotamento", data_inicio: "2024-06-21", vencimento_atual: "2026-06-21", total_empenhado: 10615123.41, total_liquidado: 500776.48, total_pago: 22034.17 }
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2937/24", fornecedor_nome: "L.PHILIPPE CONSTRUCOES LTDA", fornecedor_cnpj: "11.816.706/0001-42", objeto_descricao: "Obras de esgotamento", data_inicio: "2024-06-21", vencimento_atual: "2026-06-21", total_empenhado: 10615123.41, total_liquidado: 500776.48, total_pago: 22034.17, origem_reservado: "restos_a_pagar" }
 
   - name: test_descarte_contratos_sem_datas
     description: "Valida se contratos que não possuem nem data_inicio nem vencimento_atual cadastrados são descartados do resultado final"
@@ -198,3 +247,33 @@ unit_tests:
 
 
 
+
+  - name: test_entregue_e_pago_na_mesma_base_do_reservado
+    description: "Com empenho do ano, entregue e pago da mesma base usam só o exercício; o caixa do ano (com restos) continua em total_liquidado e total_pago, e o reservado não sobe por causa dos restos"
+    model: fct_contratos_servicos_vigentes
+    given:
+      - input: ref('fct_contratos')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2025, contrato_numero: "0100/25", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", objeto: "Coleta", objeto_completo: null, data_inicio: "2025-01-01", vencimento_atual: "2027-12-31", valor_contrato: 3000000.00, empenhado: 1717000.00 }
+      - input: ref('fct_despesas')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "exercicio", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", empenhado_liquido: 1717000.00, liquidado: 793000.00, pago: 476000.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", fornecedor_cpf_cnpj: "22.222.222/0001-22", fornecedor_nome: "FORNECEDOR MESMA BASE LTDA", empenhado_liquido: 0.00, liquidado: 1600000.00, pago: 592000.00 }
+    expect:
+      rows:
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "0100/25", total_empenhado: 1717000.00, total_liquidado: 2393000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, origem_reservado: "exercicio", vinculo_reservado: "fornecedor", total_pago_restos_sem_processo: 0.00, status_execucao: "em_execucao" }
+
+  - name: test_caixa_inclui_restos_sem_licitacao
+    description: "Contrato com licitação: o caixa do ano soma os restos a pagar do fornecedor sem número de licitação (rateados pelo fornecedor); a mesma base do reservado continua só com o exercício"
+    model: fct_contratos_servicos_vigentes
+    given:
+      - input: ref('fct_contratos')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2024, contrato_numero: "2893/24", licitacao_numero: "000231/23", fornecedor_cpf_cnpj: "33.333.333/0001-33", fornecedor_nome: "FORNECEDOR COM RESTOS LTDA", objeto: "Obra", objeto_completo: null, data_inicio: "2024-06-01", vencimento_atual: "2027-12-31", valor_contrato: 3000000.00, empenhado: 1717000.00 }
+      - input: ref('fct_despesas')
+        rows:
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "exercicio", licitacao_numero: "000231/23", fornecedor_cpf_cnpj: "33.333.333/0001-33", fornecedor_nome: "FORNECEDOR COM RESTOS LTDA", empenhado_liquido: 1717000.00, liquidado: 793000.00, pago: 476000.00 }
+          - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, fonte: "restos_a_pagar", licitacao_numero: null, fornecedor_cpf_cnpj: "33.333.333/0001-33", fornecedor_nome: "FORNECEDOR COM RESTOS LTDA", empenhado_liquido: 592000.00, liquidado: 592000.00, pago: 592000.00 }
+    expect:
+      rows:
+        - { portal_slug: "porciuncula-rj", empresa_id: "7", ano: 2026, contrato_numero: "2893/24", total_empenhado: 1717000.00, total_liquidado: 1385000.00, total_pago: 1068000.00, total_liquidado_base_empenhado: 793000.00, total_pago_base_empenhado: 476000.00, vinculo_reservado: "processo", total_pago_restos_sem_processo: 592000.00 }

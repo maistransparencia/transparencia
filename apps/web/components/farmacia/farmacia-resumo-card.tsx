@@ -14,7 +14,7 @@ const LINK_LEI_CLASS =
 export interface FarmaciaResumoCardProps {
   status: StatusFarmaciaCard;
   detailUrl: string;
-  /** Texto do requerimento de fiscalização (usado só em `apagao`). */
+  /** Texto do pedido de informação (usado só em `apagao`). */
   requerimento?: string;
   /** Texto de compartilhamento no WhatsApp (usado só em `apagao`). */
   textoWhatsApp?: string;

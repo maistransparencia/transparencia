@@ -2,9 +2,7 @@ import { sql } from "kysely";
 import { dbWrite } from "../client";
 
 export type FeedbackReportType =
-  | "erro_tecnico"
-  | "inconsistencia_dados"
-  | "sugestao";
+  "erro_tecnico" | "inconsistencia_dados" | "sugestao";
 
 export interface FeedbackReportInput {
   portalSlug?: string | null;

@@ -1,0 +1,142 @@
+version: 2
+
+models:
+  - name: fct_farmacia_sistema_por_dia
+    description: "Série diária, por UF, de quantos municípios enviam estoque a cada sistema de origem (horus, si_bnafar, sem_estoque, sistema_nao_informado): a última coleta estadual de cada dia. Por código da UF, sem portal_slug. O raw é append-only, então a série acumula sozinha."
+    config:
+      contract:
+        enforced: true
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [codigo_uf, data_coleta, sigla_sistema_origem]
+    columns:
+      - name: codigo_uf
+        data_type: text
+        constraints:
+          - type: not_null
+      - name: data_coleta
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: sigla_sistema_origem
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - accepted_values:
+              values: [horus, si_bnafar, sem_estoque, sistema_nao_informado]
+              config:
+                severity: warn
+      - name: total_municipios_no_sistema
+        data_type: integer
+        constraints:
+          - type: not_null
+      - name: total_municipios_uf
+        data_type: integer
+        constraints:
+          - type: not_null
+
+  - name: fct_farmacia_sistema_por_portal_dia
+    description: "Sistema de origem do estoque de cada portal em cada dia de coleta, pela posição de estoque mais nova conhecida no dia (horus, si_bnafar, ambos_sistemas, sistema_nao_informado ou sem_estoque). Posição antiga de outro sistema não define o sistema."
+    config:
+      contract:
+        enforced: true
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [portal_slug, data_coleta]
+    columns:
+      - name: portal_slug
+        data_type: text
+        constraints:
+          - type: not_null
+      - name: codigo_uf
+        data_type: text
+      - name: data_coleta
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: status_coleta
+        data_type: text
+      - name: total_registros_estoque
+        data_type: integer
+      - name: mensagem_erro
+        data_type: text
+      - name: sigla_sistema_origem
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - accepted_values:
+              values: [horus, si_bnafar, ambos_sistemas, sistema_nao_informado, sem_estoque]
+              config:
+                severity: warn
+      - name: data_posicao_mais_recente
+        data_type: date
+
+  - name: fct_farmacia_alarme_leitura
+    description: "Alarme interno (sem tela do cidadão) por portal e dia: coleta_falhou, trocou_de_sistema, cidade_parou_de_enviar ou normal, nessa precedência. É indício de leitura, não conclusão sobre o município. Limite de defasagem: var farmacia_sus_limite_dias_defasagem; tolerância sem coleta: var farmacia_sus_dias_tolerancia_sem_coleta."
+    config:
+      contract:
+        enforced: true
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [portal_slug, data_coleta]
+    columns:
+      - name: portal_slug
+        data_type: text
+        constraints:
+          - type: not_null
+      - name: codigo_uf
+        data_type: text
+      - name: data_coleta
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: causa_alarme
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - accepted_values:
+              values: [normal, coleta_falhou, cidade_parou_de_enviar, trocou_de_sistema]
+      - name: dias_sem_enviar_estoque
+        data_type: integer
+      - name: sistema_atual
+        data_type: text
+      - name: sistema_anterior
+        data_type: text
+
+  - name: fct_farmacia_alarme_uf
+    description: "Alarme interno (sem tela do cidadão) por UF e dia: coleta_falhou (todos os portais da UF falharam), queda_em_grupo (a parcela de portais sem enviar estoque subiu pelo menos o limiar da var farmacia_sus_limiar_queda_em_grupo frente a 7 dias antes, com o mínimo de portais da var farmacia_sus_minimo_portais_queda_em_grupo; é indício de causa externa aos municípios, não conclusão) ou normal. Coleta que falhou nunca vira queda_em_grupo."
+    config:
+      contract:
+        enforced: true
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [codigo_uf, data_coleta]
+    columns:
+      - name: codigo_uf
+        data_type: text
+        constraints:
+          - type: not_null
+      - name: data_coleta
+        data_type: date
+        constraints:
+          - type: not_null
+      - name: causa_alarme_uf
+        data_type: text
+        constraints:
+          - type: not_null
+        tests:
+          - accepted_values:
+              values: [normal, coleta_falhou, queda_em_grupo]
+      - name: total_portais
+        data_type: integer
+      - name: total_portais_coleta_falhou
+        data_type: integer
+      - name: total_portais_parou_de_enviar
+        data_type: integer
+      - name: percentual_portais_parou_de_enviar
+        data_type: numeric
+      - name: percentual_portais_parou_de_enviar_semana_anterior
+        data_type: numeric

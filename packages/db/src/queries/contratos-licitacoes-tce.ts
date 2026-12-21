@@ -9,8 +9,7 @@ import {
 export { PADRAO_OBJETO_COM_DADO_PESSOAL, TEXTO_OBJETO_NAO_EXIBIDO };
 
 export type MotivoValorAConferir =
-  | "valor_contrato_zerado"
-  | "pago_acima_da_escala";
+  "valor_contrato_zerado" | "pago_acima_da_escala";
 
 /** Só pessoa jurídica (CNPJ, sem CPF no nome) traz nome e documento; o restante é pessoa física e não expõe nenhum dos dois. */
 export type TipoFornecedorTce = "pessoa_juridica" | "pessoa_fisica";

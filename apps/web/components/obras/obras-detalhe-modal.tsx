@@ -168,7 +168,7 @@ export function ObrasDetalheModal({
       }
     >
       <div className="space-y-6 py-1">
-        {/* Banner especial para Obra Paralisada com fundamentação legal */}
+        {/* Banner especial para obra parada com fundamentação legal */}
         {viewModel.isParalisada && (
           <div
             data-testid="modal-alerta-paralisada"
@@ -179,7 +179,7 @@ export function ObrasDetalheModal({
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-danger-text text-sm font-bold">
-                    Atenção Cívica: Obra Paralisada
+                    Obra parada
                   </span>
                   <span className="border-danger-fill bg-page text-danger-text rounded-sm border px-2 py-0.5 text-xs font-medium">
                     Registro oficial em: {viewModel.dataParalisacaoFormatada}

@@ -61,7 +61,7 @@ export function DespesasAreasSection({
               <span className="text-ink text-sm font-medium">
                 {area.nome}
                 <span className="numeric text-mute2 ml-2 text-left text-xs">
-                  {fmtPercent(area.percentualEtapa)}
+                  {fmtPercent(area.percentualEtapa, 1)}
                 </span>
               </span>
               <span className="text-ink flex items-center gap-2 text-right text-sm tabular-nums">

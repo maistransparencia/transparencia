@@ -15,18 +15,44 @@ import Link from "next/link";
 import type React from "react";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 
+/** O contrato começou antes do primeiro ano com dados (o portal guarda só alguns exercícios). */
+function dadosComecamDepois(contrato: ContratoDetalhesData): boolean {
+  if (!contrato.dataInicio || contrato.anoInicioDados === undefined) {
+    return false;
+  }
+  return Number(contrato.dataInicio.slice(0, 4)) < contrato.anoInicioDados;
+}
+
+/** Leitura de "entregue e não pago": conta normal, sem tom de atraso. */
+export const NOTA_ENTREGUE_NAO_PAGO =
+  "Serviço já conferido, à espera do pagamento, que costuma vir depois.";
+
 /**
  * Contrato do portal municipal ou de fonte oficial: os campos de execução (saldo, percentual e
  * status) só existem no municipal e aparecem como "—" quando ausentes.
  */
 export type ContratoDetalhesData = Omit<
   ContratoServicoVigente,
-  "saldoPendente" | "percentualPago" | "statusExecucao"
+  | "saldoPendente"
+  | "percentualPago"
+  | "statusExecucao"
+  | "totalLiquidadoBaseEmpenhado"
+  | "totalPagoBaseEmpenhado"
+  | "entregueNaoPago"
+  | "origemReservado"
+  | "vinculoReservado"
 > &
   Partial<
     Pick<
       ContratoServicoVigente,
-      "saldoPendente" | "percentualPago" | "statusExecucao"
+      | "saldoPendente"
+      | "percentualPago"
+      | "statusExecucao"
+      | "totalLiquidadoBaseEmpenhado"
+      | "totalPagoBaseEmpenhado"
+      | "entregueNaoPago"
+      | "origemReservado"
+      | "vinculoReservado"
     >
   > & {
     /** Pago muito acima do valor do contrato: selo "Valor em conferência". */
@@ -60,18 +86,23 @@ export function ContratoDetalhesModal({
 }: ContratoDetalhesModalProps) {
   if (!contrato || !isOpen) return null;
 
+  // Aditivo negativo (supressão) também muda o valor contratado.
+  const temAditivo = (contrato.valorAditado ?? 0) !== 0;
+
   const handleLicitacaoClick = () => {
     const licNum = contrato.licitacaoNumero;
     if (!licNum) return;
     const contratoNum = contrato.contratoNumero;
     const contratoAno = contrato.ano;
     const targetLicAno = contrato.licitacaoAno || contratoAno;
+    // O número do processo se repete entre entidades no mesmo ano; a do contrato desfaz a dúvida.
+    const entidade = contrato.empresaId;
 
     if (typeof window !== "undefined") {
       const isLicitacoesPage = window.location.pathname.endsWith("/licitacoes");
 
       if (!isLicitacoesPage) {
-        const targetUrl = `/${portalSlug || "portal"}/licitacoes?numero=${encodeURIComponent(licNum)}${targetLicAno ? `&ano=${targetLicAno}` : ""}#licitacoes-em-andamento`;
+        const targetUrl = `/${portalSlug || "portal"}/licitacoes?numero=${encodeURIComponent(licNum)}${targetLicAno ? `&ano=${targetLicAno}` : ""}${entidade ? `&entidade=${encodeURIComponent(entidade)}` : ""}#licitacoes-em-andamento`;
         BProgress.start();
         onClose();
         window.location.href = targetUrl;
@@ -84,6 +115,11 @@ export function ContratoDetalhesModal({
       url.searchParams.set("numero", licNum);
       if (targetLicAno) {
         url.searchParams.set("ano", String(targetLicAno));
+      }
+      if (entidade) {
+        url.searchParams.set("entidade", entidade);
+      } else {
+        url.searchParams.delete("entidade");
       }
       url.hash = "licitacoes-em-andamento";
       window.history.pushState({}, "", url.pathname + url.search + url.hash);
@@ -98,6 +134,7 @@ export function ContratoDetalhesModal({
             numero: licNum,
             portalSlug,
             ano: targetLicAno,
+            empresaId: entidade,
             fromContrato: {
               contratoNumero: contratoNum,
               ano: contratoAno,
@@ -339,88 +376,224 @@ export function ContratoDetalhesModal({
           </div>
         </div>
 
-        {/* Bloco 3: Grid de Métricas Fiscais e Execução Financeira */}
-        <div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3>Execução Financeira e Orçamentária</h3>
-            {contrato.valorContrato !== undefined &&
-              contrato.valorContrato > 0 && (
-                <div className="border-brand/30 bg-brand/10 flex max-w-full flex-wrap items-baseline gap-1.5 rounded-md border px-3 py-1 text-right">
-                  <span className="text-brand text-[11px] font-semibold tracking-wider uppercase">
-                    Valor Contratado:
-                  </span>
-                  <span className="numeric text-brand text-left text-base font-bold tabular-nums sm:text-lg">
-                    {fmtCurrency(contrato.valorContrato)}
-                  </span>
-                </div>
-              )}
-          </div>
-          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4">
-            <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
-              <span className="text-mute2 text-xs font-medium">Empenhado</span>
-              <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
-                {fmtCurrency(contrato.totalEmpenhado)}
-              </p>
-            </div>
+        {/* Bloco 3: execução financeira em duas faixas, a vida do contrato e o ano */}
+        <div className="space-y-4">
+          <h3>Execução Financeira e Orçamentária</h3>
 
-            <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
-              <span className="text-mute2 text-xs font-medium">Liquidado</span>
-              <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
-                {fmtCurrency(contrato.totalLiquidado)}
-              </p>
-            </div>
-
-            <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
-              <span className="text-mute2 text-xs font-medium">Pago</span>
-              <p className="numeric text-ok-text mt-1 text-left text-base font-semibold tabular-nums">
-                {fmtCurrency(contrato.totalPago)}
-              </p>
-            </div>
-
-            <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
-              <span className="text-mute2 text-xs font-medium">
-                Saldo Pendente
-              </span>
-              <p className="numeric text-warn-text mt-1 text-left text-base font-semibold tabular-nums">
-                {contrato.saldoPendente === undefined
-                  ? "—"
-                  : fmtCurrency(contrato.saldoPendente)}
-              </p>
-            </div>
-          </div>
-
-          {/* Barra de Progresso e Percentual Pago */}
-          <div className="border-line bg-line2 mt-4 rounded-md border p-4">
-            <div className="mb-2 flex items-center justify-between text-xs">
-              <span className="text-ink font-semibold">
-                Percentual Pago da Despesa
-              </span>
-              <span className="numeric text-ink text-left text-sm font-semibold tabular-nums">
-                {contrato.percentualPago === undefined
-                  ? "—"
-                  : fmtPercent(contrato.percentualPago)}
-              </span>
-            </div>
-            {contrato.percentualPago !== undefined && (
-              <div className="bg-line h-2.5 w-full overflow-hidden rounded-full">
-                <div
-                  className="bg-ok-fill h-full rounded-full transition-all duration-300"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, contrato.percentualPago || 0))}%`,
-                  }}
-                />
+          {contrato.valorContrato !== undefined &&
+            contrato.valorContrato > 0 && (
+              <div
+                className="border-brand/30 bg-brand/10 rounded-md border p-4"
+                data-testid="contrato-valor-contratado"
+              >
+                <p className="eyebrow">
+                  {temAditivo
+                    ? "Valor contratado com aditivos"
+                    : "Valor contratado"}
+                </p>
+                <p className="numeric text-brand mt-1 text-left text-lg font-bold tabular-nums">
+                  {fmtCurrency(
+                    contrato.valorContratadoComAditivos ??
+                      contrato.valorContrato + (contrato.valorAditado ?? 0),
+                  )}
+                </p>
+                {temAditivo && (
+                  <>
+                    <p className="caption mt-1">
+                      Original {fmtCurrency(contrato.valorContrato)} · aditivos{" "}
+                      {fmtCurrency(contrato.valorAditado ?? 0)}
+                    </p>
+                    <p className="caption mt-1">
+                      Soma do valor original com os aditivos informados pela
+                      Prefeitura.
+                    </p>
+                  </>
+                )}
               </div>
             )}
-            {contrato.valorAditado !== undefined &&
-              contrato.valorAditado > 0 && (
-                <p className="text-mute2 mt-2.5 text-xs">
-                  Valor Aditado:{" "}
-                  <strong className="text-ink font-semibold">
-                    {fmtCurrency(contrato.valorAditado)}
-                  </strong>
+
+          {contrato.totalEmpenhadoDesdeInicio !== undefined &&
+            contrato.anoInicioDados !== undefined && (
+              <section
+                aria-label={`Desde o início do contrato até ${contrato.ano}`}
+                className="border-line rounded-md border p-4"
+                data-testid="contrato-desde-inicio"
+              >
+                <h4>Desde o início do contrato até {contrato.ano}</h4>
+                <dl className="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
+                  <div>
+                    <dt className="eyebrow">Reservado</dt>
+                    <dd className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
+                      {fmtCurrency(contrato.totalEmpenhadoDesdeInicio)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="eyebrow">Pago</dt>
+                    <dd className="numeric text-ok-text mt-1 text-left text-base font-semibold tabular-nums">
+                      {fmtCurrency(contrato.totalPagoDesdeInicio ?? 0)}
+                    </dd>
+                  </div>
+                </dl>
+                {contrato.percentualPagoDoContratado !== undefined && (
+                  <div className="mt-3 space-y-1.5">
+                    <div
+                      className="bg-line h-2.5 w-full overflow-hidden rounded-full"
+                      role="progressbar"
+                      aria-label="Pago sobre o valor contratado com aditivos"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.min(
+                        100,
+                        Math.max(0, contrato.percentualPagoDoContratado),
+                      )}
+                    >
+                      <div
+                        className="bg-ok-fill h-full rounded-full"
+                        style={{
+                          width: `${Math.min(100, Math.max(0, contrato.percentualPagoDoContratado))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="caption">
+                      {fmtPercent(contrato.percentualPagoDoContratado)} do valor
+                      contratado{temAditivo ? " com aditivos" : ""} já foi pago.
+                    </p>
+                    {contrato.percentualPagoDoContratado > 100 && (
+                      <p className="caption">
+                        O pago passa do valor contratado. Pode faltar algum
+                        aditivo nos dados; vale consultar o contrato.
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div className="mt-3 space-y-1">
+                  {dadosComecamDepois(contrato) && (
+                    <p className="caption">
+                      Os dados começam em {contrato.anoInicioDados}.
+                    </p>
+                  )}
+                  {contrato.desdeInicioEstimado && (
+                    <p className="caption">
+                      Inclui valores ligados ao contrato pelo fornecedor quando
+                      o empenho não traz o número do processo; nesses casos, o
+                      valor é uma estimativa.
+                      {contrato.totalEmpenhadoDesdeInicioPeloProcesso !==
+                        undefined &&
+                        ` Só pelo número do processo, o reservado é ${fmtCurrency(contrato.totalEmpenhadoDesdeInicioPeloProcesso)}.`}
+                    </p>
+                  )}
+                  {contrato.pagoIncluiRestosSemProcesso && (
+                    <p className="caption">
+                      A tabela do processo soma só o que traz o número do
+                      processo. Aqui entram também as contas de anos anteriores
+                      (restos a pagar), que chegam sem esse número.
+                    </p>
+                  )}
+                  <p className="caption">
+                    O valor entregue aparece só ano a ano: nos restos a pagar,
+                    os dados não separam o que já tinha sido entregue antes.
+                  </p>
+                </div>
+              </section>
+            )}
+
+          <section
+            aria-label={`Só em ${contrato.ano}`}
+            className="border-line rounded-md border p-4"
+            data-testid="contrato-so-no-ano"
+          >
+            <h4>Só em {contrato.ano}</h4>
+            <div className="mt-3 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 sm:gap-4">
+              <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                <span className="text-mute2 text-xs font-medium">
+                  {contrato.origemReservado === "restos_a_pagar"
+                    ? "Reservado em anos anteriores"
+                    : "Reservado"}
+                </span>
+                <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
+                  {fmtCurrency(contrato.totalEmpenhado)}
                 </p>
+                {contrato.origemReservado === "restos_a_pagar" && (
+                  <p className="caption mt-1">
+                    Sem reserva nova em {contrato.ano}: são contas de anos
+                    anteriores (restos a pagar).
+                  </p>
+                )}
+              </div>
+
+              <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                <span className="text-mute2 text-xs font-medium">Entregue</span>
+                <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
+                  {fmtCurrency(
+                    contrato.totalLiquidadoBaseEmpenhado ??
+                      contrato.totalLiquidado,
+                  )}
+                </p>
+              </div>
+
+              <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                <span className="text-mute2 text-xs font-medium">Pago</span>
+                <p className="numeric text-ok-text mt-1 text-left text-base font-semibold tabular-nums">
+                  {fmtCurrency(
+                    contrato.totalPagoBaseEmpenhado ?? contrato.totalPago,
+                  )}
+                </p>
+              </div>
+
+              {contrato.entregueNaoPago !== undefined ? (
+                <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                  <span className="text-mute2 text-xs font-medium">
+                    Entregue e não pago
+                  </span>
+                  <p className="numeric text-ink mt-1 text-left text-base font-semibold tabular-nums">
+                    {fmtCurrency(contrato.entregueNaoPago)}
+                  </p>
+                  <p className="caption mt-1">{NOTA_ENTREGUE_NAO_PAGO}</p>
+                </div>
+              ) : (
+                <div className="border-line bg-page min-w-0 rounded-md border p-3.5">
+                  <span className="text-mute2 text-xs font-medium">
+                    Saldo Pendente
+                  </span>
+                  <p className="numeric text-warn-text mt-1 text-left text-base font-semibold tabular-nums">
+                    {contrato.saldoPendente === undefined
+                      ? "—"
+                      : fmtCurrency(contrato.saldoPendente)}
+                  </p>
+                </div>
               )}
-          </div>
+            </div>
+
+            <div className="border-line bg-line2 mt-4 rounded-md border p-4">
+              <div className="mb-2 flex items-center justify-between text-xs">
+                <span className="text-ink font-semibold">
+                  Pago sobre o reservado em {contrato.ano}
+                </span>
+                <span className="numeric text-ink text-left text-sm font-semibold tabular-nums">
+                  {contrato.percentualPago === undefined
+                    ? "—"
+                    : fmtPercent(contrato.percentualPago)}
+                </span>
+              </div>
+              {contrato.percentualPago !== undefined && (
+                <div className="bg-line h-2.5 w-full overflow-hidden rounded-full">
+                  <div
+                    className="bg-ok-fill h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, contrato.percentualPago || 0))}%`,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+            <p className="caption mt-3">Valores de {contrato.ano}.</p>
+            {contrato.vinculoReservado === "fornecedor" && (
+              <p className="caption mt-1">
+                Valor estimado: este fornecedor tem empenhos sem o número do
+                processo, repartidos entre os contratos dele.
+              </p>
+            )}
+          </section>
         </div>
       </div>
     </ModalDialog>

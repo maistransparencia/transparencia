@@ -2,11 +2,7 @@ import type React from "react";
 import { cn } from "../utils/cn";
 
 export type BadgeVariant =
-  | "default"
-  | "accent"
-  | "warning"
-  | "danger"
-  | "success";
+  "default" | "accent" | "warning" | "danger" | "success";
 
 export interface BadgeProps
   extends Omit<React.ComponentPropsWithoutRef<"span">, "children"> {

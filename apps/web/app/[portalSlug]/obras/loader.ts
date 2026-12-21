@@ -5,6 +5,14 @@ import {
   type SituacaoObraFiltro,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
+import {
+  buildSourceSeal,
+  loadSourceFreshnessOrEmpty,
+} from "@/lib/frescor-fontes";
+import { seloDeObras } from "@/lib/resumo-cidade";
+import { respostaObras } from "@/lib/situacao-cidade";
+
+const FONTE_OBRAS = "obrasgov";
 
 export interface ObrasSearchParams {
   ano?: string;
@@ -70,10 +78,11 @@ export async function fetchRawObrasCoreData(
 ) {
   const tenantSlug = requirePortalSlug(portalSlug);
 
-  const [portalConfig, resumo, obras] = await Promise.all([
+  const [portalConfig, resumo, obras, frescorFontes] = await Promise.all([
     getPortalConfig(tenantSlug),
     getResumoObrasPorPortal(tenantSlug, { ano: selectedYear }),
     getObrasPorPortal(tenantSlug, { ano: selectedYear }),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   return {
@@ -81,6 +90,15 @@ export async function fetchRawObrasCoreData(
     portalConfig,
     resumo,
     obras,
+    /** Nula sem nenhuma obra no ano; igual ao card da home. */
+    resposta:
+      resumo.totalObras > 0
+        ? respostaObras({
+            resumoObras: resumo,
+            selo: seloDeObras(resumo, selectedYear, new Date().getFullYear()),
+          })
+        : null,
+    seloFonte: buildSourceSeal(frescorFontes, FONTE_OBRAS, tenantSlug),
   };
 }
 

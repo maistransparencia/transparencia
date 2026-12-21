@@ -1,133 +1,138 @@
+import { getPartialYearPeriod } from "@transparencia/ui";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { TIPOS_ANOMALIA_MONITORADOS } from "@/lib/radar-url";
+import {
+  type RespostaRadar,
+  respostaRadar,
+  resumoRadar,
+} from "@/lib/situacao-cidade";
 import { buildRadarCivicoCards, type RadarCivicoCardItem } from "../view-model";
 import type { loadRadarData } from "./loader";
 
 type RadarRawData = Awaited<ReturnType<typeof loadRadarData>>;
 
-export interface RadarAnoSection {
+/** O Radar lê a coleta do portal da Prefeitura: é o frescor que o selo da página mostra. */
+export const FONTE_RADAR = "portal_municipal";
+
+export interface RadarAnoAnterior {
   ano: number;
-  isCurrentYear: boolean;
-  totalAlertas: number;
-  alertasCriticos: number;
-  alertasAltos: number;
-  alertasModerados: number;
-  resumoSeveridadeLabel: string;
+  total: number;
+  atencaoEspecial: number;
+  /** "3 avisos: 1 de atenção especial". */
+  resumo: string;
   cards: RadarCivicoCardItem[];
 }
 
-export interface RadarHistoricoViewModel {
+export interface RadarViewModel {
   portalSlug: string;
   portalName: string;
-  stateUF?: string;
-  anosDisponiveis: number[];
-  secoes: RadarAnoSection[];
-  hasAlertas: boolean;
-  /** Sem dados do portal municipal: a tela não afirma "sem alertas", diz que ainda não analisou a cidade. */
+  selectedYear: number;
+  isCurrentYear: boolean;
+  /** "jan–nov" quando o exercício está em andamento. */
+  partialPeriod: string | null;
+  seloFonte: ReturnType<typeof buildSourceSeal>;
+  /** Calculada aqui, no servidor: os componentes de cliente só recebem o resultado. */
+  resposta: RespostaRadar;
+  /** Avisos do ano em foco, na ordem do mart (maior desvio primeiro). */
+  cards: RadarCivicoCardItem[];
+  /** Anos com aviso, do mais recente ao mais antigo, sem o ano em foco. */
+  anosAnteriores: RadarAnoAnterior[];
   semDadosMunicipais: boolean;
-  emptyState: {
-    title: string;
-    message: string;
-  };
+  totalTemasMonitorados: number;
 }
 
-export function buildResumoSeveridadeLabel(
-  criticos: number,
-  altos: number,
-  moderados: number,
+export function buildResumoAnoLabel(
+  total: number,
+  atencaoEspecial: number,
 ): string {
-  const parts: string[] = [];
-  if (criticos > 0) {
-    parts.push(`${criticos} ${criticos === 1 ? "crítico" : "críticos"}`);
-  }
-  if (altos > 0) {
-    parts.push(`${altos} atenção`);
-  }
-  if (moderados > 0) {
-    parts.push(
-      `${moderados} ${moderados === 1 ? "acompanhamento" : "acompanhamentos"}`,
-    );
-  }
-  return parts.length > 0 ? parts.join(", ") : "Normal";
+  const avisos = `${total} ${total === 1 ? "aviso" : "avisos"}`;
+  if (atencaoEspecial === 0) return avisos;
+  if (atencaoEspecial === total) return `${avisos}, todos de atenção especial`;
+  return `${avisos}: ${atencaoEspecial} de atenção especial`;
 }
 
-export function buildRadarHistoricoViewModel(
-  raw: RadarRawData,
-): RadarHistoricoViewModel {
-  const { portalSlug, portalConfig, alertas } = raw;
-  const semDadosMunicipais = raw.semProvedorMunicipal;
+export function buildRadarViewModel(raw: RadarRawData): RadarViewModel {
+  const { portalSlug, portalConfig, context } = raw;
   const portalName = portalConfig?.displayName || portalSlug;
-  const stateUF = portalConfig?.uf;
-  const currentYear = new Date().getFullYear();
+  const alertas = raw.alertas ?? [];
+  const { selectedYear, currentYear, isCurrentYear } = context;
 
-  if (semDadosMunicipais || !alertas || alertas.length === 0) {
-    return {
+  const cardsDoAno = (ano: number) =>
+    buildRadarCivicoCards(
+      alertas.filter((alerta) => alerta.ano === ano),
       portalSlug,
-      portalName,
-      stateUF,
-      anosDisponiveis: [],
-      secoes: [],
-      hasAlertas: false,
-      semDadosMunicipais,
-      emptyState: {
-        title: "Contas e Indicadores em Plena Conformidade Histórica",
-        message: `Para o município de ${portalName}, não foram identificadas anomalias estatísticas, picos atípicos de despesa, explosões de cargos comissionados ou rombos de caixa em nenhum dos exercícios auditados.`,
-      },
+      { portalName, anoContexto: ano, entidade: raw.entidade },
+    );
+  const resumoDoAno = (ano: number) => {
+    const cards = cardsDoAno(ano);
+    return {
+      cards,
+      resumo: resumoRadar(
+        cards.map((card) => ({
+          ano,
+          grauSeveridade: card.grauSeveridade,
+        })),
+        ano,
+      ),
     };
-  }
+  };
 
-  // Identificar anos únicos com alertas em ordem cronológica decrescente
-  const anosComAlertas = Array.from(
+  const anosComAviso = Array.from(
     new Set(
-      alertas.map((a) => a.ano).filter((ano): ano is number => Boolean(ano)),
+      alertas.map((alerta) => alerta.ano).filter((ano): ano is number => !!ano),
     ),
   ).sort((a, b) => b - a);
+  // Sem dado do ano anterior o Radar não analisou aquele ano: não há régua.
+  const primeiroAnoDaSerie =
+    raw.anoInicial ??
+    (anosComAviso.length > 0 ? Math.min(...anosComAviso) : null);
+  const temAnoAnterior =
+    primeiroAnoDaSerie !== null && selectedYear - 1 >= primeiroAnoDaSerie;
 
-  const secoes: RadarAnoSection[] = anosComAlertas
-    .map((ano) => {
-      const alertasDoAno = alertas.filter((a) => a.ano === ano);
-      const cards = buildRadarCivicoCards(alertasDoAno, portalSlug, {
-        portalName,
-        anoContexto: ano,
-        entidade: raw.entidade,
-      });
+  const emFoco = resumoDoAno(selectedYear);
+  const anterior = temAnoAnterior ? resumoDoAno(selectedYear - 1) : null;
 
-      const alertasCriticos = cards.filter(
-        (c) => c.grauSeveridade === "critico",
-      ).length;
-      const alertasAltos = cards.filter(
-        (c) => c.grauSeveridade === "alto",
-      ).length;
-      const alertasModerados = cards.filter(
-        (c) => c.grauSeveridade === "moderado",
-      ).length;
-
+  const anosAnteriores = anosComAviso
+    .filter((ano) => ano !== selectedYear)
+    .map((ano): RadarAnoAnterior => {
+      const { cards, resumo } = resumoDoAno(ano);
       return {
         ano,
-        isCurrentYear: ano === currentYear,
-        totalAlertas: cards.length,
-        alertasCriticos,
-        alertasAltos,
-        alertasModerados,
-        resumoSeveridadeLabel: buildResumoSeveridadeLabel(
-          alertasCriticos,
-          alertasAltos,
-          alertasModerados,
-        ),
+        total: resumo.total,
+        atencaoEspecial: resumo.atencaoEspecial,
+        resumo: buildResumoAnoLabel(resumo.total, resumo.atencaoEspecial),
         cards,
       };
-    })
-    .filter((sec) => sec.totalAlertas > 0);
+    });
+
+  const semDadosMunicipais = raw.semProvedorMunicipal;
+  const totalTemasMonitorados = TIPOS_ANOMALIA_MONITORADOS.length;
 
   return {
     portalSlug,
     portalName,
-    stateUF,
-    anosDisponiveis: secoes.map((s) => s.ano),
-    secoes,
-    hasAlertas: secoes.length > 0,
-    semDadosMunicipais: false,
-    emptyState: {
-      title: "Contas e Indicadores em Plena Conformidade Histórica",
-      message: `Para o município de ${portalName}, não foram identificadas anomalias estatísticas, picos atípicos de despesa, explosões de cargos comissionados ou rombos de caixa em nenhum dos exercícios auditados.`,
-    },
+    selectedYear,
+    isCurrentYear,
+    partialPeriod: isCurrentYear
+      ? getPartialYearPeriod(
+          portalConfig?.dataExtracaoDate ?? portalConfig?.dataExtracao,
+        )
+      : null,
+    seloFonte: semDadosMunicipais
+      ? null
+      : buildSourceSeal(raw.frescorFontes, FONTE_RADAR, portalSlug),
+    resposta: respostaRadar({
+      ano: selectedYear,
+      anoCorrente: currentYear,
+      semProvedorMunicipal: semDadosMunicipais,
+      resumo: emFoco.resumo,
+      resumoAnoAnterior: anterior?.resumo ?? null,
+      totalTemasMonitorados,
+      anoInicial: raw.anoInicial,
+    }),
+    cards: semDadosMunicipais ? [] : emFoco.cards,
+    anosAnteriores: semDadosMunicipais ? [] : anosAnteriores,
+    semDadosMunicipais,
+    totalTemasMonitorados,
   };
 }

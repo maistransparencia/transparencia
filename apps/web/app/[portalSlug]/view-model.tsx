@@ -1,4 +1,8 @@
-import type { GrauSeveridade, RadarCivicoAlertaDTO } from "@transparencia/db";
+import type {
+  GrauSeveridade,
+  RadarCivicoAlertaDTO,
+  ResumoEducacaoDTO,
+} from "@transparencia/db";
 import {
   type BadgeVariant,
   buildNavUrl,
@@ -9,9 +13,12 @@ import {
   fmtPercent,
   getPartialYearPeriod,
 } from "@transparencia/ui";
+import { sourceLineProps } from "@/components/aviso-fonte";
 import { env } from "@/env";
 import { caixaDaHome } from "@/lib/caixa-da-home";
 import { lrfDividaEntrada } from "@/lib/divida-lrf";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { FONTE_LICITACOES, montarLicitacoesHome } from "@/lib/licitacoes-home";
 import { buildAlertaUrl } from "@/lib/radar-url";
 import {
   buildResumoCidade,
@@ -20,6 +27,10 @@ import {
 import type {
   EmendasResumoEntrada,
   LrfPessoalEntrada,
+} from "@/lib/situacao-cidade";
+import {
+  respostaArrecadacao,
+  respostaExecucaoOrcamento,
 } from "@/lib/situacao-cidade";
 import {
   buildRankingTrend,
@@ -37,7 +48,7 @@ export { buildAlertaUrl } from "@/lib/radar-url";
 
 type VisaoGeralRawData = Awaited<ReturnType<typeof loadVisaoGeralData>>;
 
-type ResumoEducacaoRaw = VisaoGeralRawData["resumoEducacao"];
+type ResumoEducacaoRaw = ResumoEducacaoDTO | null;
 export type EducacaoResumoTom = "destaque" | "atencao" | "neutro";
 
 function fmtDecimalUmaCasa(value: number): string {
@@ -78,7 +89,11 @@ function buildEducacaoEnfase(
   return { tom: "neutro", titulo: null };
 }
 
-function buildEducacaoResumoCard(resumo: ResumoEducacaoRaw, exercicio: number) {
+/** Resumo do IDEB do card da home e da Resposta de `/educacao`: uma conta só. */
+export function buildEducacaoResumoCard(
+  resumo: ResumoEducacaoRaw,
+  exercicio: number,
+) {
   if (!resumo) return null;
   const crescimentoPontos = resumo.crescimentoPontosIdeb;
   const enfase = buildEducacaoEnfase(crescimentoPontos, resumo.atingiuMeta);
@@ -304,15 +319,8 @@ function buildEmendasResumoDaHome(
 }
 
 export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
-  const {
-    portalSlug,
-    context,
-    portalConfig,
-    posicao,
-    execSummary,
-    gaps,
-    fonte,
-  } = raw;
+  const { portalSlug, context, portalConfig, posicao, execSummary, fonte } =
+    raw;
 
   const selectedYear = context.selectedYear;
   const isCurrentYear = context.isCurrentYear;
@@ -331,25 +339,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
   // Arrecadado e previsto vêm da mesma fonte: previsão de receita, nunca dotação de despesa.
   const totalArrecadado = fonte?.totalArrecadado ?? 0;
   const previstoTotal = fonte?.totalPrevisto ?? 0;
-  const realizationPct =
-    previstoTotal > 0 ? Math.round((totalArrecadado / previstoTotal) * 100) : 0;
-
-  // Mesma conta do destaque de /orcamento: pago sobre o orçamento autorizado.
-  const execucaoPaga = {
-    totalPago: execSummary.totalPago,
-    totalDotacao: execSummary.totalDotacao,
-    percentualPago:
-      execSummary.totalDotacao > 0
-        ? Math.round((execSummary.totalPago / execSummary.totalDotacao) * 100)
-        : 0,
-    anoEmAndamento: isCurrentYear,
-    anoAnterior: selectedYear - 1,
-    percentualPagoAnoAnterior: (() => {
-      const percentual = raw.execucaoAnoAnterior?.percentualPago;
-      if (percentual === null || percentual === undefined) return null;
-      return Math.round(percentual);
-    })(),
-  };
 
   const totalDotacao = execSummary.totalDotacao;
   const totalEmpenhado = execSummary.totalEmpenhado;
@@ -388,8 +377,6 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       label: `${fmtPercent(pagPctDotacao)} da dotação`,
     },
   ];
-
-  const acimaLimiteCount = gaps.filter((g) => g.acimaLimite).length;
 
   const maxPendente = Math.max(
     ...posicao.restosPendentes.map((r) => r.pendente),
@@ -442,50 +429,28 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
         : "Sem pendências de anos anteriores",
   };
 
-  const contratosServicos = raw.contratosServicos || {
-    totalContratosVigentes: 0,
-    totalContratosComPendencia: 0,
-    totalEmpenhado: 0,
-  };
-
-  const countComprasAndamento = raw.licitacoesEmAndamentoCount ?? 0;
-
-  const licitacoesCardData = {
-    title: "Licitações e Contratos",
-    linkText: "Detalhes →",
-    linkHref: routeUrl("/licitacoes"),
-    items: [
-      {
-        count: countComprasAndamento,
-        label:
-          countComprasAndamento === 1
-            ? "Compra em andamento"
-            : "Compras em andamento",
-      },
-      {
-        count: acimaLimiteCount,
-        label: "Acima do limite s/ licitação",
-        isAlert: acimaLimiteCount > 0,
-      },
-      {
-        count: gaps.length,
-        label: "Contratos sem licitação registrados",
-      },
-      {
-        count: contratosServicos.totalContratosVigentes,
-        label: "Contratos de serviços vigentes",
-      },
-      {
-        count: contratosServicos.totalContratosComPendencia,
-        label: "Contratos sem pagamento registrado",
-        isAlert: contratosServicos.totalContratosComPendencia > 0,
-      },
-    ],
-    footerText:
-      contratosServicos.totalEmpenhado > 0
-        ? `${fmtCompact(contratosServicos.totalEmpenhado)} em contratos de serviços vigentes`
-        : undefined,
-  };
+  const alertaDispensa =
+    raw.alertasRadarLicitacoes?.find(
+      (alerta) => alerta.tipoAnomalia === "concentracao_dispensa",
+    ) ?? null;
+  // Sem provedor municipal não há licitação do portal: nem card nem linha no resumo.
+  const licitacoesHome = raw.semProvedorMunicipal
+    ? null
+    : montarLicitacoesHome({
+        licitacoes: raw.licitacoesEmAndamento ?? [],
+        modalidades: raw.modalidades ?? [],
+        alertaDispensa,
+        ano: selectedYear,
+        isCurrentYear,
+      });
+  const licitacoesFonteLinha = (() => {
+    const selo = buildSourceSeal(
+      raw.frescorFontes ?? [],
+      FONTE_LICITACOES,
+      portalSlug,
+    );
+    return selo ? sourceLineProps(selo) : { source: "portal da Prefeitura" };
+  })();
 
   const isEntidadeFiltrada = (context.entidadesIds?.length ?? 0) > 0;
   const lrfLimit = raw.lrfLimiteMaximo ?? 54;
@@ -566,16 +531,20 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
               isCurrentYear,
             ),
           },
-          {
-            label: "Licitações e Contratos",
-            title: "Compras e contratações",
-            url: routeUrl("/licitacoes"),
-            summary: buildResumoContratacoes(
-              raw.totalContratacoes,
-              selectedYear,
-              isCurrentYear,
-            ),
-          },
+          ...(licitacoesHome
+            ? []
+            : [
+                {
+                  label: "Licitações e Contratos",
+                  title: "Compras e contratações",
+                  url: routeUrl("/licitacoes"),
+                  summary: buildResumoContratacoes(
+                    raw.totalContratacoes,
+                    selectedYear,
+                    isCurrentYear,
+                  ),
+                },
+              ]),
           {
             label: "Pessoal",
             title: "Servidores e folha de pagamento",
@@ -591,12 +560,28 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     ...shortcut,
     title: summary ?? shortcut.title,
   }));
-  const arrecadadoTitle = isCurrentYear
-    ? "Arrecadado no ano até agora"
-    : "Arrecadado no exercício";
-  const pagoTitle = isCurrentYear
-    ? "Pago no ano até agora"
-    : "Pago no exercício";
+  const respostaDeArrecadacao = respostaArrecadacao({
+    totalArrecadado,
+    totalPrevisto: previstoTotal,
+    isCurrentYear,
+    selectedYear,
+    partialPeriod,
+  });
+
+  // Mesma resposta do destaque de /orcamento: um helper só para as duas telas.
+  const respostaExecucao = respostaExecucaoOrcamento({
+    totalPago: execSummary.totalPago,
+    totalDotacao: execSummary.totalDotacao,
+    isCurrentYear,
+    selectedYear,
+    partialPeriod,
+    percentualPagoAnoAnterior: raw.execucaoAnoAnterior?.percentualPago ?? null,
+  });
+  const execucaoPaga = {
+    totalPago: execSummary.totalPago,
+    totalDotacao: execSummary.totalDotacao,
+    percentualPago: respostaExecucao.percentual,
+  };
 
   const radarCivicoFeedData = buildRadarCivicoCards(
     raw.radarAlertas,
@@ -610,13 +595,13 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
   const radarCivicoFeed: RadarCivicoFeedViewModel = {
     title: "Radar Cívico Municipal",
     description:
-      "Detecção estatística de desvios e variações atípicas em relação aos padrões históricos municipais.",
+      "Valores que fugiram do padrão da própria cidade ao longo dos anos.",
     cards: radarCivicoFeedData,
     hasAlertas: radarCivicoFeedData.length > 0,
     licitacoesEmAndamentoCount: raw.licitacoesEmAndamentoCount ?? 0,
     emptyState: {
-      title: "Conformidade com Parâmetros Históricos",
-      message: `Para o exercício de ${selectedYear}, as despesas, contratações diretas e o quadro de pessoal encontram-se dentro dos parâmetros históricos esperados, sem desvios estatísticos atípicos apurados.`,
+      title: `Nenhum aviso em ${selectedYear}`,
+      message: `O Radar não encontrou valor fora do padrão da cidade em ${selectedYear}. Isso não garante que as contas estão corretas: ele só compara com o histórico nos temas que monitora.`,
     },
   };
 
@@ -641,16 +626,14 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     periodLabel,
     detailShortcuts,
     periodText,
-    arrecadadoTitle,
     selectedYear,
-    realizationPercent: realizationPct,
+    respostaArrecadacao: respostaDeArrecadacao,
     totalArrecadado,
     previstoTotal,
-    pagoTitle,
+    respostaExecucao,
     execucaoPaga,
     pipelineStages,
     despesasCardData,
-    licitacoesCardData,
     pessoalCardData,
     posicaoFinanceira: raw.posicaoFinanceira,
     radarCivicoFeedData,
@@ -689,10 +672,14 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
       ),
       arrecadacao:
         totalArrecadado > 0
-          ? { totalArrecadado, percentualPrevisto: realizationPct }
+          ? {
+              totalArrecadado,
+              percentualPrevisto: respostaDeArrecadacao.percentual,
+            }
           : null,
       despesa: execucaoPaga.totalDotacao > 0 ? execucaoPaga : null,
       caixa: buildCaixaDoResumo(raw.posicaoFinanceira, hasEntityFilter),
+      licitacoes: licitacoesHome?.resumo ?? null,
     }),
     lrfPessoal: buildLrfPessoalDaHome(raw.lrfPessoal, selectedYear),
     lrfDivida: lrfDividaEntrada(raw.lrfDivida),
@@ -700,6 +687,9 @@ export function buildVisaoGeralViewModel(raw: VisaoGeralRawData) {
     lrfDetailUrl: routeUrl("/pessoal"),
     emendasResumo: buildEmendasResumoDaHome(raw.emendasFederais, selectedYear),
     emendasDetailUrl: routeUrl("/emendas"),
+    licitacoesHome,
+    licitacoesDetailUrl: routeUrl("/licitacoes"),
+    licitacoesFonteLinha,
     somenteFederalEstadual,
     decimoTerceiroHome: raw.decimoTerceiro
       ? {
@@ -870,42 +860,51 @@ export function formatCompactBRL(value: number): string {
   return fmtCompact(value);
 }
 
+/** Selo do critério fixo do Radar; sem o valor no dado, não inventa número. */
+const criterioDoRadar = (valorEsperado?: number | null): string =>
+  valorEsperado == null
+    ? "Critério do Radar"
+    : `Critério do Radar (${formatPercentNumber(valorEsperado)}%)`;
+
 export function getBadgeMetodologia(
-  alerta: Pick<RadarCivicoAlertaDTO, "tipoAnomalia" | "mesFinal">,
+  alerta: Pick<RadarCivicoAlertaDTO, "tipoAnomalia" | "mesFinal"> &
+    Partial<Pick<RadarCivicoAlertaDTO, "valorEsperado">>,
 ): string {
   if (
     alerta.tipoAnomalia === "explosao_comissionados" ||
     alerta.tipoAnomalia === "rombo_caixa"
   ) {
-    return "Quadro Atual";
+    return "Quadro atual";
   }
 
   if (alerta.tipoAnomalia === "opacidade_gastos_genericos") {
-    return "Quota de Alerta (30%)";
+    return criterioDoRadar(alerta.valorEsperado);
   }
 
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-    return "Meta Atuarial";
+    return "Reservado x repassado";
   }
 
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
-    return "Fluxo em Aberto";
+    return "Liquidado, ainda não pago";
   }
 
   if (alerta.tipoAnomalia === "inconsistencia_vinculo_pessoal") {
-    return "Harmonização Cadastral";
+    return "Cadastro a conferir";
   }
 
   if (alerta.tipoAnomalia === "dependencia_transferencias") {
-    return "Art. 11 da LRF";
+    return criterioDoRadar(alerta.valorEsperado);
   }
 
   if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {
-    return "Variação Trienal";
+    return "Queda em poucos anos";
   }
 
   if (alerta.tipoAnomalia === "despesa_pessoal_limite_lrf") {
-    return "Teto LRF (54%)";
+    return alerta.valorEsperado == null
+      ? "Limite da LRF"
+      : `Limite da LRF (${formatPercentNumber(alerta.valorEsperado)}%)`;
   }
 
   const mesFinal = alerta.mesFinal;
@@ -922,94 +921,94 @@ export function getBadgeMetodologia(
         return `Histórico Jan a ${mesFinalNome}`;
       }
     }
-    return "Média Histórica";
+    return "Média histórica";
   }
 
-  return "Média Histórica";
+  return "Média histórica";
 }
 
 export function getCardTitulo(
   alerta: Pick<RadarCivicoAlertaDTO, "tipoAnomalia" | "dimensaoReferencia">,
 ): string {
   if (alerta.tipoAnomalia === "explosao_comissionados") {
-    return "Variação em Cargos Comissionados";
+    return "Mais cargos comissionados que o habitual";
   }
   if (alerta.tipoAnomalia === "rombo_caixa") {
-    return "Disponibilidade em Recursos Livres";
+    return "Caixa livre abaixo do habitual";
   }
   if (alerta.tipoAnomalia === "pico_despesa_homologa") {
     const nomeFuncao = formatarDimensao(alerta.dimensaoReferencia);
     if (isInvestimentoSocial(alerta.dimensaoReferencia)) {
-      return `Aporte Expressivo em ${nomeFuncao}`;
+      return `Aplicação maior que o habitual em ${nomeFuncao}`;
     }
-    return `Aumento de Gastos em ${nomeFuncao}`;
+    return `Despesa maior que o habitual em ${nomeFuncao}`;
   }
   if (alerta.tipoAnomalia === "concentracao_dispensa") {
-    return "Compras sem Licitação";
+    return "Compras sem licitação";
   }
   if (alerta.tipoAnomalia === "opacidade_gastos_genericos") {
-    return "Elevada Opacidade em Gastos Genéricos";
+    return "Muitas despesas em itens genéricos";
   }
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-    return "Inadimplência no Aporte Atuarial (RPPS)";
+    return "Aporte ao instituto abaixo do reservado";
   }
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
-    return "Retenção de Contribuição Patronal (RPPS)";
+    return "Repasse ao instituto de previdência a conferir";
   }
   if (alerta.tipoAnomalia === "inconsistencia_vinculo_pessoal") {
-    return "Inconsistência em Vínculos de Pessoal";
+    return "Vínculos cadastrados de forma diferente da função";
   }
   if (alerta.tipoAnomalia === "dependencia_transferencias") {
-    return "Dependência de Transferências Externas";
+    return "Pouca receita própria";
   }
   if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {
-    return "Desidratação do Patrimônio (RPPS)";
+    return "Patrimônio do instituto caiu nos últimos anos";
   }
   if (alerta.tipoAnomalia === "despesa_pessoal_limite_lrf") {
-    return "Extrapolação do Limite de Pessoal (LRF)";
+    return "Gasto com pessoal pode estar acima do limite da lei";
   }
-  return "Indicador em Destaque";
+  return "Valor fora do padrão da cidade";
 }
 
 export function getCardCtaLabel(
   alerta: Pick<RadarCivicoAlertaDTO, "tipoAnomalia" | "dimensaoReferencia">,
 ): string {
   if (alerta.tipoAnomalia === "explosao_comissionados") {
-    return "Auditar Cargos Comissionados";
+    return "Ver os cargos comissionados";
   }
   if (alerta.tipoAnomalia === "rombo_caixa") {
-    return "Verificar Saldo em Caixa";
+    return "Ver o saldo em caixa";
   }
   if (alerta.tipoAnomalia === "pico_despesa_homologa") {
     const nomeFuncao = formatarDimensao(alerta.dimensaoReferencia);
     if (isInvestimentoSocial(alerta.dimensaoReferencia)) {
-      return `Conferir Aplicação em ${nomeFuncao}`;
+      return `Ver a aplicação em ${nomeFuncao}`;
     }
-    return `Explorar Despesas de ${nomeFuncao}`;
+    return `Ver as despesas de ${nomeFuncao}`;
   }
   if (alerta.tipoAnomalia === "concentracao_dispensa") {
     return "Ver as licitações do ano";
   }
   if (alerta.tipoAnomalia === "opacidade_gastos_genericos") {
-    return "Fiscalizar Gastos Genéricos";
+    return "Ver as despesas genéricas";
   }
   if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-    return "Auditar Aporte Atuarial";
+    return "Ver o repasse do aporte";
   }
   if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
-    return "Verificar Repasse Patronal";
+    return "Ver o repasse ao instituto";
   }
   if (alerta.tipoAnomalia === "inconsistencia_vinculo_pessoal") {
-    return "Auditar Vínculos Cadastrais";
+    return "Ver os vínculos cadastrados";
   }
   if (alerta.tipoAnomalia === "dependencia_transferencias") {
-    return "Analisar Fontes de Receita";
+    return "Ver de onde vem a receita";
   }
   if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {
-    return "Auditar Patrimônio Previdenciário";
+    return "Ver o patrimônio do instituto";
   }
   if (alerta.tipoAnomalia === "despesa_pessoal_limite_lrf") {
-    return "Examinar Folha e Limite da LRF";
+    return "Ver a folha de pagamento";
   }
   return "Ver detalhes";
 }
@@ -1062,7 +1061,7 @@ export function buildWhatsAppShareUrl(options: {
   const canonicalUrl = resolveCanonicalUrl(ctaUrl, cleanBase);
 
   const portalNomeTexto = portalName ? ` em ${portalName}` : "";
-  const whatsappShareText = `🔍 Radar Cívico${portalNomeTexto}: ${textoFactual} Confira os dados oficiais e audite as contas: ${canonicalUrl}`;
+  const whatsappShareText = `🔍 Radar Cívico${portalNomeTexto}: ${textoFactual} Veja os dados oficiais: ${canonicalUrl}`;
   const whatsappShareUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(whatsappShareText)}`;
 
   return { whatsappShareUrl, whatsappShareText };
@@ -1103,25 +1102,25 @@ export function buildRadarCivicoCards(
     })();
     const esperadoLabel = (() => {
       if (alerta.tipoAnomalia === "opacidade_gastos_genericos") {
-        return "Limite de Alerta";
+        return "Critério do Radar";
       }
       if (alerta.tipoAnomalia === "inadimplencia_aporte_rpps") {
-        return "Aporte Exigido";
+        return "Reservado no orçamento";
       }
       if (alerta.tipoAnomalia === "retencao_patronal_rpps") {
-        return "Passivo Tolerado";
+        return "Referência do Radar";
       }
       if (alerta.tipoAnomalia === "inconsistencia_vinculo_pessoal") {
-        return "Padrão Constitucional";
+        return "Referência do Radar";
       }
       if (alerta.tipoAnomalia === "dependencia_transferencias") {
-        return "Parâmetro LRF";
+        return "Critério do Radar";
       }
       if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {
-        return "Saldo Inicial (Triênio)";
+        return "Patrimônio de anos antes";
       }
       if (alerta.tipoAnomalia === "despesa_pessoal_limite_lrf") {
-        return "Teto Máximo Legal";
+        return "Limite da LRF";
       }
       return "Média Histórica";
     })();
@@ -1136,18 +1135,6 @@ export function buildRadarCivicoCards(
         return {
           label: "Art. 40 da CF/88",
           url: urlLegislacao("constituicao", "art40"),
-        };
-      }
-      if (alerta.tipoAnomalia === "inconsistencia_vinculo_pessoal") {
-        return {
-          label: "Art. 37 da CF/88",
-          url: urlLegislacao("constituicao", "art37"),
-        };
-      }
-      if (alerta.tipoAnomalia === "dependencia_transferencias") {
-        return {
-          label: "Art. 11 da LRF",
-          url: urlLegislacao("lrf", "art11"),
         };
       }
       if (alerta.tipoAnomalia === "desidratacao_patrimonio_rpps") {
@@ -1191,9 +1178,9 @@ export function buildRadarCivicoCards(
     const desvioPercentualFormatted = (() => {
       const val = alerta.desvioPercentual ?? 0;
       if (alerta.tipoAnomalia === "despesa_pessoal_limite_lrf") {
-        if (val === 0) return "0 p.p.";
+        if (val === 0) return "0 pontos percentuais";
         const s = val > 0 ? "+" : "-";
-        return `${s}${formatPercentNumber(Math.abs(val))} p.p.`;
+        return `${s}${formatPercentNumber(Math.abs(val))} pontos percentuais`;
       }
       if (val === 0) return "0%";
       if (

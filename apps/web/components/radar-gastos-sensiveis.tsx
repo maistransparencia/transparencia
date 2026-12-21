@@ -38,12 +38,7 @@ export interface ItemGastoSensivel {
 }
 
 export type RadarIcon =
-  | "fuel"
-  | "truck"
-  | "building"
-  | "party"
-  | "plane"
-  | "hammer";
+  "fuel" | "truck" | "building" | "party" | "plane" | "hammer";
 
 export interface RadarGastosSensiveisProps {
   itens: ItemGastoSensivel[];

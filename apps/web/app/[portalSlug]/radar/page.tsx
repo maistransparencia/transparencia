@@ -1,17 +1,21 @@
-import { AlertBox, SectionHeader } from "@transparencia/ui";
-import { ShieldCheck } from "lucide-react";
+import { AlertBox, CardRodape } from "@transparencia/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RadarAnomaliaCard } from "@/components/radar-anomalia-card";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
+import { RadarAvisosLista } from "@/components/radar-avisos-lista";
+import { RadarResposta } from "@/components/radar-resposta";
+import { SectionWithHeader } from "@/components/section-with-header";
 import { createPortalMetadata } from "@/lib/metadata";
-import { loadRadarData } from "./loader";
-import { buildRadarHistoricoViewModel } from "./view-model";
+import { loadRadarData, type RadarSearchParams } from "./loader";
+import { buildRadarViewModel } from "./view-model";
 
 export const dynamic = "force-dynamic";
 
 interface RadarPageProps {
   params: Promise<{ portalSlug: string }>;
-  searchParams: Promise<{ entidades?: string }>;
+  searchParams: Promise<RadarSearchParams>;
 }
 
 export async function generateMetadata({
@@ -20,14 +24,13 @@ export async function generateMetadata({
   const { portalSlug } = await params;
   return createPortalMetadata("Radar Cívico", portalSlug, {
     description:
-      "Histórico completo de anomalias fiscais, variações atípicas e monitoramento de riscos das contas municipais ao longo dos exercícios.",
+      "Avisos sobre valores que fugiram do padrão da própria cidade nas contas da Prefeitura. Cada aviso é um indício para conferir, não uma acusação.",
     path: "/radar",
     keywords: [
       "radar cívico",
-      "anomalias fiscais",
-      "alertas contábeis",
+      "avisos das contas públicas",
       "gastos públicos",
-      "auditoria cidadã",
+      "controle social",
     ],
   });
 }
@@ -37,107 +40,113 @@ export default async function RadarPage({
   searchParams,
 }: RadarPageProps) {
   const { portalSlug } = await params;
-  const resolvedSearchParams = await searchParams;
-  const rawData = await loadRadarData(portalSlug, resolvedSearchParams);
-  const viewModel = buildRadarHistoricoViewModel(rawData);
-  const { portalName, secoes, hasAlertas, emptyState, semDadosMunicipais } =
-    viewModel;
+  const rawData = await loadRadarData(portalSlug, await searchParams);
+  const viewModel = buildRadarViewModel(rawData);
+  const {
+    portalName,
+    selectedYear,
+    isCurrentYear,
+    partialPeriod,
+    seloFonte,
+    resposta,
+    cards,
+    anosAnteriores,
+    semDadosMunicipais,
+    totalTemasMonitorados,
+  } = viewModel;
 
-  return (
-    <div className="w-full space-y-6 pb-12">
-      {/* Cabeçalho da Página */}
-      <div className="flex flex-col gap-2">
-        <h1>Radar Cívico Municipal</h1>
-        <p className="lead max-w-none">
-          Há algum gasto ou situação em {portalName} que merece um olhar mais
-          atento? Cada aviso abaixo é um indício para você conferir, não uma
-          acusação: ele aparece quando um valor foge do padrão do próprio
-          município ao longo dos anos.
-        </p>
-      </div>
+  const eyebrow = formatExercisePeriod(
+    selectedYear,
+    isCurrentYear,
+    partialPeriod,
+  );
 
-      {/* Navegação Rápida / Barra de Âncoras por Exercício */}
-      {hasAlertas && secoes.length > 1 && (
-        <nav
-          aria-label="Navegação por exercício"
-          className="no-scrollbar bg-page/95 sticky top-0 z-10 -mx-4 flex items-center gap-2 overflow-x-auto px-4 py-3 backdrop-blur-xs sm:mx-0"
-        >
-          <span className="eyebrow shrink-0">Exercícios:</span>
-          <div className="flex items-center gap-2">
-            {secoes.map((sec) => (
-              <a
-                key={sec.ano}
-                href={`#ano-${sec.ano}`}
-                className="bg-line2 text-mute hover:text-ink inline-flex shrink-0 items-center gap-1.5 px-3 py-1 text-xs font-semibold transition-colors"
-              >
-                <span>{sec.ano}</span>
-                <span className="border-line bg-page text-mute rounded-full border px-1.5 py-0.5 text-xs font-bold">
-                  {sec.totalAlertas}
-                </span>
-              </a>
-            ))}
-          </div>
-        </nav>
-      )}
-
-      {/* Conteúdo: Empty State Global ou Seções Anuais */}
-      {semDadosMunicipais ? (
+  if (semDadosMunicipais) {
+    return (
+      <div className="space-y-8 pb-12">
+        <PageHeader
+          title="Radar Cívico"
+          lede={`O que merece um olhar mais atento nas contas de ${portalName}? Cada aviso é um indício para você conferir, não uma acusação.`}
+        />
         <AlertBox type="info" title="Ainda não analisamos esta cidade">
           O Radar usa dados da própria Prefeitura, que ainda não estão neste
-          site. Por isso não dá para dizer se há ou não alertas. Veja o que já
+          site. Por isso não dá para dizer se há ou não avisos. Veja o que já
           temos de {portalName}:{" "}
           <Link href={`/${portalSlug}/saude`}>Saúde</Link>,{" "}
           <Link href={`/${portalSlug}/educacao`}>Educação</Link> e{" "}
           <Link href={`/${portalSlug}/licitacoes`}>Licitações</Link>.
         </AlertBox>
-      ) : !hasAlertas ? (
-        <div
-          data-testid="radar-empty-state"
-          className="border-line flex items-start gap-4 border-y py-6"
-        >
-          <div className="text-ok-text shrink-0">
-            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h2>{emptyState.title}</h2>
-            <p className="text-mute mt-1">{emptyState.message}</p>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {secoes.map((sec) => (
-            <section
-              key={sec.ano}
-              id={`ano-${sec.ano}`}
-              data-testid={`radar-secao-ano-${sec.ano}`}
-              aria-label={`Exercício ${sec.ano}`}
-              className="section scroll-mt-16"
-            >
-              <SectionHeader
-                eyebrow={`${sec.totalAlertas} ${
-                  sec.totalAlertas === 1 ? "alerta apurado" : "alertas apurados"
-                }${
-                  sec.resumoSeveridadeLabel &&
-                  sec.resumoSeveridadeLabel !== "Normal"
-                    ? ` · ${sec.resumoSeveridadeLabel}`
-                    : ""
-                }${sec.isCurrentYear ? " · em andamento" : ""}`}
-                title={`Exercício ${sec.ano}`}
-              />
+      </div>
+    );
+  }
 
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                {sec.cards.map((card) => (
-                  <RadarAnomaliaCard
-                    key={card.id || card.anomaliaId}
-                    card={card}
-                    funnelSource="radar_historico"
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+  const rodape = (
+    <CardRodape
+      {...sourceLineProps(seloFonte)}
+      source={
+        seloFonte
+          ? `Radar Cívico: comparação com o histórico da cidade. ${seloFonte.descricao}`
+          : "Radar Cívico: comparação com o histórico da cidade"
+      }
+    />
+  );
+
+  return (
+    <div className="space-y-8 pb-12">
+      <PageHeader
+        title="Radar Cívico"
+        lede={`Valores das contas de ${portalName} que fugiram do padrão da própria cidade. Cada aviso é um indício para você conferir, não uma acusação.`}
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
+
+      <RadarResposta resposta={resposta} eyebrow={eyebrow} rodape={rodape} />
+
+      {cards.length > 0 && (
+        <SectionWithHeader
+          id="avisos-do-ano"
+          title={`Quais avisos apareceram em ${selectedYear}?`}
+          description="Abra um aviso para ver os dados oficiais. Em “Ver detalhes” estão os números e a base legal."
+        >
+          <RadarAvisosLista cards={cards} origem="radar_pagina" />
+        </SectionWithHeader>
       )}
+
+      <ParaFiscalizarSection description="Avisos de outros anos e como o Radar decide avisar.">
+        {anosAnteriores.map((anterior) => (
+          <SectionWithHeader
+            key={anterior.ano}
+            id={`ano-${anterior.ano}`}
+            title={`Quais avisos apareceram em ${anterior.ano}?`}
+            summary={anterior.resumo}
+          >
+            <RadarAvisosLista cards={anterior.cards} origem="radar_historico" />
+          </SectionWithHeader>
+        ))}
+        <SectionWithHeader
+          id="como-o-radar-decide"
+          title="Como o Radar decide avisar?"
+          summary={`Compara a cidade com o próprio histórico em ${totalTemasMonitorados} temas`}
+        >
+          <div className="space-y-2">
+            <p>
+              O Radar compara cada tema das contas da Prefeitura com o que a
+              própria cidade registrou nos anos anteriores. Quando um valor foge
+              desse padrão, ele vira um aviso.
+            </p>
+            <p>
+              Um aviso é um indício para conferir, não uma acusação: há motivos
+              normais para um valor mudar. Alguns avisos usam um limite fixo. O
+              aviso diz qual é e se ele vem da lei ou é um critério do próprio
+              Radar.
+            </p>
+            <p>
+              Mais avisos não quer dizer gestão pior, e nenhum aviso não prova
+              que as contas estão corretas.
+            </p>
+          </div>
+        </SectionWithHeader>
+      </ParaFiscalizarSection>
     </div>
   );
 }

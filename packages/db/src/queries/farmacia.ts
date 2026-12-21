@@ -2,10 +2,7 @@ import { sql } from "kysely";
 import { db } from "../client";
 
 export type StatusConformidadeFarmacia =
-  | "conforme"
-  | "apagao"
-  | "indisponivel"
-  | "sem_unidade_municipal";
+  "conforme" | "apagao" | "indisponivel" | "sem_unidade_municipal";
 
 export interface FarmaciaSusMedicamentoDTO {
   nomeMedicamento: string;

@@ -30,7 +30,7 @@ sources:
 |---|---|
 | `panel` | bloco destacado com borda (formato por variável CSS) |
 | `indicator` | um par rótulo/valor (`dt` + `dd`) dentro de um `panel` |
-| hero | o `panel` principal da página, com um `stat-value-lg` |
+| hero | a Resposta da página: o `AnswerBlock`, com o número em `stat-value-lg` (o exercício fica dentro do bloco) |
 | `stat-value` | o papel tipográfico do valor de um `indicator` (três tamanhos) |
 | `expandable-row` | linha de `table` que abre o detalhe logo abaixo |
 | `numeric` | papel de número alinhado em fonte mono, em `table` |
@@ -43,6 +43,29 @@ Este spec não cria páginas. Ele define **a anatomia que toda página deve segu
 2. Blocos em `section`, cada um com `h2`. Subseções com `h3`.
 3. Dentro do bloco: `panel` com `indicator`, `table`, texto. Título de `panel` é `h3`; título de card é `h4`.
 4. Níveis não se pulam (`h2` → `h4` é erro). Sem `h5`/`h6`.
+
+### Anatomia de página: três zonas, sempre nesta ordem
+
+Decidida em 2026-12-10, depois da comparação com um portal concorrente e de um piloto aprovado em `/saude`, `/despesas` e `/licitacoes`. O cidadão aprende a gramática na primeira página e lê as outras sem esforço.
+
+1. **Topo (`page-header`):** `h1` curto com o tema, frase-guia e, nas páginas administrativas, o eyebrow do exercício. Ferramenta de busca do tema (remédio, licitação) pode vir logo abaixo.
+2. **Resposta:** o primeiro bloco responde à pergunta principal da página com um número grande e a régua. Quando a home tem card do tema, a resposta é a mesma (mesma query, mesmo valor, mesmo veredito).
+3. **Explicação:** de 2 a 5 blocos, cada um respondendo a uma pergunta que o cidadão faria depois da primeira ("Para onde foi o dinheiro?", "Quem mais recebeu?").
+4. **Para fiscalizar (`para-fiscalizar`):** no fim, recolhido. Tabelas longas, planilhas, cruzamentos, "Outros", restos a pagar, contratos acima do limite, emendas por emenda. **Nada sai da página:** muda a posição e o estado inicial. A home e o topo podem apontar para ela com "Ver seção" (`#para-fiscalizar`).
+
+Material de especialista no meio da página é erro de anatomia, mesmo que o bloco tenha pergunta.
+
+### Anatomia de bloco: sete passos
+
+Todo bloco de Resposta e de Explicação segue a ordem da home (`TemaCard`). Pode faltar passo; a ordem não muda.
+
+1. **Eyebrow** (opcional): tema ou escopo ("SAÚDE", "Hoje, não muda com o ano escolhido").
+2. **Pergunta** (`h2`), em linguagem comum, com o escopo temporal (ver Component Patterns).
+3. **Uma frase de contexto** (descrição do `section-header`), em largura de leitura.
+4. **Número com período** ("R$ 122,8 mi pago no ano até agora", "30,8% aplicados em saúde").
+5. **Régua:** limite legal, mínimo, ano anterior ou parte do total. Número sem régua não responde à pergunta (regra 27).
+6. **Nota de leitura** (`caption`): o que o número não diz ("Reservar não é pagar", "Em cidade pequena um caso faz o número saltar") e, se o valor for derivado, como foi calculado.
+7. **Fonte** e ação ("Ver detalhes") no fim do bloco, nunca no meio: uma linha `CardRodape` por bloco, card ou rodapé de modal. O aviso de verificação da fonte ("Não conseguimos verificar…") aparece uma vez por página, no topo, como filho do `PageHeader`, com o link "Como atualizamos"; esse link também fica no rodapé global, nunca na linha.
 
 **Quem usa o quê:**
 - Valores principais (home, despesas, receitas, saúde, previdência): `panel` + `indicator`.
@@ -63,7 +86,7 @@ A voz do portal continua a da regra 24: simples, direta, sem termos exóticos. N
 
 Nomes iguais aos de `DESIGN.md > Components`.
 
-**`panel` / `indicator`.** Estrutura obrigatória `dl > div > dt + dd`. Um tamanho de valor por `panel`. Um `stat-value-lg` por página, no hero.
+**`panel` / `indicator`.** Estrutura obrigatória `dl > div > dt + dd`. Um tamanho de valor por `panel`. Um `stat-value-lg` por página, dentro do `AnswerBlock`; outros valores usam `stat-value`.
 
 **`panel` clicável.** `panel-interactive` (botão ou link no bloco todo): `cursor-pointer`, borda `line` → `brand-fill` no hover e no foco, anel de foco visível, ação escrita no bloco ("16 contratos ›"), 44px de altura mínima. Desabilitado: `aria-disabled`, borda neutra, sem hover. Detalhes visuais em `DESIGN.md > panel`.
 
@@ -77,6 +100,12 @@ Nomes iguais aos de `DESIGN.md > Components`.
 - O clique no botão não dispara o clique da linha duas vezes (`stopPropagation`).
 - Vários itens podem ficar abertos ao mesmo tempo (não é accordion exclusivo).
 - O detalhe inline mostra um **resumo** de 3 a 4 campos e termina com a ação **"Ver detalhes"** (um `<button>` com estilo de `link`), que abre o `ModalDialog` com deep link (regra 24). O foco vai para o modal e volta ao botão ao fechar. Abrir o modal não fecha a linha.
+
+**`row-list` (lista de linhas).** Quando a lista é a própria resposta (licitações em andamento, contratos de serviço vigentes), o corpo mostra uma lista curta de linhas, não uma `DenseTable`.
+- Mostra as **5 maiores** do exercício selecionado, sem paginação nem "mostrar mais"; com 5 ou menos, todas. A ordem vem da query ou do componente (licitações pelo valor estimado; contratos em execução pelo maior valor ainda a pagar).
+- Cada linha: o nome do item como veio da fonte (sem reescrever caixa alta), cortado em duas linhas com o texto inteiro no `title`; situação (`Badge`) e um dado de apoio em `caption`; valor à direita com rótulo quando preciso; e a ação **"Ver detalhes"**, que abre direto o `ModalDialog` (a linha não tem resumo inline nem accordion: isso fica na tabela). No celular, o nome usa a largura toda e o valor desce para a linha da situação.
+- No fim, sempre que a lista tem item (ou, nos contratos, quando há contratos em outra situação), um `CardRodape` só com a ação "Ver todas as {n} …" (com um item: "Ver na tabela completa"), por âncora para a tabela completa recolhida em "Para fiscalizar". O link fica mesmo com 5 ou menos, por causa da ordenação e da planilha.
+- Modal e URL ficam com a instância do corpo (deep link, eventos da busca, "Voltar ao Contrato"); a instância da tabela não observa a URL, e o deep link já traz o item da tabela aberto (`defaultOpen`).
 
 **`section`.** Agrupa um bloco da página com seu `h2` (ou `h3`) e dá o ritmo vertical. Não tem moldura nem comportamento. Cada `section` tem título; blocos sem título usam `div`.
 
@@ -99,6 +128,7 @@ Nomes iguais aos de `DESIGN.md > Components`.
 **Resumo da cidade (home).** Responde "a cidade está bem?" em dez segundos; no celular, logo abaixo do título (e do card de remédios, se houver) e acima dos cards de tema; `md:hidden`.
 - Uma linha por card com valor, em três grupos: **Merece atenção** (`warn` e `danger`), **Em dia** (`ok`) e **Para acompanhar** (`neutro`). O grupo vem do tom do veredito, nunca escrito à mão; danger antes de warn, depois a ordem dos temas; grupo vazio não aparece.
 - A linha leva ao card do tema por âncora e mostra o **mesmo valor e o mesmo veredito** do card (uma função só em `@transparencia/db`). Educação tem duas linhas (mínimo e Ideb) para o mesmo card. Card sem valor não gera linha.
+- **Licitações e contratos** é o último card da situação (antes de "Dinheiro da Prefeitura") e a linha dele entra em "Para acompanhar", sempre neutra: o card traz a contagem de licitações em aberto, as 3 maiores em lista de linhas e a régua "sem licitação própria", iguais às de /licitacoes (mesmas funções em `@transparencia/db`). Sem licitação e sem compras no ano, ou sem portal da Prefeitura, nem card nem linha; só então o atalho "Licitações e Contratos" aparece em "Mais detalhes".
 - Todo veredito vem de limite legal, mínimo constitucional ou mudança objetiva (Ideb subiu ou caiu, obra paralisada), nunca de juízo editorial; cada regra está em "Metodologia e fontes". O caixa e os valores de arrecadação, despesa e emendas são sempre neutros.
 
 **Caixa conferido com o RGF.** O total do caixa da Prefeitura segue o status da conferência com o RGF: `confere` mostra o Siconfi; `diverge` mostra o valor do RGF, com a nota de fonte e do período ("declarado pela Prefeitura no Relatório de Gestão Fiscal"); `sem_referencia` mostra o Siconfi com a nota "ainda sem conferência". Mês e ano da posição ficam sempre visíveis. Sem detalhamento confiável (divisão por fonte inconsistente), o card mostra só o total, sem barra, sem selos por entidade e com uma frase neutra, sem apontar de quem é a falha. Variação anual só quando o total vem do Siconfi e a base não é quase zero.
@@ -141,7 +171,7 @@ Estado nunca é comunicado só por cor: sempre há texto ou ícone junto.
 - Foco visível global. Alvos de 44px. `expandable-row` anuncia aberto/fechado.
 - Respeitar `prefers-reduced-motion` e o modo de alto contraste do sistema (`forced-colors`): bordas de `panel` e divisórias de `table` não podem sumir; usar `border` real, não só fundo.
 - Valor ausente ("—") traz sempre uma nota com a causa (sem dados no período, ainda não divulgado).
-- Texto corrido com largura máxima de ~65 caracteres.
+- Texto corrido com largura máxima de 85 caracteres (`measure`).
 
 ## Responsive & Platform
 
@@ -168,7 +198,9 @@ Estilo de `apps/web/styles/tokens-uso.spec.ts`, ativas desde o início:
 ## Key Flows
 
 **1. Marina confere a despesa do mês no celular.** Marina, 34, professora municipal, abre a página de despesas no ônibus.
-1. Vê o `h1` "Despesas" e logo abaixo o hero (`panel` com `stat-value-lg`).
+1. Vê o `h1` "Despesas" e logo abaixo a Resposta (`AnswerBlock`: exercício, pergunta, número em `stat-value-lg`, o que ele mede e a Fonte). Se a fonte atrasou, o aviso vem antes: uma linha quando o atraso é leve, uma faixa quando é grave.
+
+**Ordem de leitura do hero da Saúde:** `h1`, Resposta (mínimo aplicado em saúde), origem do dinheiro, divisor "Hoje, não muda com o ano escolhido", leitos e profissionais, farmácia e a Fonte da faixa "hoje". No desktop a Resposta e a origem ficam lado a lado (7/5) e a rede e a farmácia na linha de baixo, no mesmo eixo; no celular é uma coluna na mesma ordem, e o eyebrow do exercício aparece só na Resposta.
 2. Rola e encontra três `indicator` em `panel`, cada um com rótulo em caixa alta e nota de origem.
 3. Chega à `table` de contratos, que rola na horizontal dentro da própria tabela.
 4. Toca na linha de um contrato e o resumo abre logo abaixo (`expandable-row`).
@@ -190,6 +222,8 @@ Estilo de `apps/web/styles/tokens-uso.spec.ts`, ativas desde o início:
 
 ## Open Questions
 
-- `[NOTE FOR UX]` O resumo inline da `expandable-row` é sempre menor que o `ModalDialog`? Fecha na story de licitações, antes de aplicar o padrão em contratos.
+- `[RESOLVIDO 2026-12-10]` Listas que são a própria resposta (licitações em andamento, contratos vigentes): o corpo mostra uma **lista de linhas** (nome, situação, valor à direita, "Ver detalhes" no modal) e a `DenseTable` com ordenação e CSV vai para "Para fiscalizar", sem busca própria (a busca do topo já procura licitações e contratos). Decisão do Julio; implementação na Story 29.3.
+- `[RESOLVIDO 2026-12-10]` **Um formato de Fonte** para o portal: `CardRodape` ("Fonte: X · lei ↗ · dados até {período}", ação à direita). Substitui `SeloFonte` e `LinhaLeiEFonte`; o aviso de verificação sobe para o topo da página (`AvisoFonte`). Decisão do Julio; formato em `DESIGN.md` (`card-rodape`).
+- `[RESOLVIDO 2026-12-10]` Resumo inline da `expandable-row` x `ModalDialog`: a lista de linhas do corpo não tem resumo inline, e "Ver detalhes" vai direto ao modal; o accordion com o resumo fica só na tabela completa de "Para fiscalizar" (Story 29.3).
 - `[RESOLVIDO]` `stat-value-lg` em serifa: validado na Story 20.16 (`tabular-nums` e "R$"), sem ajuste.
 - `[ASSUMPTION]` Estados de carregando, vazio e erro seguem o que o `DenseTable` já faz; revisar na primeira story de `panel`.

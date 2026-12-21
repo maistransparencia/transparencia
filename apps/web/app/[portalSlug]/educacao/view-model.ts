@@ -12,10 +12,17 @@ import type {
   EmendasEducacaoStatsDTO,
   EtapaEnsino,
   FornecedorExecucaoItemDTO,
+  FrescorFonteDTO,
   MinimoLegalDTO,
 } from "@transparencia/db";
 import { emendasStatsVazio } from "@transparencia/db";
 import { getPartialYearPeriod } from "@transparencia/ui";
+import {
+  buildSourceSeal,
+  type FonteDaPaginaViewModel,
+} from "@/lib/frescor-fontes";
+
+const FONTE_EDUCACAO = "portal_municipal";
 
 export const LIMIAR_DESTAQUE_EVOLUCAO_IDEB = 1.0;
 
@@ -115,8 +122,7 @@ export interface ValorPorAlunoPonto {
 }
 
 export type ValorPorAlunoSemValorCausa =
-  | "sem_dado_siope"
-  | "nao_informado_ao_fnde";
+  "sem_dado_siope" | "nao_informado_ao_fnde";
 
 export interface ValorPorAlunoView {
   ano: number;
@@ -168,6 +174,7 @@ export interface EducacaoViewModel {
   execucao: EducacaoExecucaoAnoView;
   serieAnual: Array<{ ano: number; empenhado: number; pago: number }>;
   topFornecedores: FornecedorExecucaoItemDTO[];
+  seloFonte: FonteDaPaginaViewModel | null;
   aprendizado: {
     anosIniciais: AprendizadoEtapa;
     anosFinais: AprendizadoEtapa;
@@ -509,6 +516,7 @@ export function buildEducacaoViewModel(raw: {
   mediasNacionais?: EducacaoMediasNacionais;
   execucaoAnual?: EducacaoExecucaoAnualDTO[];
   topFornecedores?: FornecedorExecucaoItemDTO[];
+  frescorFontes?: FrescorFonteDTO[];
   rankingAnosIniciais?: EducacaoRankingEstadualDTO | null;
   rankingAnosFinais?: EducacaoRankingEstadualDTO | null;
   context: {
@@ -580,6 +588,11 @@ export function buildEducacaoViewModel(raw: {
       pago,
     })),
     topFornecedores: raw.topFornecedores ?? [],
+    seloFonte: buildSourceSeal(
+      raw.frescorFontes ?? [],
+      FONTE_EDUCACAO,
+      raw.portalSlug,
+    ),
     aprendizado: {
       anosIniciais: buildAprendizadoEtapa({
         historico: historicoIniciais,

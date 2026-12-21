@@ -51,7 +51,7 @@ describe("SaudeMinimoDestaque", () => {
 
     expect(
       screen.getByRole("heading", {
-        level: 3,
+        level: 2,
         name: /^A Prefeitura aplica o mínimo em saúde em \d{4}\?$/,
       }),
     ).toBeTruthy();

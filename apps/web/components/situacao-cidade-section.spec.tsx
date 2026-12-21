@@ -196,4 +196,100 @@ describe("SituacaoCidadeSection", () => {
       expect(card.querySelectorAll('[role="meter"]')).toHaveLength(1);
     });
   });
+
+  describe("licitações e contratos", () => {
+    const modelo = (parcial: Record<string, unknown> = {}) => ({
+      pergunta: "O que a Prefeitura está comprando agora?",
+      manchete: "2 licitações em aberto",
+      linhas: [
+        {
+          chave: "a-0",
+          licitacaoId: "a",
+          objeto: "Compra de merenda",
+          situacaoTexto: "Em andamento",
+          situacaoCodigo: "em_andamento",
+          valor: 1500,
+        },
+        {
+          chave: "b-1",
+          licitacaoId: "b",
+          objeto: "Reforma da escola",
+          situacaoTexto: "Em andamento",
+          situacaoCodigo: "em_andamento",
+          valor: 0,
+        },
+        {
+          chave: "c-2",
+          licitacaoId: "c",
+          objeto: "Serviço sem valor",
+          situacaoTexto: "Em andamento",
+          situacaoCodigo: "em_andamento",
+          valor: null,
+        },
+      ],
+      taxaSemLicitacaoPropria: 12.5,
+      taxaEhEstimativa: false,
+      taxaTexto: "12,5%",
+      resumo: { veredito: "licitações em aberto", valor: "2" },
+      ...parcial,
+    });
+    const renderCard = (parcial: Record<string, unknown> = {}) =>
+      render(
+        <SituacaoCidadeSection
+          {...comProps({
+            licitacoesHome: modelo(parcial),
+            licitacoesDetailUrl: "/p/licitacoes?ano=2024",
+            licitacoesFonteLinha: {
+              source: "portal da Prefeitura",
+              dataUntil: "novembro de 2024",
+            },
+          })}
+        />,
+      );
+
+    it("lista as linhas com objeto, situação e valor; valor 0 aparece como R$ 0 e só a ausência vira Não divulgado", () => {
+      renderCard();
+      const card = screen.getByRole("article", {
+        name: "Licitações e contratos",
+      });
+      const linhas = within(card).getAllByTestId("licitacoes-home-linha");
+      expect(linhas).toHaveLength(3);
+      expect(linhas[0]).toHaveTextContent("Compra de merenda");
+      expect(linhas[1]).toHaveTextContent(/R\$\s*0/);
+      expect(linhas[1]).not.toHaveTextContent("Não divulgado");
+      expect(linhas[2]).toHaveTextContent("Não divulgado");
+    });
+
+    it("rodapé: fonte do portal com o período, e a ação para /licitacoes", () => {
+      renderCard();
+      const card = screen.getByRole("article", {
+        name: "Licitações e contratos",
+      });
+      const rodape = card.querySelector("footer") as HTMLElement;
+      expect(rodape).toHaveTextContent("Fonte: portal da Prefeitura");
+      expect(rodape).toHaveTextContent("dados até novembro de 2024");
+      expect(rodape).not.toHaveTextContent(/PNCP/);
+      expect(
+        within(rodape).getByRole("link", {
+          name: "Ver licitações e contratos",
+        }),
+      ).toHaveAttribute("href", "/p/licitacoes?ano=2024");
+    });
+
+    it("régua com a nota normal; com taxa estimada, a nota diz que é estimativa", () => {
+      const { unmount } = renderCard();
+      expect(
+        screen.getByText(/do valor das compras do ano/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Estimativa do portal/)).toBeNull();
+      unmount();
+      renderCard({ taxaEhEstimativa: true });
+      expect(screen.getByText(/Estimativa do portal/)).toBeInTheDocument();
+    });
+
+    it("sem taxa, a régua some; sem linhas, só a régua", () => {
+      renderCard({ taxaSemLicitacaoPropria: null, taxaTexto: null });
+      expect(screen.queryByText("Comprado sem licitação própria")).toBeNull();
+    });
+  });
 });

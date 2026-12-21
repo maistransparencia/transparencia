@@ -4,8 +4,12 @@ import type {
   EmendaSaudeDTO,
   EmendasStatsSaudeDTO,
 } from "./historia-saude-metrics";
+import { toIsoDateString } from "./licitacoes-metrics";
 
-export type EmendaParlamentarDTO = EmendaSaudeDTO;
+export type EmendaParlamentarDTO = EmendaSaudeDTO & {
+  /** Órgão da Prefeitura para o qual a emenda foi cadastrada (fundo, secretaria); nulo quando o órgão não é conhecido. */
+  orgaoDestino?: string | null;
+};
 export type EmendasStatsDTO = EmendasStatsSaudeDTO;
 export type EmendasEducacaoStatsDTO = EmendasStatsDTO;
 
@@ -48,6 +52,8 @@ export function montarEmendasStats(rows: EmendaRow[]): EmendasStatsDTO {
       receitaDescricao: r.receita_descricao
         ? String(r.receita_descricao)
         : null,
+      orgaoDestino: r.orgao_nome ? String(r.orgao_nome) : null,
+      dataEmenda: toIsoDateString(r.data_emenda),
     };
   });
 
@@ -122,6 +128,30 @@ export async function getEducacaoEmendasMetrics(
       .where(sql<boolean>`unaccent(lower(o.orgao_nome)) like '%educ%'`)
       .execute();
 
+    return montarEmendasStats(rows);
+  } catch {
+    return emendasStatsVazio;
+  }
+}
+
+/** Todas as emendas cadastradas pela Prefeitura no ano, de qualquer área, isoladas por `portal_slug`. */
+export async function getEmendasCadastroMunicipio(
+  portalSlug: string,
+  ano: number,
+): Promise<EmendasStatsDTO> {
+  try {
+    const rows = await db
+      .selectFrom("fct_emendas as e")
+      .leftJoin("dim_orgao as o", (join) =>
+        join
+          .onRef("o.portal_slug", "=", "e.portal_slug")
+          .onRef("o.empresa_id", "=", "e.empresa_id"),
+      )
+      .selectAll("e")
+      .select("o.orgao_nome")
+      .where("e.portal_slug", "=", portalSlug)
+      .where("e.ano", "=", ano)
+      .execute();
     return montarEmendasStats(rows);
   } catch {
     return emendasStatsVazio;

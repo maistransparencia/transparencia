@@ -33,6 +33,7 @@ import {
   carregarFiscalizacaoFederal,
   type FiscalizacaoFederalDados,
 } from "@/lib/fiscalizacao-federal";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 
 export interface EducacaoSearchParams {
   ano?: string;
@@ -93,6 +94,7 @@ export interface RawEducacaoData {
   siope: EducacaoSiopeDTO;
   matriculas: EducacaoMatriculasDTO | null;
   topFornecedores: FornecedorExecucaoItemDTO[];
+  frescorFontes: Awaited<ReturnType<typeof loadSourceFreshnessOrEmpty>>;
   rankingAnosIniciais: EducacaoRankingEstadualDTO | null;
   rankingAnosFinais: EducacaoRankingEstadualDTO | null;
   /** Cidade sem os dados do portal municipal: a página omite o que depende deles. */
@@ -103,7 +105,7 @@ export interface RawEducacaoData {
 
 export async function fetchRawEducacaoCoreData(
   portalSlug: string,
-  targetAno?: number,
+  targetAno: number,
 ): Promise<RawEducacaoData> {
   const tenantSlug = requirePortalSlug(portalSlug);
 
@@ -120,6 +122,7 @@ export async function fetchRawEducacaoCoreData(
     siope,
     matriculas,
     topFornecedores,
+    frescorFontes,
   ] = await Promise.all([
     getPortalConfig(tenantSlug),
     getEducacaoMetrics(tenantSlug),
@@ -127,28 +130,26 @@ export async function fetchRawEducacaoCoreData(
     getEducacaoContratos(tenantSlug, targetAno),
     getEducacaoMediasEstaduais(tenantSlug),
     getEducacaoMediasNacionais(),
-    getEducacaoEmendasMetrics(
-      tenantSlug,
-      targetAno ?? new Date().getFullYear(),
-    ),
+    getEducacaoEmendasMetrics(tenantSlug, targetAno),
     getEducacaoOrigemRecursos({
       portalSlug: tenantSlug,
-      ano: targetAno ?? new Date().getFullYear(),
+      ano: targetAno,
     }),
     getEducacaoExecucaoAnual(tenantSlug),
     getEducacaoSiope({
       portalSlug: tenantSlug,
-      ano: targetAno ?? new Date().getFullYear(),
+      ano: targetAno,
     }),
     getEducacaoMatriculas({
       portalSlug: tenantSlug,
-      ano: targetAno ?? new Date().getFullYear(),
+      ano: targetAno,
     }),
     getTopFornecedoresEducacaoMetrics({
       portalSlug: tenantSlug,
-      year: targetAno ?? new Date().getFullYear(),
+      year: targetAno,
       limit: 5,
     }),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const [rankingAnosIniciais, rankingAnosFinais] = await Promise.all(
@@ -165,7 +166,7 @@ export async function fetchRawEducacaoCoreData(
   const fiscalizacaoFederal = semPortalMunicipal
     ? await carregarFiscalizacaoFederal({
         portalSlug: tenantSlug,
-        ano: targetAno ?? new Date().getFullYear(),
+        ano: targetAno,
         codigoFuncao: CODIGO_FUNCAO_EDUCACAO,
       })
     : null;
@@ -186,6 +187,7 @@ export async function fetchRawEducacaoCoreData(
     siope,
     matriculas,
     topFornecedores,
+    frescorFontes,
     rankingAnosIniciais,
     rankingAnosFinais,
   };

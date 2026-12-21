@@ -4,13 +4,14 @@ import type {
 } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
   fmtDate,
   fmtNumber,
   Indicator,
   IndicatorPanel,
   SectionHeader,
 } from "@transparencia/ui";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { perguntaDaSerie } from "@/lib/escopo-bloco";
 
@@ -314,14 +315,14 @@ export function SaudeProducaoSus({ producao }: SaudeProducaoSusProps) {
           </SaudeDetalhesModal>
         </div>
       </AlertBox>
-      <LinhaLeiEFonte
+      <CardRodape
         source={
           <LeiLink
             label={FONTES_OFICIAIS.dadosAbertosSaude.nome}
             url={FONTES_OFICIAIS.dadosAbertosSaude.url}
           />
         }
-        extra={dataColeta ? `Coletado em ${fmtDate(dataColeta)}` : undefined}
+        verifiedOn={dataColeta ? fmtDate(dataColeta) : null}
       />
     </section>
   );
