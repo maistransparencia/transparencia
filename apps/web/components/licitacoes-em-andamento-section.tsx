@@ -6,8 +6,12 @@ import type {
   LicitacaoItemDTO,
   LicitacaoSituacaoCodigo,
 } from "@transparencia/db";
+import { itensDaLicitacao } from "@transparencia/db/src/queries/licitacao-itens-entidade";
+import { ordenarLicitacoesPorValor } from "@transparencia/db/src/queries/licitacoes-destaques";
 import {
   Badge,
+  CardRodape,
+  type CardRodapeProps,
   type Column,
   cn,
   DenseTable,
@@ -17,6 +21,7 @@ import {
   fmtLicitacaoSituacao,
   fmtLicitacaoSituacaoCodigo,
   fmtPercent,
+  SectionHeader,
 } from "@transparencia/ui";
 import {
   AlertCircle,
@@ -31,8 +36,8 @@ import { pncpSearchUrlByProcess } from "@/components/compra-pncp-modal";
 import { EmpenhosDoProcessoTable } from "@/components/empenhos-do-processo-table";
 import { LicitacaoDetalheModal } from "@/components/licitacao-detalhe-modal";
 import { somarTotaisDosEmpenhos } from "@/components/totais-dos-empenhos-panel";
-import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import { SITUACAO_BADGE_VARIANT } from "@/lib/licitacao-situacao-badge";
 
 export { fmtLicitacaoSituacao };
 
@@ -51,7 +56,21 @@ export interface LicitacoesEmAndamentoSectionProps {
   hideHeader?: boolean;
   /** Oculta a busca da tabela; a página de licitações já filtra por fora. */
   hideSearch?: boolean;
+  /** `lista`: as maiores compras em linhas, com link para a tabela completa; `tabela`: a `DenseTable`. */
+  view?: "lista" | "tabela";
+  /** Âncora da tabela completa, usada pelo link no fim da lista. */
+  fullTableHref?: string;
+  /** Linha de Fonte no fim da lista, ao lado do link para a tabela. */
+  sourceLine?: Pick<CardRodapeProps, "source" | "dataUntil" | "verifiedOn">;
   className?: string;
+}
+
+/** Quantas compras a lista do corpo mostra; o resto fica na tabela completa. */
+export const LICITACOES_NA_LISTA = 5;
+
+/** Rótulo do link para a tabela completa: com um item só, "todas as 1" não soa bem. */
+export function fullTableLinkLabel(total: number, label: string): string {
+  return total === 1 ? "Ver na tabela completa" : label;
 }
 
 export interface LicitacaoTableRow extends LicitacaoEmAndamentoDTO {
@@ -60,20 +79,6 @@ export interface LicitacaoTableRow extends LicitacaoEmAndamentoDTO {
   valorFinal: number | null;
   buscaNormalizada: string;
 }
-
-const SITUACAO_BADGE_VARIANT: Record<
-  LicitacaoSituacaoCodigo,
-  "default" | "warning" | "success"
-> = {
-  homologada: "success",
-  em_andamento: "warning",
-  classificada: "default",
-  encerrada: "default",
-  nao_informada: "default",
-  deserta: "default",
-  fracassada: "default",
-  cancelada: "default",
-};
 
 const AVISO_LICITACAO_DERIVADA =
   "Este processo não está na lista de licitações publicada pela Prefeitura. Montamos a ficha a partir dos empenhos (valores reservados para pagar a compra) que citam o processo. O valor é a soma desses empenhos, já descontados os cancelamentos. Não é o valor da licitação nem o homologado.";
@@ -167,6 +172,9 @@ export function LicitacoesEmAndamentoSection({
   observarUrl = true,
   hideHeader = false,
   hideSearch = true,
+  view = "tabela",
+  fullTableHref,
+  sourceLine,
   className,
 }: LicitacoesEmAndamentoSectionProps) {
   const [selectedLicitacaoForItens, setSelectedLicitacaoForItens] =
@@ -200,6 +208,7 @@ export function LicitacoesEmAndamentoSection({
       if (url.searchParams.has("numero")) {
         url.searchParams.delete("numero");
       }
+      url.searchParams.delete("entidade");
       if (ano) {
         url.searchParams.set("ano", String(ano));
       } else {
@@ -222,6 +231,7 @@ export function LicitacoesEmAndamentoSection({
       if (typeof window !== "undefined") {
         const url = new URL(window.location.href);
         url.searchParams.delete("numero");
+        url.searchParams.delete("entidade");
         if (contratoInfo.contratoNumero) {
           url.searchParams.set("contratoNumero", contratoInfo.contratoNumero);
         }
@@ -254,6 +264,12 @@ export function LicitacoesEmAndamentoSection({
     if (typeof window !== "undefined" && row.licitacaoNumero) {
       const url = new URL(window.location.href);
       url.searchParams.set("numero", row.licitacaoNumero);
+      // O link compartilhado precisa da entidade: o número se repete entre entidades.
+      if (row.empresaId) {
+        url.searchParams.set("entidade", row.empresaId);
+      } else {
+        url.searchParams.delete("entidade");
+      }
       url.hash = "licitacoes-em-andamento";
       window.history.pushState({}, "", url.pathname + url.search + url.hash);
     }
@@ -267,14 +283,7 @@ export function LicitacoesEmAndamentoSection({
 
   // Ordena primeiro por valor decrescente (destaque para compras mais caras)
   const sortedByRelevance = useMemo(() => {
-    return [...licitacoes].sort((a, b) => {
-      const valA = a.valorEstimado ?? a.valor ?? 0;
-      const valB = b.valorEstimado ?? b.valor ?? 0;
-      if (valB !== valA) return valB - valA;
-      const dataA = a.dataAbertura ?? "";
-      const dataB = b.dataAbertura ?? "";
-      return dataB.localeCompare(dataA);
-    });
+    return ordenarLicitacoesPorValor(licitacoes);
   }, [licitacoes]);
 
   // Mapeamento enriquecido para a tabela
@@ -353,6 +362,7 @@ export function LicitacoesEmAndamentoSection({
         linkSistemaOrigem?: string | null;
         ano?: number;
         portalSlug?: string;
+        empresaId?: string;
       },
     ) => {
       const urlParams =
@@ -371,8 +381,16 @@ export function LicitacoesEmAndamentoSection({
 
       setHighlightedNumero(numero);
       const cleanNum = numero.trim();
+      // Mesmo número em entidades diferentes: com a entidade informada, só ela serve.
+      // Um evento traz a própria entidade; a da URL pode ser de um item aberto antes.
+      const empresaAlvo = searchDetail
+        ? searchDetail.empresaId || undefined
+        : urlParams?.get("entidade") || undefined;
       const match = tableData.find((t) => {
         if (!t) return false;
+        if (empresaAlvo && t.empresaId && t.empresaId !== empresaAlvo) {
+          return false;
+        }
         if (
           searchDetail?.ano &&
           (t.ano ?? ano) &&
@@ -415,7 +433,7 @@ export function LicitacoesEmAndamentoSection({
         }
         try {
           const res = await fetch(
-            `/api/${encodeURIComponent(targetSlug)}/licitacoes/details?numero=${encodeURIComponent(cleanNum)}${targetAno ? `&ano=${targetAno}` : ""}`,
+            `/api/${encodeURIComponent(targetSlug)}/licitacoes/details?numero=${encodeURIComponent(cleanNum)}${targetAno ? `&ano=${targetAno}` : ""}${empresaAlvo ? `&entidade=${encodeURIComponent(empresaAlvo)}` : ""}`,
           );
           if (res.ok) {
             const data = await res.json();
@@ -525,6 +543,7 @@ export function LicitacoesEmAndamentoSection({
         linkSistemaOrigem?: string | null;
         ano?: number;
         portalSlug?: string;
+        empresaId?: string;
       }>;
       const num = customEvent.detail?.numero || customEvent.detail?.id;
       if (num) {
@@ -944,60 +963,97 @@ export function LicitacoesEmAndamentoSection({
 
   const totalProcessos = licitacoes.length;
 
+  const renderLista = () => (
+    <div className="space-y-2">
+      <ul
+        className="divide-line2 border-line2 divide-y border-t"
+        data-testid="licitacoes-lista"
+      >
+        {tableData.slice(0, LICITACOES_NA_LISTA).map((row) => (
+          // No celular o valor desce para o lado da situação, e o objeto usa a largura toda.
+          <li
+            key={row.licitacaoId}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
+            data-testid="licitacao-linha"
+          >
+            <p
+              className="text-ink col-span-2 line-clamp-2 sm:col-span-1"
+              title={row.objeto}
+            >
+              {row.objeto || "—"}
+            </p>
+            <p className="caption flex min-w-0 flex-wrap items-center gap-1.5">
+              <Badge variant={situacaoBadgeVariant(row.situacaoCodigo)}>
+                {row.situacaoFormatada}
+              </Badge>
+              <span>{row.modalidadeFormatada}</span>
+            </p>
+            <p className="text-right sm:col-start-2 sm:row-span-3 sm:row-start-1">
+              {row.valorFinal ? (
+                <>
+                  <span className="numeric text-ink block font-bold">
+                    {fmtCurrency(row.valorFinal)}
+                  </span>
+                  {row.fonteObjeto === "empenhos_do_portal" && (
+                    <span className="caption block">empenhado</span>
+                  )}
+                </>
+              ) : (
+                <span className="caption">Não divulgado</span>
+              )}
+            </p>
+            <div className="col-span-2 sm:col-span-1">
+              <button
+                type="button"
+                onClick={() => handleOpenRowDetails(row)}
+                className="text-brand-text inline-flex min-h-11 cursor-pointer items-center underline underline-offset-2"
+                aria-label={`Ver detalhes do processo ${row.licitacaoNumero || "S/N"}`}
+              >
+                Ver detalhes
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {fullTableHref && (
+        <CardRodape
+          {...sourceLine}
+          href={fullTableHref}
+          actionLabel={fullTableLinkLabel(
+            totalProcessos,
+            `Ver todas as ${totalProcessos} licitações`,
+          )}
+        />
+      )}
+    </div>
+  );
+
   return (
     <section
       id={sectionId}
-      aria-labelledby="licitacoes-em-andamento-heading"
+      aria-labelledby={hideHeader ? undefined : `${sectionId}-heading`}
       className={cn("scroll-mt-6 space-y-6", className)}
     >
       {hideHeader ? null : (
-        <div className="border-ink flex flex-col justify-between gap-2 border-t-2 pt-8 sm:flex-row sm:items-baseline">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 id="licitacoes-em-andamento-heading">
-                Licitações Abertas e em Andamento
-              </h2>
-            </div>
-            <p className="text-mute2 mt-1 max-w-3xl text-xs leading-relaxed sm:text-sm">
-              Audite preventivamente as compras públicas em andamento antes da
-              adjudicação e homologação de contratos pelo município. Descrições
-              e itens são enriquecidos e integrados diretamente com o{" "}
-              <a
-                href={FONTES_OFICIAIS.pncp.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-text inline-flex items-center gap-0.5 font-medium hover:underline"
-              >
-                PNCP (Portal Nacional de Contratações Públicas)
-                <ExternalLink className="inline h-3 w-3" />
-              </a>
-              , com fundamento no{" "}
-              <a
-                href={urlLegislacao("lei14133", "art174")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-text inline-flex items-center gap-0.5 font-medium hover:underline"
-              >
-                Art. 174 da Lei 14.133/2021
-                <ExternalLink className="inline h-3 w-3" />
-              </a>
-              , e cruzados com os contratos locais para eliminação de
-              truncamentos.
-            </p>
-          </div>
-          <span
-            className="text-mute2 shrink-0 text-xs font-medium"
-            aria-live="polite"
-          >
-            {totalProcessos}{" "}
-            {totalProcessos === 1
-              ? "processo em aberto"
-              : "processos em aberto"}
-          </span>
-        </div>
+        <SectionHeader
+          title={
+            <span id={`${sectionId}-heading`}>
+              O que a Prefeitura está comprando por licitação?
+            </span>
+          }
+          description="Compras que ainda não viraram contrato: veja o que vai ser comprado antes da assinatura. Os dados vêm do portal da Prefeitura, completados pelo contrato ou pelo Portal Nacional de Contratações Públicas (PNCP), que traz a lista de itens quando tem a compra."
+          action={
+            <span className="text-mute2 text-xs font-medium" aria-live="polite">
+              {totalProcessos}{" "}
+              {totalProcessos === 1
+                ? "processo em aberto"
+                : "processos em aberto"}
+            </span>
+          }
+        />
       )}
 
-      {totalProcessos === 0 ? (
+      {totalProcessos === 0 && (
         <div className="border-line bg-page rounded-md border p-8 text-center">
           <p className="text-ink text-sm font-medium">
             Nenhuma licitação em andamento ou aberta encontrada para este
@@ -1008,17 +1064,15 @@ export function LicitacoesEmAndamentoSection({
             municipais aparecerão aqui automaticamente.
           </p>
         </div>
-      ) : (
+      )}
+      {totalProcessos === 0 && view === "lista" && sourceLine && (
+        <CardRodape {...sourceLine} />
+      )}
+      {totalProcessos > 0 && view === "lista" && renderLista()}
+      {totalProcessos > 0 && view === "tabela" && (
         <div className="space-y-6">
           {/* Tabela Completa via DenseTable */}
           <div className="space-y-3">
-            {hideHeader ? null : (
-              <div className="flex items-center justify-between">
-                <h3 className="eyebrow">
-                  Relação Completa de Licitações em Aberto
-                </h3>
-              </div>
-            )}
             <DenseTable
               data={tableData}
               columns={columns}
@@ -1081,12 +1135,13 @@ export function LicitacoesEmAndamentoSection({
 
       {selectedLicitacaoForItens &&
         (() => {
-          const itens =
+          // Os mapas são chaveados pelo número, que se repete entre entidades.
+          const itens = itensDaLicitacao(
             dynamicItensByLicitacao[
               selectedLicitacaoForItens.licitacaoNumero
-            ] ??
-            itensByLicitacao?.[selectedLicitacaoForItens.licitacaoNumero] ??
-            [];
+            ] ?? itensByLicitacao?.[selectedLicitacaoForItens.licitacaoNumero],
+            selectedLicitacaoForItens.empresaId,
+          );
 
           const temEmpenhos =
             empenhosDaSelecionada?.licitacaoId ===

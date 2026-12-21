@@ -46,7 +46,7 @@ export function SectionHeader({
         )}
       </div>
       {temConteudo(description) && (
-        <p className="text-mute mt-1.5 text-sm leading-relaxed">
+        <p className="text-mute max-w-measure mt-1.5 text-sm leading-relaxed">
           {description}
         </p>
       )}

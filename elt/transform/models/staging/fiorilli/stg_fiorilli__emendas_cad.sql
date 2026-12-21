@@ -19,7 +19,8 @@ renamed as (
         nullif(trim(tipo_emenda_descr), '') as tipo_emenda,
         nullif(trim(esfera_origem), '') as esfera_origem,
         nullif(trim(ato_normativo), '') as ato_normativo,
-        nullif(trim(destinacao_descr), '') as destinacao
+        nullif(trim(destinacao_descr), '') as destinacao,
+        to_date(nullif(left(trim(data), 10), ''), 'dd/mm/yyyy') as data_emenda
     from source
 )
 
@@ -36,5 +37,6 @@ select
     tipo_emenda,
     esfera_origem,
     ato_normativo,
-    destinacao
+    destinacao,
+    data_emenda
 from renamed

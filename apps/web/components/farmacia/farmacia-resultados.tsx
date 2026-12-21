@@ -149,7 +149,9 @@ export function FarmaciaResultados({
         aria-labelledby="farmacia-resultados-titulo"
         className="border-ink flex scroll-mt-20 flex-col gap-5 border-t-2 pt-7 lg:scroll-mt-4"
       >
-        <h2 id="farmacia-resultados-titulo">Onde encontrar “{busca}”</h2>
+        <h2 id="farmacia-resultados-titulo">
+          Em quais unidades aparece “{busca}”?
+        </h2>
         <RemediosSemLoteValido remedios={semLoteValido} />
         {semLoteValido.length === 0 && (
           <div className="border-line flex flex-col gap-1.5 border-y px-4 py-8">
@@ -185,7 +187,9 @@ export function FarmaciaResultados({
     >
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h2 id="farmacia-resultados-titulo">Onde encontrar “{busca}”</h2>
+          <h2 id="farmacia-resultados-titulo">
+            Em quais unidades aparece “{busca}”?
+          </h2>
           <p className="text-mute2 text-[13px]">{resumo}</p>
         </div>
         <fieldset
@@ -229,8 +233,9 @@ export function FarmaciaResultados({
                       tamanho="h-6 w-6 text-xs"
                     />
                     <h3 className="min-w-0 flex-1">{unidade.nomeUnidade}</h3>
-                    <span className="text-mute shrink-0 text-xs tabular-nums">
-                      {fmtNumber(unidade.totalQuantidadeEstoque)} em estoque
+                    <span className="text-mute shrink-0 text-right text-xs tabular-nums">
+                      quantidade informada:{" "}
+                      {fmtNumber(unidade.totalQuantidadeEstoque)}
                     </span>
                   </div>
                   {(unidade.enderecoUnidade || unidade.telefoneUnidade) && (
@@ -261,10 +266,10 @@ export function FarmaciaResultados({
                         {medicamento.nomeMedicamento}
                       </span>
                       <span className="text-right text-sm font-semibold tabular-nums">
-                        {fmtNumber(medicamento.quantidadeEstoque)}{" "}
                         <span className="text-mute2 text-xs font-normal">
-                          em estoque
-                        </span>
+                          quantidade informada:
+                        </span>{" "}
+                        {fmtNumber(medicamento.quantidadeEstoque)}
                       </span>
                     </li>
                   ))}
@@ -280,7 +285,8 @@ export function FarmaciaResultados({
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <h3>{remedio.nomeMedicamento}</h3>
                   <span className="text-mute text-xs tabular-nums">
-                    {fmtNumber(remedio.totalQuantidadeEstoque)} em estoque ·{" "}
+                    quantidade informada:{" "}
+                    {fmtNumber(remedio.totalQuantidadeEstoque)} ·{" "}
                     {fmtNumber(remedio.totalUnidadesComEstoque)}{" "}
                     {remedio.totalUnidadesComEstoque === 1
                       ? "unidade"
@@ -314,10 +320,10 @@ export function FarmaciaResultados({
                         </div>
                       </div>
                       <span className="text-right text-sm font-semibold tabular-nums">
-                        {fmtNumber(item.quantidadeEstoque)}{" "}
                         <span className="text-mute2 text-xs font-normal">
-                          em estoque
-                        </span>
+                          quantidade informada:
+                        </span>{" "}
+                        {fmtNumber(item.quantidadeEstoque)}
                       </span>
                     </li>
                   ))}
@@ -340,7 +346,7 @@ export function FarmaciaResultados({
                 className="bg-brand-fill h-2.5 w-2.5 rounded-full"
                 aria-hidden="true"
               />
-              Tem o remédio
+              Unidade com “{busca}” na lista de estoque
             </p>
           </aside>
         )}

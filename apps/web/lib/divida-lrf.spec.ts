@@ -52,7 +52,7 @@ describe("montarSecaoDivida", () => {
       urlBaseLegal: "https://exemplo.gov.br/resolucao-40",
     });
     expect(secao?.notaPercentual).toBe(TEXTOS_DIVIDA.notaPercentual);
-    expect(secao?.notaPercentual).toMatch(/cálculo nosso/);
+    expect(secao?.notaPercentual).toMatch(/Cálculo nosso/);
   });
 
   it("perto e acima do limite entram em alerta, citam a lei e não acusam", () => {

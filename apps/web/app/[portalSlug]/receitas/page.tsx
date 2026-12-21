@@ -1,18 +1,25 @@
 import {
+  AnswerBlock,
+  CardRodape,
   fmtCompact,
-  fmtPercent,
-  SectionHeader,
+  fmtDate,
   ThresholdMeter,
 } from "@transparencia/ui";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { Metadata } from "next";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { CarrosChefeArrecadacao } from "@/components/carros-chefe-arrecadacao";
 import { EmendasCard } from "@/components/emendas-card";
-import { PageEyebrow } from "@/components/page-eyebrow";
+import { EmendasFederaisTable } from "@/components/emendas-federais-table";
+import { EmendasSection } from "@/components/emendas-section";
+import { LeiLink } from "@/components/lei-e-fonte";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { PrevistoVsArrecadadoOrigem } from "@/components/previsto-vs-arrecadado";
 import { RadarAnomaliaCard } from "@/components/radar-anomalia-card";
 import { secaoIndisponivelSemProvedor } from "@/components/secao-indisponivel";
-import { SeloFonte } from "@/components/selo-fonte";
+import { SectionWithHeader } from "@/components/section-with-header";
+import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
 import { createSecaoMunicipalMetadata } from "@/lib/metadata";
 import { loadReceitasData } from "./loader";
 import { buildReceitasViewModel } from "./view-model";
@@ -64,139 +71,200 @@ export default async function ReceitasPage({
     partialPeriod,
     rec,
     totalArr,
-    totalPrev,
-    pctArrecadadoAnual,
+    resposta,
     origensData,
+    entradasForaOrcamento,
+    emendasFederais,
+    emendasReceitas,
+    emendasCadastro,
+    emendasEstaduais,
+    comparacaoReceitaEstadual,
+    fontesEmendas,
     comparacaoArrecadacao,
     cardDependencia,
     seloFonte,
   } = viewModel;
 
-  const percentualArrecadadoLimitado = Math.min(
-    100,
-    Math.max(0, pctArrecadadoAnual),
-  );
+  const temEmendasCadastradas =
+    emendasCadastro.lista.length > 0 ||
+    emendasEstaduais.situacao === "com_emendas";
+  const resumoEmendasCadastradas = `${emendasCadastro.lista.length} ${emendasCadastro.lista.length === 1 ? "emenda" : "emendas"} · ${fmtCompact(emendasCadastro.totalAutorizado)} programados${emendasEstaduais.emendas.length > 0 ? ` · ${emendasEstaduais.emendas.length} do Estado` : ""}`;
+
+  const rodape = <CardRodape {...sourceLineProps(seloFonte)} />;
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <PageEyebrow>
-          Administrativo · Exercício {selectedYear}
-          {isCurrentYear && partialPeriod ? ` (parcial, ${partialPeriod})` : ""}
-        </PageEyebrow>
-        <h1>Fontes de Receita</h1>
-        <p className="text-mute2 text-sm leading-relaxed">
-          Compara o que a prefeitura{" "}
-          <strong className="text-ink font-semibold">planejou arrecadar</strong>{" "}
-          no ano (previsão da Lei Orçamentária Anual, a LOA) com o que{" "}
-          <strong className="text-ink font-semibold">de fato entrou</strong> no
-          caixa, por origem do dinheiro. Valores que a prefeitura apenas retém e
-          repassa a terceiros, como descontos em folha, aparecem à parte e não
-          entram no total.
+      <PageHeader
+        title="Receitas"
+        lede="Quanto dinheiro entrou nos cofres da Prefeitura e de onde ele veio, comparado com o que estava previsto na Lei Orçamentária Anual (LOA)."
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
+
+      <AnswerBlock
+        testId="receitas-destaque"
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+        question={resposta.pergunta}
+        value={resposta.totalTexto}
+        measure={resposta.periodo}
+        finding={
+          comparacaoArrecadacao ? (
+            <span className="flex items-center gap-1">
+              {comparacaoArrecadacao.direcao === "alta" && (
+                <ArrowUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              )}
+              {comparacaoArrecadacao.direcao === "queda" && (
+                <ArrowDown
+                  className="h-3.5 w-3.5 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              {comparacaoArrecadacao.texto}
+            </span>
+          ) : undefined
+        }
+        gauge={
+          resposta.temPrevisao ? (
+            <div className="space-y-2">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
+                <span>
+                  Já arrecadado: {resposta.percentualTexto} do previsto
+                </span>
+                <span>Previsto para o ano: {resposta.previstoTexto}</span>
+              </p>
+              <ThresholdMeter
+                value={resposta.larguraBarra}
+                label="Quanto da previsão já foi arrecadado"
+                valueText={`${resposta.percentualTexto} da previsão arrecadados`}
+              />
+            </div>
+          ) : undefined
+        }
+        notes={[resposta.contexto]}
+        footer={rodape}
+      />
+
+      <SectionWithHeader
+        id="origem-do-dinheiro"
+        title="De onde veio o dinheiro?"
+        description="A barra inteira é o valor previsto. A parte colorida é o que já entrou. Todas usam a mesma escala, então dá para comparar."
+      >
+        <PrevistoVsArrecadadoOrigem items={origensData} />
+        <p className="caption" data-testid="nota-receita-propria">
+          Receita própria é estimativa do portal: o total arrecadado menos os
+          repasses da União e do Estado. Não é um número informado pela
+          Prefeitura.
         </p>
+        {rodape}
+      </SectionWithHeader>
+
+      <div className="space-y-4">
+        <CarrosChefeArrecadacao
+          fpm={rec.fpmArrecadado || 0}
+          icms={rec.icmsArrecadado || 0}
+          issIptu={rec.issIptuArrecadado || 0}
+          totalArrecadado={totalArr}
+        />
+        {rodape}
       </div>
 
-      <section className="space-y-4" data-testid="receitas-destaque">
-        <div className="space-y-2">
-          <p className="eyebrow">Total arrecadado</p>
-          <p className="stat-value-lg text-brand-text">
-            {fmtCompact(totalArr)}
+      <SectionWithHeader
+        id="emendas-parlamentares"
+        title="Quanto veio de emendas parlamentares?"
+      >
+        {emendasReceitas && <EmendasCard emendas={emendasReceitas} />}
+        {emendasFederais && (
+          <p className="text-sm">
+            <a href="#emendas-federais-receitas" className="underline">
+              Ver emendas, uma a uma
+            </a>
           </p>
-          <p className="caption space-y-0.5">
-            <span className="block">
-              {isCurrentYear
-                ? `arrecadado no período (${partialPeriod || "até agora"})`
-                : `exercício ${selectedYear}`}
-            </span>
-            {comparacaoArrecadacao && (
-              <span className="flex items-center gap-1">
-                {comparacaoArrecadacao.direcao === "alta" && (
-                  <ArrowUp
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-                {comparacaoArrecadacao.direcao === "queda" && (
-                  <ArrowDown
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                )}
-                {comparacaoArrecadacao.texto}
-              </span>
-            )}
-          </p>
-        </div>
-
-        {totalPrev > 0 ? (
-          <div className="space-y-2">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm font-semibold tabular-nums">
-              <span>
-                Já arrecadado: {fmtPercent(pctArrecadadoAnual)} do previsto
-              </span>
-              <span>Previsto para o ano: {fmtCompact(totalPrev)}</span>
-            </p>
-            <ThresholdMeter
-              value={percentualArrecadadoLimitado}
-              label="Quanto da previsão já foi arrecadado"
-              valueText={`${fmtPercent(pctArrecadadoAnual)} da previsão arrecadados`}
-            />
-            <p className="caption">
-              {fmtCompact(totalArr)}{" "}
-              {totalArr > totalPrev ? "arrecadados, acima dos" : "dos"}{" "}
-              {fmtCompact(totalPrev)} previstos na Lei Orçamentária Anual (LOA)
-              de {selectedYear}.
-            </p>
-          </div>
-        ) : (
-          <p className="caption">Previsão do ano não informada.</p>
         )}
-        <SeloFonte selo={seloFonte} />
-      </section>
-
-      <EmendasCard
-        totalEmendas={rec.emendasTotalArrecadado || 0}
-        pctDoArrecadado={
-          totalArr > 0 ? (rec.emendasTotalArrecadado / totalArr) * 100 : 0
-        }
-        emendasPix={rec.emendasPixArrecadado || 0}
-        emendasIndividuais={rec.emendasIndividuaisArrecadado || 0}
-        emendasTotalEmpenhado={rec.emendasTotalEmpenhado || 0}
-      />
-
-      <section className="space-y-3">
-        <SectionHeader
-          title="Previsto e arrecadado, por origem do dinheiro"
-          action={
-            <div className="caption flex items-center gap-4 font-medium">
-              <span className="flex items-center gap-1.5">
-                <span className="bg-brand-fill h-3 w-3" /> Arrecadado
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="border-line bg-track h-3 w-3 border" />{" "}
-                Previsto (meta LOA)
-              </span>
-            </div>
-          }
-          description="A barra inteira é o valor previsto. A parte colorida é o que já entrou. Todas usam a mesma escala, então dá para comparar."
-        />
-
-        <PrevistoVsArrecadadoOrigem items={origensData} />
-        <SeloFonte selo={seloFonte} showWarning={false} />
-      </section>
-
-      <CarrosChefeArrecadacao
-        fpm={rec.fpmArrecadado || 0}
-        icms={rec.icmsArrecadado || 0}
-        issIptu={rec.issIptuArrecadado || 0}
-        totalArrecadado={totalArr}
-      />
+        {rodape}
+      </SectionWithHeader>
 
       {cardDependencia && (
-        <RadarAnomaliaCard
-          card={cardDependencia}
-          funnelSource="receitas_anomalia"
-        />
+        <SectionWithHeader
+          id="dependencia-de-repasses"
+          title="A Prefeitura depende de repasses de outros governos?"
+        >
+          <RadarAnomaliaCard
+            card={cardDependencia}
+            funnelSource="receitas_anomalia"
+          />
+          {rodape}
+        </SectionWithHeader>
+      )}
+
+      {(entradasForaOrcamento || emendasFederais || temEmendasCadastradas) && (
+        <ParaFiscalizarSection description="Para conferir caso a caso: as emendas federais recebidas e o dinheiro que passou pelo caixa sem ser da Prefeitura.">
+          {emendasFederais && (
+            <SectionWithHeader
+              id="emendas-federais-receitas"
+              title={`Que emendas federais chegaram à cidade em ${selectedYear}?`}
+              summary={`${emendasFederais.emendas.totais.quantidadeEmendas} ${emendasFederais.emendas.totais.quantidadeEmendas === 1 ? "emenda" : "emendas"} · ${fmtCompact(emendasFederais.emendas.totais.recebidoFavorecido)} recebidos pela Prefeitura e pelos fundos`}
+            >
+              <EmendasFederaisTable
+                emendas={emendasFederais.linhas}
+                rotuloRecebido={
+                  emendasFederais.emendas.rotulos.recebidoFavorecido
+                }
+                rotuloPago={emendasFederais.emendas.rotulos.pagoEmenda}
+                rotuloNaoInformado={
+                  emendasFederais.emendas.rotulos.naoInformadoPorMunicipio
+                }
+              />
+              <p className="caption">
+                A tabela mostra só emendas federais, segundo o Portal da
+                Transparência da União. As emendas estaduais ficam de fora: o
+                valor mostrado acima junta federais e estaduais.
+              </p>
+              <CardRodape
+                source={
+                  <LeiLink
+                    label={FONTES_OFICIAIS.cguEmendas.nome}
+                    url={FONTES_OFICIAIS.cguEmendas.url}
+                  />
+                }
+                dataUntil={
+                  emendasFederais.emendas.dataArquivo
+                    ? fmtDate(emendasFederais.emendas.dataArquivo)
+                    : null
+                }
+              />
+            </SectionWithHeader>
+          )}
+          {temEmendasCadastradas && (
+            <EmendasSection
+              id="emendas-cadastradas-receitas"
+              resumo={resumoEmendasCadastradas}
+              ano={selectedYear}
+              emendasStats={emendasCadastro}
+              portalSlug={portalSlug}
+              titulo="Emendas cadastradas pela Prefeitura"
+              descricao="Quais emendas parlamentares a Prefeitura registrou, de qualquer área? São valores programados: podem ainda não ter chegado ao caixa."
+              emendasEstaduais={emendasEstaduais}
+              comparacaoReceitaEstadual={comparacaoReceitaEstadual}
+              fontes={fontesEmendas}
+              tamanhoPagina={10}
+              semConferenciaNaReceita
+            />
+          )}
+          {entradasForaOrcamento && (
+            <SectionWithHeader
+              id="entradas-fora-do-orcamento"
+              title="Que dinheiro passou pelo caixa sem ser da Prefeitura?"
+              summary={`${fmtCompact(entradasForaOrcamento.arrecadado)} que passaram pelo caixa, com a origem de cada parte`}
+            >
+              <PrevistoVsArrecadadoOrigem items={[entradasForaOrcamento]} />
+              {rodape}
+            </SectionWithHeader>
+          )}
+        </ParaFiscalizarSection>
       )}
     </div>
   );

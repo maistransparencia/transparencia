@@ -12,7 +12,7 @@ import {
   SectionHeader,
 } from "@transparencia/ui";
 import { ExternalLink, Info } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import {
   Area,
   AreaChart,
@@ -27,13 +27,14 @@ import type {
   PrevidenciaPatrimonioHistoricoPonto,
 } from "@/app/[portalSlug]/previdencia/view-model";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
-import { urlLegislacao } from "@/lib/constants/legislacao";
 
 export interface PrevidenciaPatrimonioHistoricoSectionProps {
   resumo: PrevidenciaPatrimonioHistoricoExibicao;
   selectedYear: number;
   className?: string;
   previdenciaSigla?: string;
+  /** Linha de fonte no fim do bloco. */
+  rodape?: ReactNode;
 }
 
 interface CustomTooltipProps {
@@ -188,19 +189,15 @@ export function PrevidenciaPatrimonioHistoricoSection({
   selectedYear,
   className = "",
   previdenciaSigla = "RPPS",
+  rodape,
 }: PrevidenciaPatrimonioHistoricoSectionProps) {
   const gradientId = useId();
   const serie = resumo.serie;
   const anoMin = serie.length > 0 ? serie[0].ano : undefined;
   const anoMax = serie.length > 0 ? serie[serie.length - 1].ano : undefined;
-  const tituloHeader = (() => {
-    if (anoMin && anoMax) {
-      if (anoMin === anoMax) {
-        return `Evolução do Patrimônio Financeiro da Previdência (${anoMin})`;
-      }
-      return `Evolução do Patrimônio Financeiro da Previdência (${anoMin}–${anoMax})`;
-    }
-    return "Evolução do Patrimônio Financeiro da Previdência";
+  const intervaloDaSerie = (() => {
+    if (!anoMin || !anoMax) return "Série histórica";
+    return anoMin === anoMax ? `${anoMin}` : `${anoMin}–${anoMax}`;
   })();
 
   const colunasSerie: Column<PrevidenciaPatrimonioHistoricoPonto>[] = [
@@ -212,7 +209,7 @@ export function PrevidenciaPatrimonioHistoricoSection({
           {ponto.ano}
           {ponto.ano === resumo.anoPico && (
             <Badge variant="accent" className="px-1.5 py-0">
-              Pico Histórico
+              Maior valor
             </Badge>
           )}
         </span>
@@ -244,8 +241,6 @@ export function PrevidenciaPatrimonioHistoricoSection({
     ...p,
     patrimonio: p.patrimonioFinanceiroTotal ?? 0,
   }));
-
-  const diagnostico = resumo.diagnostico;
 
   const anosComInconsistencia = serie
     .filter((p) => p.inconsistenciaDeclaracaoFlag)
@@ -283,29 +278,25 @@ export function PrevidenciaPatrimonioHistoricoSection({
       className={cn("space-y-6", className)}
     >
       <SectionHeader
-        title={tituloHeader}
-        description={
-          diagnostico
-            ? "Trajetória da reserva financeira e investimentos da previdência própria (SICONFI/STN), confrontando a queima de poupança com as causas estruturais do déficit atuarial."
-            : "Quanto dinheiro o instituto de aposentadoria tinha guardado em cada ano, segundo as contas que a Prefeitura enviou ao Tesouro Nacional (Siconfi). Aportes, repasses e dívida do instituto vêm do portal da cidade e não estão aqui."
-        }
+        title="O dinheiro guardado está crescendo ou diminuindo?"
+        description={`${intervaloDaSerie}: quanto o instituto tinha guardado em cada ano, segundo as contas que a Prefeitura enviou ao Tesouro Nacional. Uma queda não prova erro: instituto antigo costuma usar a reserva para pagar aposentadorias.`}
       />
 
       <dl className="panel panel-brand grid grid-cols-1 gap-6 sm:grid-cols-3">
         <div className="space-y-1">
-          <dt className="eyebrow">Pico histórico</dt>
+          <dt className="eyebrow">Maior valor guardado</dt>
           <dd className="stat-value">{fmtCompact(resumo.patrimonioPico)}</dd>
           <dd className="caption">
             {resumo.anoPico > 0
-              ? `Em ${resumo.anoPico} • Reserva máxima observada`
-              : "Reserva máxima observada"}
+              ? `Em ${resumo.anoPico}`
+              : "Sem ano de referência"}
           </dd>
         </div>
         <div className="space-y-1">
-          <dt className="eyebrow">Patrimônio atual</dt>
+          <dt className="eyebrow">Último valor</dt>
           <dd className="stat-value">{fmtCompact(resumo.patrimonioAtual)}</dd>
           <dd className="caption">
-            Retração acumulada frente ao pico
+            Frente ao maior valor
             {resumo.variacaoPicoPct !== null && (
               <>
                 {": "}
@@ -323,14 +314,14 @@ export function PrevidenciaPatrimonioHistoricoSection({
           </dd>
         </div>
         <div className="space-y-1">
-          <dt className="eyebrow">Queima média anual</dt>
+          <dt className="eyebrow">Variação média por ano</dt>
           <dd className="stat-value">
             {`${fmtCompact(resumo.queimaMediaAnual)}/ano`}
           </dd>
           <dd className="caption">
             {resumo.anoPico > 0
-              ? `Estimativa: queda da reserva desde ${resumo.anoPico}, dividida pelos anos`
-              : "Estimativa da queda anual da reserva"}
+              ? `Estimativa: queda desde ${resumo.anoPico}, dividida pelos anos`
+              : "Estimativa da queda por ano"}
           </dd>
         </div>
       </dl>
@@ -339,12 +330,8 @@ export function PrevidenciaPatrimonioHistoricoSection({
       <div className="border-line space-y-4 border-t pt-4 sm:space-y-5">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h4 className="font-bold">
-              Evolução da Reserva Financeira e Aplicações do RPPS
-            </h4>
             <p className="text-mute text-xs">
-              Disponibilidades financeiras em bancos e investimentos no SICONFI
-              (R$ milhões)
+              Dinheiro em bancos e aplicações (R$ milhões)
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
@@ -353,7 +340,7 @@ export function PrevidenciaPatrimonioHistoricoSection({
                 className="bg-brand-fill inline-block h-2.5 w-2.5"
                 aria-hidden="true"
               />
-              Patrimônio Total
+              Total guardado
             </span>
           </div>
         </div>
@@ -439,7 +426,7 @@ export function PrevidenciaPatrimonioHistoricoSection({
                   {ponto.ano}
                   {ponto.ano === resumo.anoPico && (
                     <Badge variant="accent" className="px-1.5 py-0">
-                      Pico Histórico
+                      Maior valor
                     </Badge>
                   )}
                 </span>
@@ -503,225 +490,7 @@ export function PrevidenciaPatrimonioHistoricoSection({
         )}
       </div>
 
-      {/* Diagnóstico das três causas: aporte, adimplência e repasses vêm do portal municipal e ficam fora quando ele não existe */}
-      {diagnostico ? (
-        <div className="space-y-4 pt-2">
-          <div>
-            <h3 className="font-bold">
-              Diagnóstico de Sustentabilidade e Riscos Estruturais do RPPS
-            </h3>
-            <p className="text-mute text-xs">
-              Indicadores contábeis e demográficos que impactam a liquidez
-              corrente, a base contributiva e o equilíbrio atuarial do fundo
-              municipal:
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {/* Card 1: Déficit Atuarial / Aporte */}
-            <div
-              id="atuarial"
-              className="panel panel-top flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <p className="eyebrow">
-                    {diagnostico.hasDeficitAporte ? (
-                      <Badge variant="danger">Déficit</Badge>
-                    ) : (
-                      <Badge variant="success">Adimplente</Badge>
-                    )}
-                  </p>
-                  <h4>1. Déficit Atuarial e Aportes</h4>
-                </div>
-
-                <p className="text-mute text-xs leading-relaxed">
-                  A legislação previdenciária nacional exige a cobertura do
-                  déficit atuarial (Elemento 97) por meio de aportes financeiros
-                  regulares para garantir a sustentabilidade dos benefícios
-                  futuros.
-                </p>
-
-                <div className="border-line bg-line2 space-y-1.5 border p-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-mute2">Aporte Exigido:</span>
-                    <span className="text-ink font-medium">
-                      {fmtCurrency(diagnostico.totalAporteExigido)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-mute2">Aporte Quitado:</span>
-                    <span className="text-ink font-medium">
-                      {fmtCurrency(diagnostico.totalAporteQuitado)}
-                    </span>
-                  </div>
-                  <div className="border-line flex justify-between border-t pt-1.5">
-                    <span className="text-mute2">Adimplência:</span>
-                    <span className="text-ink font-semibold">
-                      {fmtPercent(diagnostico.taxaAdimplenciaAporte)}
-                    </span>
-                  </div>
-                  {diagnostico.hasDeficitAporte && (
-                    <div className="text-danger-text flex justify-between pt-1 font-semibold">
-                      <span>Aporte Pendente:</span>
-                      <span>
-                        {fmtCurrency(diagnostico.romboAporteNaoRepassado)}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="border-line mt-4 border-t pt-3">
-                <a
-                  href={urlLegislacao("lei9717")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-text inline-flex items-center gap-1 text-xs font-medium underline"
-                >
-                  <span>Lei nº 9.717/1998</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  <span className="sr-only">(abre em nova aba)</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Card 2: Cota Patronal em Atraso */}
-            <div
-              id="patronal"
-              className="panel panel-top flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <p className="eyebrow">
-                    {diagnostico.hasRetencaoPatronal ? (
-                      <Badge variant="warning">Retenção</Badge>
-                    ) : (
-                      <Badge variant="success">Adimplente</Badge>
-                    )}
-                  </p>
-                  <h4>2. Cota Patronal em Atraso</h4>
-                </div>
-
-                <p className="text-mute text-xs leading-relaxed">
-                  O repasse da contribuição patronal pelo ente ao fundo próprio
-                  é obrigatório por preceito constitucional. Retenções criam
-                  déficits de liquidez que forçam o resgate precoce de
-                  investimentos.
-                </p>
-
-                <div className="border-line bg-line2 space-y-1.5 border p-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-mute2">Patronal Liquidado:</span>
-                    <span className="text-ink font-medium">
-                      {fmtCurrency(diagnostico.totalLiquidadoPatronal)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-mute2">Patronal Quitado:</span>
-                    <span className="text-ink font-medium">
-                      {fmtCurrency(diagnostico.totalPagoPatronal)}
-                    </span>
-                  </div>
-                  {diagnostico.hasRetencaoPatronal ? (
-                    <>
-                      <div className="border-line text-danger-text flex justify-between border-t pt-1.5 font-semibold">
-                        <span>Retenção Acumulada:</span>
-                        <span>
-                          {fmtCurrency(diagnostico.romboPatronalNaoRepassado)}
-                        </span>
-                      </div>
-                      <div className="text-mute2 flex justify-between text-xs">
-                        <span>Déficit Médio Mensal:</span>
-                        <span className="text-mute font-medium">
-                          {fmtCurrency(diagnostico.deficitMedioMensal)}/mês
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="border-line text-ok-text border-t pt-1.5 text-xs font-medium">
-                      Cotas patronais do exercício integralmente repassadas ao
-                      fundo.
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="border-line mt-4 border-t pt-3">
-                <a
-                  href={urlLegislacao("constituicao", "art40")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-text inline-flex items-center gap-1 text-xs font-medium underline"
-                >
-                  <span>Art. 40 da CF/88</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  <span className="sr-only">(abre em nova aba)</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Card 3: Diluição da Base Contributiva */}
-            <div className="panel panel-top flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="space-y-1.5">
-                  <p className="eyebrow">
-                    <Badge variant="accent">Vínculos RGPS</Badge>
-                  </p>
-                  <h4>3. Diluição da Base de Efetivos</h4>
-                </div>
-
-                <p className="text-mute text-xs leading-relaxed">
-                  Contratados temporários e comissionados recolhem
-                  obrigatoriamente ao INSS/RGPS e não vertem ao RPPS municipal,
-                  reduzindo a proporção de servidores ativos que sustentam os
-                  benefícios do {previdenciaSigla}.
-                </p>
-
-                <div className="border-line bg-line2 space-y-1.5 border p-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-mute2">
-                      Servidores Efetivos (RPPS):
-                    </span>
-                    <span className="text-ink font-medium">
-                      {diagnostico.servidoresEfetivos}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-mute2">
-                      Temporários / Comissionados:
-                    </span>
-                    <span className="text-ink font-medium">
-                      {diagnostico.servidoresTemporariosComissionados}
-                    </span>
-                  </div>
-                  <div className="border-line flex justify-between border-t pt-1.5">
-                    <span className="text-mute2">
-                      Razão Temporários / Efetivos:
-                    </span>
-                    <span className="text-ink font-semibold">
-                      {fmtPercent(diagnostico.razaoTemporariosEfetivosPct)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-line mt-4 border-t pt-3">
-                <a
-                  href={urlLegislacao("constituicao", "art40")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-text inline-flex items-center gap-1 text-xs font-medium underline"
-                >
-                  <span>Art. 40 da CF/88</span>
-                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                  <span className="sr-only">(abre em nova aba)</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {rodape}
     </section>
   );
 }

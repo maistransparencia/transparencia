@@ -185,7 +185,6 @@ export function ContratosTabela({
       columns={columns}
       renderMobileRow={renderMobileRow}
       renderExpandedRow={renderExpandedRow}
-      hideCsvOnMobile
       hideSearch={hideSearch}
       searchPlaceholder="Buscar por fornecedor, CNPJ ou objeto..."
       searchableKeys={[
@@ -197,6 +196,8 @@ export function ContratosTabela({
       pageSize={10}
       sortable={true}
       enableExportCsv={true}
+      csvAtEnd
+      csvButtonLabel="Baixar os contratos (planilha CSV)"
       exportFilename={exportFilename}
       recordLabel="contratos"
       rowKey="contratoServicoId"

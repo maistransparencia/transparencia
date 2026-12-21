@@ -63,6 +63,9 @@ models:
         data_type: text
       - name: destinacao
         data_type: text
+      - name: data_emenda
+        data_type: date
+        description: "Data da emenda no cadastro da Prefeitura; nula quando a fonte não informa"
       - name: valor_recebido_fundo
         data_type: numeric(15, 2)
         constraints:

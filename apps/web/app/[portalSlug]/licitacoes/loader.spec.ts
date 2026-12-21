@@ -15,6 +15,7 @@ vi.mock("@transparencia/db", () => ({
   getLimiteDispensaComprasServicos: vi.fn(),
   getPortalConfig: vi.fn(),
   getRadarCivicoAlertas: vi.fn(),
+  getFrescorFontes: vi.fn(),
 }));
 
 describe("licitacoes/loader", () => {
@@ -115,6 +116,9 @@ describe("licitacoes/loader", () => {
         >,
       );
       vi.mocked(dbModule.getRadarCivicoAlertas).mockResolvedValue([]);
+      vi.mocked(dbModule.getFrescorFontes).mockRejectedValue(
+        new Error("sem tabela de frescor"),
+      );
 
       const data = await loadLicitacoesData("porciuncula-rj", {
         ano: "2024",
@@ -133,6 +137,12 @@ describe("licitacoes/loader", () => {
         "002/2024": [{ itemId: "item-2", descricao: "Cimento" }],
       });
       expect(data.portalSlug).toBe("porciuncula-rj");
+      // O frescor é secundário: sem ele, a página carrega sem linha de Fonte.
+      expect(data.frescorFontes).toEqual([]);
+      expect(dbModule.getFrescorFontes).toHaveBeenCalledWith(
+        "porciuncula-rj",
+        expect.any(String),
+      );
     });
   });
 });

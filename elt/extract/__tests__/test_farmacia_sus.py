@@ -129,6 +129,22 @@ def test_extract_falha_registra_coleta_falha_sem_estoque():
     assert extrator.last_error_code == "fonte_fora_do_ar"
 
 
+def test_extract_connection_refused_from_the_runner_records_a_failed_collection_with_source_down_code():
+    extrator = FarmaciaSusExtractor(min_interval_seconds=0, max_retries=2)
+    sessao = MagicMock()
+    sessao.get.side_effect = requests.ConnectionError("[Errno 111] Connection refused")
+    with (
+        patch("elt.extract.farmacia_sus.requests.Session", return_value=sessao),
+        patch("elt.extract.farmacia_sus.time.sleep"),
+    ):
+        resultado = extrator.extract("portal_x", 3304102)
+
+    assert list(resultado) == ["coletas"]
+    assert resultado["coletas"][0]["status_coleta"] == "falha"
+    assert "Connection refused" in resultado["coletas"][0]["mensagem_erro"]
+    assert extrator.last_error_code == "fonte_fora_do_ar"
+
+
 def _linhas_estoque(total):
     return [
         {"codigo_cnes": 1, "descricao_produto": f"Med {i}", "numero_lote": str(i), "data_posicao_estoque": "2026-10-15"}

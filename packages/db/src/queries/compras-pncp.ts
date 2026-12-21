@@ -277,6 +277,82 @@ const inteiroNaoNegativo = (
     ? Math.max(0, Math.floor(valor))
     : padrao;
 
+const colunasDaCompra = [
+  "numero_controle_pncp",
+  "origem_dado",
+  "ano",
+  "numero_compra",
+  "processo",
+  "objeto",
+  "link_sistema_origem",
+  "modalidade",
+  "situacao_compra",
+  sql<string | null>`data_publicacao_pncp::text`.as("data_publicacao_pncp"),
+  sql<string | null>`data_abertura_proposta::text`.as("data_abertura_proposta"),
+  "valor_total_estimado",
+  "valor_total_homologado",
+  "registro_de_precos",
+  "razao_social_orgao",
+  "nome_unidade_orgao",
+] as const;
+
+const consultaDeCompras = (portalSlug: string) =>
+  db
+    .selectFrom("fct_pncp_compras")
+    .where("portal_slug", "=", portalSlug)
+    .select(colunasDaCompra);
+
+type LinhaCompraPncp = Awaited<
+  ReturnType<ReturnType<typeof consultaDeCompras>["execute"]>
+>[number];
+
+const montarCompraPncp = (
+  linha: LinhaCompraPncp,
+  fornecedoresPorCompra: Map<string, string[]>,
+): CompraPncpDTO => {
+  const valorEstimado = toNullableNumber(linha.valor_total_estimado);
+  const valorHomologado = toNullableNumber(linha.valor_total_homologado);
+  const registroDePrecos = toNullableBoolean(linha.registro_de_precos);
+  const valorHomologadoSituacao = situacaoDoValorHomologado({
+    situacaoCompra: linha.situacao_compra,
+    estimado: valorEstimado,
+    homologado: valorHomologado,
+    registroDePrecos,
+  });
+  return {
+    numeroControlePncp: linha.numero_controle_pncp,
+    origemDado: linha.origem_dado as OrigemDadoCompraPncp,
+    ano: Number(linha.ano),
+    numeroCompra: linha.numero_compra,
+    processo: linha.processo,
+    objeto: linha.objeto,
+    linkSistemaOrigem: linkForaDoPncp(linha.link_sistema_origem),
+    linkPncp: montarLinkPncp(linha.numero_controle_pncp),
+    fornecedores: fornecedoresPorCompra.get(linha.numero_controle_pncp) ?? [],
+    modalidade: linha.modalidade,
+    situacaoCompra: linha.situacao_compra,
+    dataPublicacao: linha.data_publicacao_pncp,
+    dataAberturaProposta: linha.data_abertura_proposta,
+    dataPrincipal: dataPrincipalDaCompra(
+      linha.data_abertura_proposta,
+      linha.data_publicacao_pncp,
+    ),
+    valorEstimado,
+    valorHomologado,
+    registroDePrecos,
+    orgao: {
+      unidade: normalizarCaixa(linha.nome_unidade_orgao),
+      razaoSocial: normalizarCaixa(linha.razao_social_orgao),
+    },
+    valorHomologadoSituacao,
+    economia: economiaDaCompra(
+      valorHomologadoSituacao,
+      valorEstimado,
+      valorHomologado,
+    ),
+  };
+};
+
 /** Compras que a Prefeitura publica no PNCP; lista própria, separada do TCE-RJ. */
 export async function getComprasPncp({
   portalSlug,
@@ -299,28 +375,7 @@ export async function getComprasPncp({
 
   const [compras, totais] = await Promise.all([
     base
-      .select([
-        "numero_controle_pncp",
-        "origem_dado",
-        "ano",
-        "numero_compra",
-        "processo",
-        "objeto",
-        "link_sistema_origem",
-        "modalidade",
-        "situacao_compra",
-        sql<string | null>`data_publicacao_pncp::text`.as(
-          "data_publicacao_pncp",
-        ),
-        sql<string | null>`data_abertura_proposta::text`.as(
-          "data_abertura_proposta",
-        ),
-        "valor_total_estimado",
-        "valor_total_homologado",
-        "registro_de_precos",
-        "razao_social_orgao",
-        "nome_unidade_orgao",
-      ])
+      .select(colunasDaCompra)
       .orderBy("data_publicacao_pncp", (ob) => ob.desc().nullsLast())
       .orderBy("numero_controle_pncp")
       .limit(limite)
@@ -361,50 +416,9 @@ export async function getComprasPncp({
     fonte: "pncp",
     declaradoPeloMunicipio: true,
     comprasTruncadas: compras.length < quantidadeCompras,
-    compras: compras.map((linha) => {
-      const valorEstimado = toNullableNumber(linha.valor_total_estimado);
-      const valorHomologado = toNullableNumber(linha.valor_total_homologado);
-      const registroDePrecos = toNullableBoolean(linha.registro_de_precos);
-      const valorHomologadoSituacao = situacaoDoValorHomologado({
-        situacaoCompra: linha.situacao_compra,
-        estimado: valorEstimado,
-        homologado: valorHomologado,
-        registroDePrecos,
-      });
-      return {
-        numeroControlePncp: linha.numero_controle_pncp,
-        origemDado: linha.origem_dado as OrigemDadoCompraPncp,
-        ano: Number(linha.ano),
-        numeroCompra: linha.numero_compra,
-        processo: linha.processo,
-        objeto: linha.objeto,
-        linkSistemaOrigem: linkForaDoPncp(linha.link_sistema_origem),
-        linkPncp: montarLinkPncp(linha.numero_controle_pncp),
-        fornecedores:
-          fornecedoresPorCompra.get(linha.numero_controle_pncp) ?? [],
-        modalidade: linha.modalidade,
-        situacaoCompra: linha.situacao_compra,
-        dataPublicacao: linha.data_publicacao_pncp,
-        dataAberturaProposta: linha.data_abertura_proposta,
-        dataPrincipal: dataPrincipalDaCompra(
-          linha.data_abertura_proposta,
-          linha.data_publicacao_pncp,
-        ),
-        valorEstimado,
-        valorHomologado,
-        registroDePrecos,
-        orgao: {
-          unidade: normalizarCaixa(linha.nome_unidade_orgao),
-          razaoSocial: normalizarCaixa(linha.razao_social_orgao),
-        },
-        valorHomologadoSituacao,
-        economia: economiaDaCompra(
-          valorHomologadoSituacao,
-          valorEstimado,
-          valorHomologado,
-        ),
-      };
-    }),
+    compras: compras.map((linha) =>
+      montarCompraPncp(linha, fornecedoresPorCompra),
+    ),
     ultimoAnoComCompras: toNullableNumber(ultimoAno?.ultimo_ano),
     coberturaCompras: cobertura,
     avisoCoberturaCompras,
@@ -427,4 +441,58 @@ export async function getPrimeiroAnoComprasPncp(
     .select(sql<number | null>`min(ano)`.as("primeiro_ano"))
     .executeTakeFirst();
   return toNullableNumber(linha?.primeiro_ano);
+}
+
+/** Compra anulada ou revogada não vale como compra: não lidera o ranking das maiores (a lista completa as mostra). */
+const SITUACOES_FORA_DO_RANKING = ["anulada", "revogada"];
+
+/** Quantas compras de "as maiores" a tela mostra; o chamador pode pedir outro número. */
+const MAIORES_COMPRAS_PADRAO = 5;
+
+/**
+ * As maiores compras do ano por valor estimado (só com valor > 0, sem anuladas nem revogadas), sobre todas as compras do ano, não só as mais
+ * recentes. Empate desempata pelo número de controle. A lista completa (`getComprasPncp`) segue por data e com corte.
+ */
+export async function getMaioresComprasPncp({
+  portalSlug,
+  ano,
+  limit = MAIORES_COMPRAS_PADRAO,
+}: {
+  portalSlug: string;
+  ano: number;
+  limit?: number;
+}): Promise<CompraPncpDTO[]> {
+  const limite = inteiroNaoNegativo(limit, MAIORES_COMPRAS_PADRAO);
+  if (typeof portalSlug !== "string" || portalSlug.trim() === "") return [];
+  const linhas = await consultaDeCompras(portalSlug)
+    .where("ano", "=", ano)
+    .where("valor_total_estimado", ">", 0)
+    .where("situacao_compra", "not in", SITUACOES_FORA_DO_RANKING)
+    .orderBy("valor_total_estimado", "desc")
+    .orderBy("numero_controle_pncp")
+    .limit(limite)
+    .execute();
+  const fornecedoresPorCompra = await fornecedoresDasCompras(
+    portalSlug,
+    linhas.map((linha) => linha.numero_controle_pncp),
+  );
+  return linhas.map((linha) => montarCompraPncp(linha, fornecedoresPorCompra));
+}
+
+/** Quantas compras o município tem no ano; consulta só de contagem, para a régua do ano anterior. */
+export async function getQuantidadeComprasPncp({
+  portalSlug,
+  ano,
+}: {
+  portalSlug: string;
+  ano: number;
+}): Promise<number> {
+  if (typeof portalSlug !== "string" || portalSlug.trim() === "") return 0;
+  const linha = await db
+    .selectFrom("fct_pncp_compras")
+    .where("portal_slug", "=", portalSlug)
+    .where("ano", "=", ano)
+    .select(sql<string>`count(*)`.as("quantidade"))
+    .executeTakeFirst();
+  return Number(linha?.quantidade ?? 0);
 }

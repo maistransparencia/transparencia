@@ -302,7 +302,7 @@ Três famílias, cada uma com um papel:
 **Papéis de texto** (todos listados na tabela de papéis em Components):
 - `eyebrow` (`{typography.eyebrow}`, caixa alta, `{colors.mute}`): substitui `h5`/`h6`, rotula `dt` e `th`.
 - `caption` (`{typography.caption}`, `{colors.mute}`): nota ao lado de um valor (variação, fonte, "vs. ano anterior").
-- `lead`: parágrafo de abertura, `{colors.mute}`, largura máxima de 65 caracteres.
+- `lead`: parágrafo de abertura, `{colors.mute}`, na largura de leitura (`measure`).
 - `display` (`{typography.display}` / `{typography.display-md}`): título de página maior que o `h1` (landing, termos, privacidade). Continua sendo `<h1>` na semântica; o tamanho vem do papel.
 
 **Valores (indicadores).** O valor **não é título**: o `h1` nunca cresce para acomodá-lo.
@@ -311,17 +311,20 @@ Três famílias, cada uma com um papel:
 |---|---|---|---|
 | `stat-value-sm` | `text-xl` | `text-2xl` | painéis densos |
 | `stat-value` | `text-2xl` | `text-3xl` | padrão dos painéis |
-| `stat-value-lg` | `text-5xl` | `text-6xl` | um valor principal por página (hero) |
+| `stat-value-lg` | `text-5xl` | `text-6xl` | o número da Resposta, só dentro do `AnswerBlock` (um por página) |
 
-Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading-none`. A cor muda **só** para tom semântico (`-text`). Não há variante em cor de marca.
+Todos: serif, bold, `tabular-nums`, `{colors.ink}`. `stat-value-lg` com `leading-none`. A cor muda **só** para tom semântico (`-text`), com uma exceção: o número da Resposta (`stat-value-lg` dentro do `AnswerBlock`) fica em `{colors.brand-text}` (`brand-text-dark` no tema escuro); o tom semântico (`warn-text`, abaixo do mínimo) continua valendo sobre o azul, e `valueTone="ink"` deixa o número em `{colors.ink}` quando o dado está a conferir e não há veredito. Fora da Resposta não há variante em cor de marca.
 
 **Números em tabela.** Papel `numeric` (`{typography.numeric}`): `text-right`, `tabular-nums`, sem quebra de linha. Aplicado no `th` e no `td` numéricos.
 
 ## Layout & Spacing
 
+**Largura de leitura (`measure`):** 85 caracteres (`--container-measure: 85ch` em `globals.css`, classe `max-w-measure`). Vale para todo texto corrido: frase-guia do topo, descrição de seção e `lead`. Só gráficos, barras e tabelas usam a largura inteira. Aprovada pelo dono em 2026-12-10, no lugar dos 65 caracteres do piloto, que quebravam frases curtas em duas linhas.
+
 **Elementos base têm margem zero.** O espaço é sempre do contêiner (`space-y-*`, `gap-*`). Isso evita `mt-0` e `-mt-2` espalhados.
 
 - **`section`** é o papel de ritmo, sem moldura: `{spacing.section-gap}` entre blocos e `{spacing.section-heading-gap}` entre título e conteúdo. É o único lugar com regra de espaçamento vertical.
+- **Texto de apoio em sequência** (várias `caption` ou notas seguidas, como contexto, comparação e aviso sob um valor): agrupar num único contêiner com `space-y-1`, nunca soltas no `space-y-4`/`space-y-6` da seção. O grupo conta como um bloco só; o espaço da seção fica entre o grupo e os blocos vizinhos.
 - **Texto corrido** (termos, privacidade): contêiner com `{spacing.text-flow-gap}` entre parágrafos. Sem `@tailwindcss/typography`.
 - **Grade de indicadores:** `dl` em grade com `{spacing.indicator-grid-gap}`, colunas conforme a largura (`auto-fit`, mínimo `13rem`). Cada indicador é `div > dt + dd`.
 - **Gutter mínimo** de 16px em todas as larguras.
@@ -420,14 +423,32 @@ Etiqueta de situação ou de atenção, em `packages/ui` (`Badge`). Toda etiquet
 ### `section-header`
 
 Cabeçalho de seção, em `packages/ui` (`SectionHeader`): filete de 2px `{colors.ink}` no topo, `eyebrow` opcional, título no nível `h2` (aceita `h1` e `h3`), ação à direita e descrição.
-- **Descrição:** `{typography.body}` de 14px em `{colors.mute}`, **a 6px do título e na largura inteira do contêiner**, dentro do próprio cabeçalho. É o único lugar do subtítulo de seção: nunca um parágrafo solto (`p` ou `lead`) abaixo do cabeçalho, que o afasta do título.
+- **Descrição:** `{typography.body}` de 14px em `{colors.mute}`, **a 6px do título e na largura de leitura (`max-w-measure`, 85 caracteres por linha)**, dentro do próprio cabeçalho. Só gráficos, barras e tabelas ocupam a largura inteira; texto corrido nunca. É o único lugar do subtítulo de seção: nunca um parágrafo solto (`p` ou `lead`) abaixo do cabeçalho, que o afasta do título.
 - **Eyebrow:** escopo ou contagem da seção ("18 emendas · exercício 2026"), nunca um selo.
 - **Ação:** link curto à direita do título, sem botão. Com `eyebrow`, a ação é compacta e fica na linha do título.
 - O espaço do cabeçalho até o primeiro bloco é do contêiner (`section`).
 
+### `para-fiscalizar`
+
+`ParaFiscalizarSection` (`apps/web/components/para-fiscalizar-section.tsx`): a última zona de toda página de tema, com `section-header` "Para fiscalizar" e uma descrição que diz o que dá para conferir ali. `id="para-fiscalizar"` fixo, para o link "Ver seção" do topo. Cada item dentro dela é um `collapsible-section` recolhido, com título em pergunta e resumo com número (via `SectionWithHeader` com `summary`). Página sem material de especialista não renderiza a zona. Referências: `/saude`, `/despesas`, `/licitacoes`.
+
 ### `collapsible-section`
 
 `CollapsibleSection` em `packages/ui`: mesma abertura do `section-header` (filete de 2px `{colors.ink}` no topo e título `h2` serifado), com chevron de 16px à esquerda e o resumo numérico logo abaixo do título em `{typography.body}` de 14px, `{colors.mute}`. A área do `summary` tem 44px de altura mínima e usa o `{colors.focus-ring}` no foco. O corpo aberto mantém o ritmo da `section`.
+
+### `share-meter` e `count-list`
+
+Padrão **resposta com régua à esquerda, contagens à direita**: quando a pergunta do bloco se responde com uma proporção e o detalhe são contagens, o bloco tem duas colunas no desktop (`grid md:grid-cols-2`) e empilha no celular. Descrição, alerta e "Ver detalhes" ficam abaixo das colunas; a Fonte (`CardRodape`) fecha o bloco. Primeiro uso: "A Prefeitura compra sem licitação própria?" em `/licitacoes`.
+- **`ShareMeter`** (`packages/ui`, coluna esquerda): `dl` com o rótulo em `eyebrow`, o valor em `stat-value`, a barra da proporção sobre 100% (`ThresholdMeter` sem marcador: trilho `bg-track`, `h-3`, quadrada) e a nota em `caption`. Sem proporção, sem barra.
+- **`CountList`** (`packages/ui`, coluna direita): `dl` com uma linha por contagem e filete `{colors.line}` entre elas; rótulo (`dt`) à esquerda em **caixa normal**, texto comum em `{colors.ink}` (não o `eyebrow` que o `dt` tem por padrão), número (`dd`) à direita em `stat-value-sm` (serifa tabular) e nota opcional em `caption` abaixo. Tom semântico só no número (`warn` etc.), com o rótulo dizendo o motivo. Substitui o antigo `StatRow`.
+
+### `row-list`
+
+Lista curta de linhas no corpo da página (licitações em andamento e contratos vigentes em `/licitacoes`), montada só com elementos e papéis, sem token novo.
+- `ul` com divisórias `{colors.line2}` entre as linhas e acima da lista (embaixo, a borda do `CardRodape` fecha; sem linha dupla); cada `li` em duas colunas no desktop, `py-3`. No celular, o nome ocupa a largura toda e o valor desce para a linha da situação.
+- À esquerda: o nome em `p` (`{colors.ink}`, `line-clamp-2`, texto inteiro no `title`); abaixo, `Badge` da situação e o dado de apoio em `caption`; e "Ver detalhes" com estilo de `link`, altura mínima `{spacing.touch-target}`.
+- À direita: o valor no papel `numeric` em bold, com rótulo ou nota em `caption` ("Reservado em {ano}" ou "Reservado em anos anteriores", com "entregue R$ X · pago R$ Y" abaixo; "empenhado"); sem valor, "Não divulgado" em `caption`.
+- Fecha com `CardRodape`: a linha de Fonte e, na mesma linha, a ação por âncora para a tabela completa.
 
 ### `filtered-list`
 
@@ -436,6 +457,7 @@ Lista de compras do PNCP em `/licitacoes`: usa a `DenseTable` sem variação (ca
 ### `ModalDialog`
 
 O detalhamento completo abre em `ModalDialog` do design system (regra 24). Este spec não altera o `ModalDialog`; só exige que o conteúdo use os elementos base e papéis.
+- **Valores com recortes de tempo diferentes vão em faixas com título explícito**, nunca lado a lado sem aviso. No detalhe do contrato: primeiro o "Valor contratado com aditivos" (soma derivada, com o original e os aditivos e a nota dizendo que é soma); depois "Desde o início do contrato até {ano}" (reservado, pago e o percentual sobre o contratado, somados só até o ano escolhido no seletor); por fim "Só em {ano}" (reservado, entregue, pago e entregue e não pago, com "Valores de {ano}"). Cada faixa é um bloco com `h4` e borda `{colors.line}`; notas de estimativa em `caption` dentro da faixa a que se referem.
 
 ### `veredito-badge`, `resumo-linha` e `card-rodape`
 
@@ -443,7 +465,7 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 - **`VereditoBadge`:** sobre o `Badge`, com ícone lucide de 16px e texto. Tom `ok` (`CircleCheck`, `success`), `warn` (`TriangleAlert`, `warning`), `danger` (`OctagonAlert`, `danger`) e `neutro` (**`Info`**, `default`, com `bg-page`). A cor nunca é o único sinal: texto e ícone acompanham o tom.
 - **`ResumoLinha`:** linha inteira como link para o card do tema, altura mínima de 60px, tema e veredito à esquerda e o valor em `stat-value-sm` (serifa tabular). Hover `bg-pill`; foco com `{colors.focus-ring}`.
 - **Faixa do resumo da cidade:** fundo `{colors.line2}` de borda a borda no celular, margem lateral mínima de 16px. **Exceção aprovada pelo dono (2026-12-07):** `line2` era só divisor e hover. Se a revisão visual reprovar, o recuo é fundo `page` com filete `line` acima e abaixo.
-- **`CardRodape`:** "Fonte: {fonte}" em `caption` à esquerda (os links vêm de `FontesLinks`) e a ação ("Ver detalhes", "Ver por entidade" ou "Ver todos de A a Z") à direita, altura mínima `{spacing.touch-target}`. Sem fonte, a linha da fonte some.
+- **`CardRodape` (formato único de Fonte):** a mesma linha no fim do card da home, do bloco de página e do rodapé de modal. À esquerda, em `caption`: "Fonte: {fonte} · {lei ↗} · {data}". As leis vêm depois da fonte, sem negrito e sem rótulo "Lei:"; o nome da lei é o link (`LeiLink`: nova aba, ícone `ExternalLink`, texto para leitor de tela), e leis repetidas pela URL aparecem uma vez. A data é "dados até {período}" quando a fonte traz período; sem período, "verificado em {data}"; sem nenhum, nada. À direita, a ação ("Ver detalhes", "Ver por entidade" ou "Ver todos de A a Z"), altura mínima `{spacing.touch-target}`, com filete `line` acima. Sem ação, só a linha da fonte, sem filete nem espaço vazio. Sem fonte, as leis abrem com "Base legal:" (rótulo já usado no portal), seguidas da data; sem nada, não renderiza. "Como atualizamos" não entra na linha: fica no aviso de topo da página (`AvisoFonte`, `AlertBox` `info` filho do `PageHeader`, uma vez por página) e no rodapé global.
 - **Link dentro de texto corrido:** estilo de link (`{colors.brand-text}`, sublinhado, `underline-offset-2`), inline. O alvo de toque de 44px **não pode aumentar a altura da linha**: estenda a área de clique com `relative` e um pseudo-elemento `after` absoluto (`after:inset-x-0 after:-inset-y-4`), nunca com `inline-flex min-h-*`. Em contêiner flex (rodapé do card) `min-h-11` é seguro.
 
 ### Papéis
@@ -463,7 +485,15 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 | `button` | ação do cidadão | copiar, compartilhar, ativar |
 | `list-text` | lista com marcador em texto corrido | termos, privacidade |
 
-**Eyebrow de página:** o rótulo acima do `h1` usa sempre o componente `PageEyebrow` (`apps/web/components/page-eyebrow.tsx`): papel `eyebrow` em `{colors.brand-text}`, texto escrito em caixa normal (o papel põe em caixa alta) e o bloco do topo em `space-y-2` (eyebrow, `h1`, descrição). Nas páginas administrativas o texto é "Administrativo · Exercício {ano}", com "(parcial, {período})" no ano em andamento; nunca "Ano". Páginas temáticas (Saúde, Educação, Previdência, Obras, Farmácia) não têm eyebrow. Proibido montar o eyebrow com classes soltas (`text-xs uppercase tracking-wider`).
+**Resposta (`answer-block`):** `AnswerBlock` (`packages/ui/src/components/answer-block.tsx`) monta a Resposta de toda página de tema, na ordem de leitura: eyebrow do exercício (dentro do bloco), pergunta (`h2`), número, o que o número mede, achado, ferramenta (slot `tool`: o campo de busca da pergunta, com rótulo visível), régua, notas e linha de Fonte. Ritmo: pergunta a 12 px do número (`SectionHeader` com `pb-3`), número e "o que mede" a 8 px, "o que mede" e achado a 4 px, número e régua a 16 px, ferramenta a 16 px do achado e da régua, régua e notas a 8 px, notas e Fonte a 16 px, 32 px entre blocos. O número é `stat-value-lg` azul (`brand-text`), `text-balance`, nunca truncado; "o que mede" é `p` nu em tinta, o achado em `{colors.mute}`, as notas e a Fonte em `caption` (notas em `space-y-1`). O selo (ex.: "Estimativa") fica na linha do número no desktop e abaixo dele no celular. Sem dado, o número é "—", nunca "0". O CSV, quando existe, é a ação da linha de Fonte (`CardRodape` com `action`). Com a ação de CSV (texto longo), o `CardRodape` usa `stackOnMobile`: no celular a Fonte fica em cima e a ação embaixo, sem espremer as duas lado a lado; no desktop a ação segue à direita.
+
+**Hero em grade 7/5 com subgrid (`/saude`):** a Saúde é a primeira página com duas respostas lado a lado. A Resposta (7 colunas) e a origem do dinheiro (5) usam a mesma anatomia em quatro faixas (cabeçalho com número, medida/régua, notas, rodapé), alinhadas por `grid-template-rows: subgrid` (`BLOCO_EM_QUATRO_FAIXAS`). Só a Resposta usa o `AnswerBlock` (que ganha apenas `className` para a posição na grade); a origem repete o ritmo com `SectionHeader`, `stat-value` em `{colors.ink}` (o azul fica só no número da Resposta) e `CardRodape` com "Portal da Transparência da Prefeitura" e a data da coleta. O eyebrow do exercício repete na origem no desktop e some no celular. A faixa "Hoje, não muda com o ano escolhido" tem divisor de largura total e repete o eixo 7/5 (rede e farmácia); a linha de Fonte final vale só para ela. Os rodapés do hero usam `CardRodape` com `stackOnMobile` e `narrow` (respiro de 12 px acima e abaixo do filete, ação centrada; ao lado de uma Fonte a ação quebra balanceada, sem Fonte não quebra; no celular a Fonte fica em cima e a ação embaixo, com 44 px). Sem portal municipal a rede de leitos fica ao lado da Resposta como bloco próprio (sem as 4 faixas), com o rodapé alinhado ao fim. Abaixo de `md` tudo empilha na ordem do DOM; sem suporte a subgrid, os blocos empilham sem quebrar.
+
+**Aviso de fonte (`aviso-fonte`):** dois níveis, calculados em `@transparencia/db`: **leve** (passou do prazo previsto, ou fonte sem registro, não monitorada ou com dado defasado) é uma linha com ícone de 16 px em `brand-text` e texto de 14 px em tinta, sem fundo nem borda; **grave** (atraso maior que 2 ciclos da frequência da fonte) é a faixa `alert-box` `info` com título "Fonte: ...". Ambos levam o link "Como atualizamos". Sem atraso, nada.
+
+**Topo de página (`page-header`):** toda página de tema abre com o componente `PageHeader` (`apps/web/components/page-header.tsx`): eyebrow opcional, `h1` e uma frase-guia (`lede`) em `{colors.mute}` na largura de leitura (`max-w-measure`), em `space-y-2`. Avisos do topo (ex.: "Ano em andamento") entram como filhos do `PageHeader`.
+- **`h1` curto:** o nome do tema ("Despesas", "Saúde", "Licitações e contratos"), sem "&", sem dois-pontos e sem tese. A pergunta fica nas seções; a frase-guia diz em uma linha o que a página responde.
+- **Eyebrow de página:** `PageEyebrow` (`apps/web/components/page-eyebrow.tsx`), papel `eyebrow` em `{colors.brand-text}`, texto em caixa normal (o papel põe em caixa alta). Nas páginas administrativas (Despesas, Receitas, Execução Orçamentária, Licitações, Pessoal) o texto vem de `formatExercisePeriod`: "Exercício {ano}", com "(parcial, {período})" no ano em andamento; nunca "Ano" e sem o grupo do menu ("Administrativo ·"), que é navegação, não escopo. Páginas temáticas (Saúde, Educação, Previdência, Obras, Farmácia) não têm eyebrow de página: misturam exercício e retrato de "hoje", e cada grupo leva o próprio eyebrow ("Exercício {ano} (parcial, {período})" e "Hoje, não muda com o ano escolhido"). Proibido montar o eyebrow com classes soltas (`text-xs uppercase tracking-wider`).
 
 ## Do's and Don'ts
 
@@ -480,5 +510,9 @@ Peças da home (`packages/ui`), montadas sobre elementos e papéis.
 - **Don't** escrever `<button>` com classes soltas: usar `Button` (`rounded-md`, `min-h-11`, `cursor-pointer`).
 - **Don't** escrever o subtítulo da seção como parágrafo solto: use a descrição do `section-header`.
 - **Don't** usar `h4` como título de `alert-box` nem passar de duas frases no corpo.
-- **Don't** crescer o `h1` para acomodar um valor grande: usar `stat-value-lg`.
-- **Do** manter o `h1` e o eyebrow das páginas de tema (`/saude`, `/educacao`, `/previdencia`) sem ano. O escopo vai no título de cada bloco: exercício ("O que entrou em {ano}"), série ("Como mudou ao longo dos anos ({anoMin}–{anoMax})", só o ano quando há um) ou retrato atual ("... hoje", com a data da coleta). O ano vem do parâmetro ou dos dados, nunca de literal.
+- **Don't** crescer o `h1` para acomodar um valor grande: usar o `AnswerBlock` (o `stat-value-lg` é dele).
+- **Don't** escrever `stat-value-lg` à mão: o `AnswerBlock` é o único dono, e o segundo valor de uma página usa `stat-value`.
+- **Do** manter o `h1` e o eyebrow das páginas de tema (`/saude`, `/educacao`, `/previdencia`) sem ano. O escopo vai no título de cada bloco, que é uma pergunta: exercício ("Quanto entrou no Fundo de Saúde em {ano}?"), série ("Quanto o Fundo de Saúde gastou a cada ano, de {anoMin} a {anoMax}?", via `perguntaDaSerie`; só o ano quando há um) ou retrato atual ("... hoje?", com a data da coleta). O ano vem do parâmetro ou dos dados, nunca de literal.
+- **Do** mostrar percentual de destaque (valor de indicador, resumo, nota ao lado do número) com **uma casa decimal**: `fmtPercent(valor, 1)`. Duas casas só dentro de `table` e quando a diferença de 0,1 ponto muda a leitura diante de um limite legal (ex.: gasto com pessoal a 53,96% de um teto de 54%). O mesmo número aparece igual em todas as páginas.
+- **Don't** escrever título de seção como afirmação, rótulo de relatório ou em Title Case ("Gastos que merecem acompanhamento", "Licitações Abertas e em Andamento"). Toda `section` abre com a pergunta do cidadão (regra 27).
+- **Don't** usar emoji como ícone de alerta nem montar caixa de aviso à mão (`bg-warn-fill/10 ... ⚠️`): use `AlertBox`.

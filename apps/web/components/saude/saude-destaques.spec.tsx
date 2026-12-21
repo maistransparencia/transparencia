@@ -65,6 +65,31 @@ describe("SaudeDestaqueOrigem", () => {
     ).toHaveAttribute("href", "#o-que-entrou");
   });
 
+  it("número em tinta, eyebrow só no desktop e rodapé com portal, data e ação", () => {
+    render(
+      <SaudeDestaqueOrigem
+        ano={2026}
+        eyebrow="Exercício 2026"
+        portalUrl="https://portal.exemplo.gov.br"
+        dataColeta="2026-11-05"
+        className="md:col-span-5"
+        fontes={{ percentualUniaoSus: 62, totalEntrada: 5_000_000 } as never}
+      />,
+    );
+    expect(screen.getByText("R$ 62")).toHaveClass("text-ink");
+    expect(screen.getByText("R$ 62")).not.toHaveClass("text-brand-text");
+    const eyebrow = screen.getByText("Exercício 2026");
+    expect(eyebrow.closest("header")).toHaveClass("max-md:[&>.eyebrow]:hidden");
+    expect(screen.getByTestId("saude-destaque-origem")).toHaveClass(
+      "md:col-span-5",
+      "md:grid-rows-subgrid",
+    );
+    const rodape = screen.getByTestId("card-rodape");
+    expect(rodape).toHaveTextContent("Portal da Transparência da Prefeitura");
+    expect(rodape).toHaveTextContent("verificado em 05/11/2026");
+    expect(rodape).toHaveTextContent("Ver de onde veio cada parte");
+  });
+
   it("sem entradas não inventa percentual", () => {
     render(
       <SaudeDestaqueOrigem
@@ -129,6 +154,28 @@ describe("SaudeDestaqueRede", () => {
   });
 });
 
+describe("SaudeDestaqueRede ao lado da Resposta", () => {
+  it("standalone: fora das 4 faixas, com eyebrow e Fonte no rodapé", () => {
+    render(
+      <SaudeDestaqueRede
+        standalone
+        eyebrow="Hoje, não muda com o ano escolhido"
+        source="Ministério da Saúde"
+        rede={rede([anoRede({})])}
+      />,
+    );
+    const bloco = screen.getByTestId("saude-destaque-rede");
+    expect(bloco).toHaveClass("md:flex-col");
+    expect(bloco).not.toHaveClass("md:grid-rows-subgrid");
+    expect(
+      screen.getByText("Hoje, não muda com o ano escolhido"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("card-rodape")).toHaveTextContent(
+      "Fonte: Ministério da Saúde",
+    );
+  });
+});
+
 describe("SaudeDestaqueFarmacia", () => {
   it("conforme: mostra unidades e essenciais, com o aviso e o botão", () => {
     render(<SaudeDestaqueFarmacia farmacia={farmacia({})} portalSlug="x" />);
@@ -141,12 +188,12 @@ describe("SaudeDestaqueFarmacia", () => {
       screen.getByText(/Antes de ir, confirme com a unidade/),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Buscar remédio na Farmácia SUS" }),
+      screen.getByRole("link", { name: "Buscar remédio na Farmácia SUS" }),
     ).toBeInTheDocument();
   });
 
   it.each(["apagao", "indisponivel"] as const)(
-    "%s: só texto e botão, sem números",
+    "%s: só texto e link, sem números",
     (status) => {
       render(
         <SaudeDestaqueFarmacia
@@ -162,7 +209,7 @@ describe("SaudeDestaqueFarmacia", () => {
       expect(screen.queryByText(/informaram estoque/)).toBeNull();
       expect(screen.queryByText(/essenciais/)).toBeNull();
       expect(
-        screen.getByRole("button", { name: "Buscar remédio na Farmácia SUS" }),
+        screen.getByRole("link", { name: "Buscar remédio na Farmácia SUS" }),
       ).toBeInTheDocument();
     },
   );

@@ -90,6 +90,9 @@ export default async function VisaoGeralPage({
           lrfDetailUrl={viewModel.lrfDetailUrl}
           emendasResumo={viewModel.emendasResumo}
           emendasDetailUrl={viewModel.emendasDetailUrl}
+          licitacoesHome={viewModel.licitacoesHome}
+          licitacoesDetailUrl={viewModel.licitacoesDetailUrl}
+          licitacoesFonteLinha={viewModel.licitacoesFonteLinha}
           obrasMarkers={viewModel.obrasMiniMapMarkers}
           obrasCenter={viewModel.obrasMapCenter}
         />
@@ -105,16 +108,12 @@ export default async function VisaoGeralPage({
           ) : null}
 
           <DinheiroPublicoSection
-            arrecadadoTitle={viewModel.arrecadadoTitle}
-            totalArrecadado={viewModel.totalArrecadado}
-            previstoTotal={viewModel.previstoTotal}
-            percentualPrevisto={viewModel.realizationPercent}
+            resposta={viewModel.respostaArrecadacao}
             receitasDetailUrl={viewModel.receitasDetailUrl}
           />
 
           <OrcamentoPagoSection
-            pagoTitle={viewModel.pagoTitle}
-            {...viewModel.execucaoPaga}
+            resposta={viewModel.respostaExecucao}
             posicaoFinanceira={viewModel.posicaoFinanceira}
             ano={viewModel.selectedYear}
             orcamentoDetailUrl={viewModel.orcamentoDetailUrl}

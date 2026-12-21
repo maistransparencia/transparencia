@@ -28,7 +28,7 @@ describe("estados de borda no padrão Divisórias", () => {
     expect(screen.queryByText(/do previsto já arrecadado/)).toBeNull();
   });
 
-  it("origem das entradas fora do orçamento fica recolhida e traduz categorias", () => {
+  it("origem das entradas fora do orçamento fica sempre visível e traduz categorias", () => {
     const { container } = render(
       <PrevistoVsArrecadadoOrigem
         items={[
@@ -54,9 +54,7 @@ describe("estados de borda no padrão Divisórias", () => {
         ]}
       />,
     );
-    const detalhes = container.querySelector("details");
-    expect(detalhes).not.toBeNull();
-    expect(detalhes?.hasAttribute("open")).toBe(false);
+    expect(container.querySelector("details")).toBeNull();
     expect(screen.getByText("De onde vem este valor")).toBeInTheDocument();
     expect(screen.getByText("Imposto de renda retido")).toBeInTheDocument();
     expect(

@@ -7,8 +7,16 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Empenho | Valor reservado para uma despesa | "Gasto" |
 | Liquidação | Serviço ou produto entregue e conferido | |
 | Pagamento | Valor efetivamente pago | |
+| Saldo pendente | O que foi reservado para o contrato no ano e ainda não foi pago (reservado menos pago, na mesma base). Inclui a parte que ainda não foi entregue, que a Prefeitura não pode pagar antes da entrega | "Dívida", "Saldo devedor", "Falta pagar", "Atrasado", "Valor do contrato" |
+| Pago no ano (inclui contas de anos anteriores) | Todo o dinheiro pago ao contrato no ano, inclusive contas reservadas em anos anteriores (restos a pagar). Por isso pode passar do que foi reservado no ano. Usado na newsletter, no bot e na imagem de compartilhamento | "Total pago do contrato", "Pago do reservado" |
+| Reservado em anos anteriores | Dinheiro reservado (empenhado) para o contrato em anos anteriores que ainda podia ser pago neste ano (restos a pagar). Aparece quando o contrato não teve reserva nova no ano | "Dívida antiga", "Atrasado" |
+| Valor contratado com aditivos | Valor original do contrato mais os aditivos informados pela Prefeitura. É uma soma feita pelo portal, não um campo da fonte | "Valor total pago", "Valor final" |
+| Desde o início do contrato | Soma dos anos com dados do contrato no portal até o ano escolhido: reservado (só o empenho de cada ano) e pago (inclusive restos a pagar). Quando parte do valor foi ligada ao contrato pelo fornecedor, é uma estimativa | "Total do contrato", "Valor do contrato" |
+| Entregue e não pago | Serviço já entregue e conferido (liquidado) que ainda não foi pago. É uma conta normal, que costuma ser paga depois da conferência | "Atraso", "Calote", "Dívida em atraso" |
 | Dotação orçamentária | Verba prevista para uma finalidade neste ano | "Dinheiro disponível" |
 | Dotação atualizada | Verba prevista, já com os ajustes feitos no ano | |
+| Orçamento autorizado | O limite do que a Prefeitura pode gastar no ano, já com os ajustes (a dotação atualizada). Reservado, entregue e pago são partes dele | "Dinheiro disponível", "Verba livre" |
+| Orçamento já pago | Quanto do orçamento autorizado a Prefeitura já pagou no ano, com 1 casa decimal. Fica de fora o que foi pago por contas de anos anteriores (restos a pagar) | "Execução" sem dizer de quê |
 | Restos a pagar | Contas de anos anteriores que ainda estão sendo pagas | "Dívida" sem contexto |
 | Levada para o ano | Conta de anos anteriores que ainda não foi paga e passou para o ano seguinte. A mesma conta aparece em mais de um ano, então só o valor pago no ano pode ser somado | "Dívida" sem contexto |
 | Restos a pagar processados | Já entregues e conferidos: o fornecedor cumpriu a sua parte e falta o pagamento | "Direito adquirido do credor" |
@@ -26,11 +34,17 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | FPM | Repasse do governo federal aos municípios | |
 | ICMS (cota-parte) | Parte do imposto estadual sobre vendas que o estado repassa ao município | |
 | Receita extra-orçamentária | Dinheiro que passa pelo caixa da Prefeitura, mas não faz parte do orçamento, como valores recebidos só para repassar a outros (descontos em folha, por exemplo). Na página de Receitas, o bloco "De onde vem este valor" mostra a origem aproximada (previdência, imposto de renda, empréstimos etc.) | "Receita própria" |
+| Receita própria (estimativa do portal) | Parte da arrecadação que não veio de repasses da União nem do Estado. O portal calcula por diferença (total arrecadado menos os repasses); não é um número informado pela Prefeitura | "Receita informada pela Prefeitura" |
 | Regularização (entradas fora do orçamento) | Acerto contábil entre contas da prefeitura, registrado como entrada; não indica por si só dinheiro novo | "Dinheiro desviado", "Receita própria" |
-| Emenda Pix | Transferência especial de deputado ou senador federal direto ao município, sem destino fixado | |
+| Emenda Pix | Transferência especial de deputado ou senador federal direto ao município, sem destino fixado. Só existe em emenda individual (EC 105/2019) | |
+| Emenda programada | Valor que a Prefeitura cadastrou como previsto de uma emenda; pode ainda não ter chegado ao caixa e nunca se soma ao recebido | "Arrecadado", "Recebido" |
+| Emenda recebida | O que a União registra ter pago à Prefeitura e aos fundos municipais no ano (arquivo da União) | |
 | Receita Corrente Líquida (RCL) | Receita do município nos últimos 12 meses, usada como base para limites da lei | |
 | Limite prudencial | Nível de alerta em que a lei já impede novos aumentos de despesa com pessoal | |
 | Dispensa de licitação | Compra feita sem concorrência, nos casos que a lei permite | "Compra irregular" |
+| Sem licitação própria | Compra em que a Prefeitura não fez a própria licitação: dispensa, inexigibilidade, uso da ata de outro órgão (carona, em que houve disputa, feita pelo outro órgão) ou contrato sem processo informado | "Sem concorrência", "contratação direta" para a soma (na lei, contratação direta é só dispensa e inexigibilidade) |
+| Sem processo informado | Contrato registrado sem o número do processo de licitação. Entra em "sem licitação própria" porque não dá para ligá-lo a uma licitação; pode ser falha de registro e não prova que a compra foi feita sem licitação | "Sem licitação", "compra irregular" |
+| Adesão a ata (carona) | A Prefeitura usa o preço já disputado na licitação de outro órgão (ata de registro de preços) | "Sem licitação" sem qualificar, "sem concorrência" |
 | Fracionamento | Dividir uma compra em partes para ficar abaixo do limite que exige licitação | "Fraude" |
 | Potencial alerta de fracionamento | Compras parecidas e frequentes que merecem conferência no processo | "Irregularidade" |
 | Aditivo contratual | Mudança em um contrato já assinado (prazo ou valor) | |
@@ -52,6 +66,9 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Combinação em dose fixa | Remédio misturado com outro no mesmo comprimido | |
 | Unidade ativa (farmácia SUS) | Posto ou unidade de saúde que enviou a lista de estoque recentemente | |
 | Posição de estoque | A lista de estoque de um dia específico | |
+| Lista de estoque | O que as unidades de saúde informaram ter, enviado ao Ministério da Saúde; mostra o que foi informado, não o que há na prateleira hoje | "Estoque disponível", "tem remédio" sem "na lista" |
+| Unidade que informou | Unidade de saúde que enviou a lista de estoque mais recente; não quer dizer que tem o remédio procurado | "Unidade com estoque" |
+| Quantidade informada | Número que a unidade colocou na lista para aquele remédio | "Em estoque" |
 | SUS (Sistema Único de Saúde) | A rede pública e gratuita de saúde do país: postos, hospitais e farmácias mantidos com dinheiro público | |
 | Lista oficial de medicamentos do SUS | Relação de remédios que o SUS se compromete a oferecer. Cada município pode ter uma lista complementar | "RENAME" sem explicação |
 | Remédio de maior custo (Componente Especializado) | Remédio para doenças específicas ou de tratamento contínuo, entregue pelo estado em farmácia de referência | "Medicamento excepcional", "alto custo" sem contexto |
@@ -104,6 +121,7 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Recebido (emendas federais) | O que entrou nas contas da Prefeitura e dos fundos municipais: soma dos pagamentos feitos a quem recebeu na cidade, no mês em que o dinheiro foi pago, mesmo anos depois da emenda. Vem de outro registro e não se soma ao pago segundo a União | "Gasto", "total da emenda" |
 | Pago segundo a União (emendas federais) | Soma que a União registra como paga na emenda inteira, de todos os anos. Usa outro critério do recebido, pode ser R$ 0,00 mesmo quando a cidade já recebeu, só aparece depois da execução e não se soma ao recebido | "Gasto", "total do ano", "total da emenda" |
 | Posição no estado (Ideb) | Lugar da cidade na nota do Ideb entre os municípios do estado, escrito por extenso ("1º entre 92 municípios do estado no Ideb") | "Ranking de qualidade" |
+| Ciclo anterior (Ideb) | A medição do Ideb de dois anos antes, usada para dizer se a nota subiu ou caiu | "Ano anterior", porque o Ideb sai a cada dois anos |
 | Autor da emenda | Parlamentar, bancada ou comissão que indicou a emenda. Não é quem recebeu o dinheiro | "Beneficiário", "responsável pelo gasto" |
 | Finalidade da emenda | O uso previsto para o dinheiro da emenda, segundo o registro da União (a ação orçamentária). Este site mostra o registro e não confere se o dinheiro foi gasto nela | "Desvio", "gasto irregular" |
 | Valor combinado (convênio ou parceria) | Valor acertado no convênio ou na parceria ligado à emenda (termo técnico: valor pactuado). Não é o que a cidade recebeu e não se soma ao recebido | "Valor recebido", "gasto" |
@@ -111,6 +129,8 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Empresário individual | Empresa de uma só pessoa; aparece só pelo rótulo e pelo CNPJ, porque o nome costuma ser o da pessoa | Nome ou CPF da pessoa |
 | Quem recebeu (nome não exibido) | Favorecido cujo nome o portal não exibe por poder conter dado pessoal; o CNPJ continua visível | "Oculto", "suspeito" |
 | Gasto com pessoal sobre a receita (RGF) | Quanto da receita a Prefeitura gastou com pessoal nos últimos 12 meses, segundo o Relatório de Gestão Fiscal (RGF) que ela mesma enviou ao Tesouro Nacional; é o número oficial, não calculado pelo portal. O limite legal vem ao lado | "Folha", "Estourou" sem o limite ao lado |
+| Folha de pagamento | Soma dos proventos brutos pagos aos servidores no ano, segundo o portal da Prefeitura. Não é a conta do limite da lei, que usa 12 meses e inclui encargos do empregador | "Gasto com pessoal" para o mesmo número |
+| Vínculo reclassificado | Servidor cujo vínculo aparece no portal da Prefeitura diferente da função que exerce (por exemplo, cargo em comissão cadastrado em outra categoria). É problema de cadastro, não indica irregularidade | "Irregular", "fraude" |
 | Tesouro Nacional (Siconfi) | Órgão federal que recebe os relatórios fiscais que cada Prefeitura envia. O portal mostra os números como foram enviados | "Auditado", "conferido" |
 | RGF (Relatório de Gestão Fiscal) | Relatório que a Prefeitura envia ao Tesouro Nacional sobre gasto com pessoal e dívida | RGF sem explicar |
 | SIOPS | Sistema do governo federal em que a Prefeitura informa quanto aplica em saúde. O portal mostra o número como o governo federal o publicou | "Conferido pelo portal", "auditado" |
@@ -126,8 +146,32 @@ Tradução de termos da administração pública para o texto exibido no portal.
 | Valor estimado somado | Soma do valor estimado das compras que aparecem com os filtros escolhidos. Não é o que a Prefeitura gastou | "Total gasto" |
 | Modalidade não informada | Compra cuja modalidade a Prefeitura não registrou no PNCP. Não é irregularidade, é campo em branco na fonte | "Compra sem licitação", "irregular" |
 | ComprasGov | Sistema de compras do governo federal, onde parte das Prefeituras publica as suas compras (que chegam ao PNCP). Nas cidades sem portal próprio, o portal mostra só as compras publicadas por ele, então a lista pode estar incompleta | "Todas as compras da Prefeitura", "a Prefeitura não comprou" |
+| Compra publicada no ComprasGov | Compra que a Prefeitura ou um órgão municipal registrou no ComprasGov. Compras feitas em outras plataformas (Licitanet, BLL, Portal de Compras Públicas) não aparecem, então o número pode ser menor que o real | "Total de compras da Prefeitura" |
+| Instituto de aposentadoria | Fundo que paga aposentadorias e pensões dos servidores efetivos da cidade (regime próprio de previdência, RPPS). Quem não tem instituto próprio contribui para o INSS | "Fundo de previdência" sem explicar, "Autarquia" |
+| Aporte atuarial | Dinheiro extra que a Prefeitura repassa ao instituto para cobrir o que falta para pagar as aposentadorias futuras. No portal, o valor "reservado" é o que a Prefeitura previu no orçamento para o aporte e já empenhou (elemento 97), não a dotação; ele é o ponto de partida e não substitui o cálculo atuarial do instituto. "Repassado" é o que foi pago. Falta repassar = reservado menos repassado | "Rombo", "Déficit" como fato; "Elemento 97", "exigido", "pedido", "quitado", "devido", "o cálculo pede" |
+| Cota patronal | A parte da contribuição que a Prefeitura paga ao instituto como empregadora, além do que os servidores descontam | "Retenção", "Calote", "Elemento 71" |
+| Acordo de parcelamento (CADPREV) | Acordo em que a Prefeitura se comprometeu a pagar em parcelas valores que devia ao instituto. Fica registrado no CADPREV, do Ministério da Previdência | "Confissão de dívida" sem explicar, "Dívida em atraso" |
+| Liquidado (repasse ao instituto) | Valor que a Prefeitura já conferiu como devido ao instituto, mesmo que ainda não tenha pago. Quando ainda não foi pago, é motivo para perguntar, não prova de atraso | "Atraso", "Retenção" |
+| Estimativa (selo) | Selo do percentual de aporte repassado na Previdência: o número deriva do valor que a Prefeitura reservou no orçamento, não do cálculo atuarial do instituto. A nota ao lado diz isso | "Previsão atuarial", "Déficit" |
+| Repassado / falta repassar | "Repassado" é o aporte atuarial que a Prefeitura pagou ao instituto no ano; "falta repassar" é o reservado menos o repassado. Vale o mesmo termo na Resposta, na barra e na nota | "Quitado", "Devido", "Em atraso" |
+| Alerta do Radar: aporte ao instituto abaixo do reservado | Indício de que o repasse do aporte atuarial ficou abaixo do que a Prefeitura reservou no orçamento (valor empenhado, não a dotação). No ano em andamento o texto diz "até agora", e o pagamento pode ocorrer depois. Título "Aporte ao instituto abaixo do reservado", valor esperado "Reservado no orçamento", selo "Reservado x repassado", ação "Conferir o repasse do aporte" | "Inadimplência no aporte", "Aporte exigido", "Meta atuarial", "Auditar", "Quitou", "Déficit de recolhimento" |
+| Aviso do Radar | Valor das contas da Prefeitura que fugiu do padrão da própria cidade ao longo dos anos. É um indício para o cidadão conferir, não uma acusação nem prova de erro. Níveis: "Atenção especial", "Atenção", "Acompanhamento". Mais avisos não quer dizer gestão pior | "Alerta", "Anomalia", "Desvio", "Ocorrência", "Irregularidade" |
+| Indício a conferir | Texto que acompanha um aviso: diz o que o dado mostra e que vale conferir na fonte oficial, sem concluir | "Comprovado", "Descumprimento", "Auditar", "Audite as contas" |
+| Critério do Radar | Limite que o próprio Radar usa para avisar (por exemplo, mais de 30% das despesas em itens genéricos). Não é lei, e a tela diz isso | "Limite legal", "Teto da lei" (quando não for lei) |
+| Nenhum aviso | Resultado de um ano em que o Radar não achou valor fora do padrão. Vem com a nota de que isso não garante que as contas estão corretas | "Plena conformidade", "Contas em ordem", "Sem irregularidades" |
+| Repasse ao instituto a conferir | Contribuições que a Prefeitura já reconheceu como devidas ao instituto de previdência (liquidadas) e que ainda não aparecem como pagas. O pagamento pode ocorrer depois | "Retenção de contribuição", "Calote", "Não repassadas tempestivamente" |
+| Lista de estoque | O que cada unidade de saúde informou ao Ministério da Saúde. O remédio que não aparece pode não ter sido informado | "Estoque disponível", "Remédio em falta" |
+| Unidade que informou | Unidade de saúde que enviou a lista de estoque dentro do prazo da última coleta | "Unidade com estoque", "Unidade ativa" |
 
 ## Como acrescentar um termo
 1. Definir o texto ao cidadão em até uma frase, sem sigla não explicada.
 2. Listar a formulação enganosa a evitar.
 3. Se o termo envolve limite legal, referenciar a chave em `seed_constantes_fiscais.csv`; não copiar o valor.
+| Obra "não iniciada" (cadastrada) | Obra que consta no cadastro do ObrasGov.br, mas ainda não começou. Em toda a página e na home aparece como "Não iniciada" (plural "Não iniciadas" nos filtros e na barra) | "Obra parada", "Abandonada", "Cadastrada" (como nome da situação) |
+| Obra "parada" (paralisada) | Obra que a Prefeitura registrou como paralisada no ObrasGov.br. É motivo para perguntar, não prova de erro | "Abandonada", "Irregular", "Desvio" |
+| Avanço físico | Quanto da obra já está feita, em %, como a Prefeitura informou no ObrasGov.br. O portal não mede. A média da cidade inclui obras em andamento, paradas e concluídas | "Avanço real", "Obra X% pronta" (como fato medido) |
+| Valor previsto da obra | Quanto a Prefeitura informou que a obra deve custar. Não é o que já foi pago | "Gasto", "Custo da obra" |
+| Contribui para o instituto | Servidor cujo desconto de aposentadoria vai para o fundo da Prefeitura (regime próprio), não para o INSS. O número é uma contagem do portal, a partir do regime que a folha de pagamento registra, num único mês. Não mostra se o fundo consegue pagar as aposentadorias | "Segurado", "base de contribuição", "ativos"; razão por aposentado |
+| Recebido (emendas federais) | Dinheiro de emendas que a Prefeitura e os fundos municipais receberam no ano escolhido, pela data do pagamento, mesmo que a emenda seja de anos antes. Receber não é o mesmo que gastar | "Gasto com emendas", "Verba liberada" |
+| Pago pela União (emendas federais) | O que o registro da emenda na União diz ter pago, somando todos os anos de cada emenda. É outro critério e não se soma ao recebido: pode ser R$ 0,00 mesmo com dinheiro já recebido | "Total de emendas", somar com o recebido |
+| Emenda de repasse direto | Emenda individual em que o dinheiro vai direto para a Prefeitura, sem destino fixado em lei. A Prefeitura informa o uso depois, no plano de trabalho | "Emenda Pix", "dinheiro sem controle" |

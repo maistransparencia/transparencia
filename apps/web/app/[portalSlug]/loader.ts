@@ -3,7 +3,6 @@ import type {
   ResumoFarmaciaSusDTO,
 } from "@transparencia/db";
 import {
-  getContratosServicosVigentes,
   getDecimoTerceiroHome,
   getDistribucaoModalidadesMetrics,
   getEducacaoSiope,
@@ -13,7 +12,6 @@ import {
   getFarmaciaSentinelas,
   getFolhaVsServicosMetrics,
   getFontesReceitaMetrics,
-  getLicitacaoGapsMetrics,
   getLicitacoesEmAndamentoMetrics,
   getLimiteMaximoLrfPessoal,
   getObrasPorPortal,
@@ -33,6 +31,7 @@ import {
 } from "@transparencia/db";
 import { notFound } from "next/navigation";
 import { createCachedDataLoader } from "@/lib/cache";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 import { requirePortalConfigOr404 } from "@/lib/require-portal-config";
 import { loadEmendasFederaisData } from "./emendas/loader";
 
@@ -145,11 +144,6 @@ function mapFontesMetricToLegacy(
       ? (fontes.receitaPropriaPrevisto / fontes.totalPrevisto) * 100
       : 0;
 
-  const pctArrecadado =
-    fontes.totalPrevisto > 0
-      ? fontes.totalArrecadado / fontes.totalPrevisto
-      : 0;
-
   return {
     ano: fontes.ano,
     receitaPropria,
@@ -167,11 +161,7 @@ function mapFontesMetricToLegacy(
     transferenciasEstadoArrecadado: fontes.transferenciasEstadoArrecadado,
     totalPrevisto: fontes.totalPrevisto,
     totalArrecadado: fontes.totalArrecadado,
-    pctArrecadado,
     totalPctChange: null,
-    emendasTotalArrecadado: fontes.emendasTotalArrecadado,
-    emendasPixArrecadado: fontes.emendasPixArrecadado,
-    emendasIndividuaisArrecadado: fontes.emendasIndividuaisArrecadado,
     fpmArrecadado: fontes.fpmArrecadado,
     icmsArrecadado: fontes.icmsArrecadado,
     issIptuArrecadado: fontes.issIptuArrecadado,
@@ -206,12 +196,10 @@ async function fetchRawVisaoGeralData(
     posicaoMetricas,
     execMetricas,
     execucaoAnoAnterior,
-    gaps,
     fontesMetricas,
     posicaoDetalhada,
     folhaData,
     pctChefiasEfetivas,
-    contratosServicosVigentes,
     lrfLimiteMaximo,
     posicaoFinanceira,
     radarAlertas,
@@ -225,6 +213,8 @@ async function fetchRawVisaoGeralData(
     decimoTerceiro,
     modalidades,
     regimePessoal,
+    alertasRadarLicitacoes,
+    frescorFontes,
   ] = await Promise.all([
     onlyWithEntities(
       () => getPosicaoFiscalMetrics(tenantSlug, selectedYear, empresaIds),
@@ -239,10 +229,6 @@ async function fetchRawVisaoGeralData(
     onlyWithEntities(
       () => getExecucaoAnoAnterior(tenantSlug, selectedYear, empresaIds),
       { anoAnterior: selectedYear - 1, percentualPago: null },
-    ),
-    onlyWithEntities(
-      () => getLicitacaoGapsMetrics(tenantSlug, selectedYear, empresaIds),
-      [],
     ),
     onlyWithEntities(
       () => getFontesReceitaMetrics(tenantSlug, selectedYear, empresaIds),
@@ -273,10 +259,6 @@ async function fetchRawVisaoGeralData(
     onlyWithEntities(
       () => getPercentualChefiasEfetivasMetrics(tenantSlug, selectedYear),
       null,
-    ),
-    onlyWithEntities(
-      () => getContratosServicosVigentes(tenantSlug, selectedYear, empresaIds),
-      [],
     ),
     getLimiteMaximoLrfPessoal(selectedYear),
     // Sem portal municipal o caixa do Tesouro é uma seção própria da home: falha vira "sem dado", sem derrubar a página.
@@ -328,6 +310,18 @@ async function fetchRawVisaoGeralData(
       () => getPessoalRegimeMetrics(tenantSlug, selectedYear).catch(() => []),
       [],
     ),
+    // Mesma chamada de /licitacoes (sem `limite`): a taxa de "sem licitação própria" nunca diverge.
+    onlyWithEntities(
+      () =>
+        getRadarCivicoAlertas(tenantSlug, { ano: selectedYear }).catch(
+          () => [],
+        ),
+      [],
+    ),
+    // Sem provedor municipal não há card de licitações: nada a buscar.
+    semProvedorMunicipal
+      ? Promise.resolve([])
+      : loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const minimoSaude = minimoSaudeDto?.minimo ?? null;
@@ -371,23 +365,16 @@ async function fetchRawVisaoGeralData(
     posicaoFinanceira,
     execSummary,
     execucaoAnoAnterior,
-    gaps,
     fonte: fontesMetricas ? mapFontesMetricToLegacy(fontesMetricas) : undefined,
     folha: folhaData[0] || { percentualFolha: 0 },
     pctChefiasEfetivas,
     lrfLimiteMaximo,
-    contratosServicos: {
-      totalContratosVigentes: contratosServicosVigentes.length,
-      totalContratosComPendencia: contratosServicosVigentes.filter(
-        (c) => c.totalPago === 0 && c.totalEmpenhado > 0,
-      ).length,
-      totalEmpenhado: contratosServicosVigentes.reduce(
-        (acc, c) => acc + c.totalEmpenhado,
-        0,
-      ),
-    },
     radarAlertas: radarAlertas ?? [],
     licitacoesEmAndamentoCount: licitacoesEmAndamento.length,
+    licitacoesEmAndamento,
+    modalidades,
+    alertasRadarLicitacoes: alertasRadarLicitacoes ?? [],
+    frescorFontes,
     resumoObras,
     obrasPreview,
     resumoEducacao,

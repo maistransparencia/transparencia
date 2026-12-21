@@ -25,7 +25,9 @@ describe("FarmaciaResumoCard", () => {
 
   it("conforme: selo com link para a fonte e subtitulo de busca", () => {
     render(<FarmaciaResumoCard status="conforme" detailUrl={detailUrl} />);
-    const fonte = screen.getByRole("link", { name: /BNAFAR\/Hórus/ });
+    const fonte = screen.getByRole("link", {
+      name: /BNAFAR \(Ministério da Saúde\)/,
+    });
     expect(fonte).toHaveAttribute("href", FONTES_OFICIAIS.bnafar.url);
     expect(fonte).toHaveAttribute("target", "_blank");
     expect(fonte).toHaveAttribute("rel", "noopener noreferrer");
@@ -37,7 +39,9 @@ describe("FarmaciaResumoCard", () => {
   it("conforme: titulo antes do selo na leitura e frase em largura total no mobile", () => {
     render(<FarmaciaResumoCard status="conforme" detailUrl={detailUrl} />);
     const titulo = screen.getByRole("heading", { name: "Farmácia SUS" });
-    const selo = screen.getByRole("link", { name: /BNAFAR\/Hórus/ });
+    const selo = screen.getByRole("link", {
+      name: /BNAFAR \(Ministério da Saúde\)/,
+    });
     expect(
       titulo.compareDocumentPosition(selo) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -86,7 +90,7 @@ describe("FarmaciaResumoCard", () => {
     expect(lei).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(
-      screen.getByRole("button", { name: /Copiar Requerimento/ }),
+      screen.getByRole("button", { name: /Copiar pedido de informação/ }),
     ).toHaveClass("min-h-11");
     expect(
       screen.getByRole("button", { name: /Compartilhar no WhatsApp/ }),
@@ -124,12 +128,10 @@ describe("FarmaciaResumoCard", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: /Copiar Requerimento/ }),
+      screen.getByRole("button", { name: /Copiar pedido de informação/ }),
     );
     await waitFor(() => expect(escrever).toHaveBeenCalledWith("texto"));
-    expect(
-      await screen.findByText("Requerimento copiado."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Pedido copiado.")).toBeInTheDocument();
     const copiado = screen.getByRole("button", { name: /Copiado/ });
     expect(copiado).toHaveClass("border-ok-text", "bg-page", "text-ok-text");
     expect(copiado).not.toHaveClass("text-danger-text");
@@ -157,7 +159,7 @@ describe("FarmaciaResumoCard", () => {
         textoWhatsApp="alerta"
       />,
     );
-    expect(screen.queryByText(/Copiar Requerimento/)).toBeNull();
+    expect(screen.queryByText(/Copiar pedido de informação/)).toBeNull();
     expect(screen.queryByText(/WhatsApp/)).toBeNull();
   });
 

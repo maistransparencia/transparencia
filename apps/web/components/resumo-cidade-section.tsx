@@ -17,7 +17,12 @@ export function ResumoCidadeSection({ grupos }: ResumoCidadeSectionProps) {
     >
       <h2 id="resumo-cidade-titulo">Resumo da cidade</h2>
       {grupos.map((grupo) => (
-        <div key={grupo.grupo} data-testid={`resumo-grupo-${grupo.grupo}`}>
+        <div
+          key={grupo.grupo}
+          data-testid={`resumo-grupo-${grupo.grupo}`}
+          // Sem filete embaixo da última linha da lista: depois dela não vem mais nada.
+          className="[&:last-child_li:last-child_a]:border-b-0"
+        >
           <h3 className="eyebrow">{grupo.titulo}</h3>
           <ul>
             {grupo.linhas.map((linha) => (

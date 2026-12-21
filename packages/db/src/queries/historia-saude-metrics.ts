@@ -51,6 +51,8 @@ export interface EmendaSaudeDTO {
   /** Linha de receita correspondente, para o cidadão conferir. */
   receitaCodigo: string | null;
   receitaDescricao: string | null;
+  /** Data da emenda no cadastro da Prefeitura (aaaa-mm-dd); nula quando a fonte não informa. */
+  dataEmenda?: string | null;
 }
 
 export interface EmendasStatsSaudeDTO {

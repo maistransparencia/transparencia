@@ -11,9 +11,7 @@ describe("buildAlertaUrl", () => {
       },
       { entidade: "camara" },
     );
-    expect(url).toBe(
-      "/porciuncula/pessoal?ano=2024&entidade=camara#comissionados",
-    );
+    expect(url).toBe("/porciuncula/pessoal?ano=2024&entidade=camara#regime");
   });
 
   it("deve ignorar parâmetro entidade quando vazio ou composto apenas por espaços", () => {
@@ -25,7 +23,7 @@ describe("buildAlertaUrl", () => {
       },
       { entidade: "   " },
     );
-    expect(url).toBe("/porciuncula/pessoal?ano=2024#comissionados");
+    expect(url).toBe("/porciuncula/pessoal?ano=2024#regime");
   });
 
   it("deve gerar rota correta para pico de despesa homóloga sem âncora", () => {
@@ -37,13 +35,13 @@ describe("buildAlertaUrl", () => {
     expect(url).toBe("/porciuncula/despesas?ano=2024");
   });
 
-  it("deve gerar rota correta para opacidade em gastos genéricos com âncora #gastos-genericos", () => {
+  it("deve gerar rota correta para opacidade em gastos genéricos com âncora #gastos-em-outros", () => {
     const url = buildAlertaUrl({
       tipoAnomalia: "opacidade_gastos_genericos",
       ano: 2026,
       portalSlug: "porciuncula",
     });
-    expect(url).toBe("/porciuncula/despesas?ano=2026#gastos-genericos");
+    expect(url).toBe("/porciuncula/despesas?ano=2026#gastos-em-outros");
   });
 
   it("deve gerar rota correta para rombo de caixa com âncora #saldo-caixa", () => {
@@ -52,7 +50,7 @@ describe("buildAlertaUrl", () => {
       ano: 2024,
       portalSlug: "porciuncula",
     });
-    expect(url).toBe("/porciuncula/receitas?ano=2024#saldo-caixa");
+    expect(url).toBe("/porciuncula/orcamento?ano=2024#disponibilidade-caixa");
   });
 
   it("deve gerar rota correta para aporte atuarial do RPPS com âncora #atuarial", () => {
@@ -165,7 +163,7 @@ describe("buildAlertaUrl", () => {
       },
       { portalSlug: "   " },
     );
-    expect(url).toBe("/porciuncula/despesas?ano=2026#gastos-genericos");
+    expect(url).toBe("/porciuncula/despesas?ano=2026#gastos-em-outros");
   });
 
   it("não deve incluir parâmetro de ano quando ano for zero, negativo ou não inteiro", () => {
