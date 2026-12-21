@@ -2,9 +2,7 @@ import { sql } from "kysely";
 import { db } from "../client";
 
 export type StatusExecucaoContrato =
-  | "em_execucao"
-  | "concluido"
-  | "inexecutado";
+  "em_execucao" | "concluido" | "inexecutado";
 
 export interface ContratoServicoVigente {
   contratoServicoId?: string;
@@ -67,14 +65,10 @@ export interface ContratoServicoVigente {
 }
 
 export type OrigemReservadoContrato =
-  | "exercicio"
-  | "restos_a_pagar"
-  | "sem_empenho";
+  "exercicio" | "restos_a_pagar" | "sem_empenho";
 
 export type VinculoReservadoContrato =
-  | "processo"
-  | "fornecedor"
-  | "sem_empenho";
+  "processo" | "fornecedor" | "sem_empenho";
 
 function toIsoDateString(val: unknown): string | null {
   if (!val) return null;

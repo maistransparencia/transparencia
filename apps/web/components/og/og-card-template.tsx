@@ -3,11 +3,7 @@ import { env } from "@/env";
 import { getBrasaoDataUrl, resolveBrandDomain } from "@/lib/og-assets";
 
 export type MetricVariant =
-  | "default"
-  | "warning"
-  | "success"
-  | "danger"
-  | "info";
+  "default" | "warning" | "success" | "danger" | "info";
 
 export interface OGMetricItem {
   label: string;

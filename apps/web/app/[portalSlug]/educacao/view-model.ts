@@ -122,8 +122,7 @@ export interface ValorPorAlunoPonto {
 }
 
 export type ValorPorAlunoSemValorCausa =
-  | "sem_dado_siope"
-  | "nao_informado_ao_fnde";
+  "sem_dado_siope" | "nao_informado_ao_fnde";
 
 export interface ValorPorAlunoView {
   ano: number;

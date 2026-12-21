@@ -30,18 +30,9 @@ import type { LicitacoesHomeModel } from "@/lib/licitacoes-home";
 import type { ResumoCidadeLinha } from "@/lib/resumo-cidade";
 
 export type AreaSituacao =
-  | "saude"
-  | "obras"
-  | "educacao"
-  | "lrf"
-  | "divida"
-  | "emendas"
-  | "licitacoes";
+  "saude" | "obras" | "educacao" | "lrf" | "divida" | "emendas" | "licitacoes";
 export type StatusFarmaciaCard =
-  | "conforme"
-  | "apagao"
-  | "indisponivel"
-  | "sem_unidade_municipal";
+  "conforme" | "apagao" | "indisponivel" | "sem_unidade_municipal";
 /** Selo de veredito do card: o mesmo tom e texto da linha do resumo, vindos de `calcularVereditosCidade`. */
 export interface SeloCard {
   tom: TomVereditoUi;
@@ -931,9 +922,7 @@ export interface EmendasRespostaEntrada {
 }
 
 export type EstadoRespostaEmendas =
-  | "com_recebido"
-  | "sem_recebido"
-  | "sem_pagamento_no_ano";
+  "com_recebido" | "sem_recebido" | "sem_pagamento_no_ano";
 
 export interface RespostaEmendas {
   pergunta: string;
@@ -1080,10 +1069,7 @@ export function buildSituacaoCidadeCards(
 }
 
 export type EstadoRespostaPrevidencia =
-  | "aporte"
-  | "repasse_total"
-  | "sem_repasse"
-  | "caixa";
+  "aporte" | "repasse_total" | "sem_repasse" | "caixa";
 
 export type PrevidenciaRespostaEntrada =
   | {
