@@ -49,18 +49,16 @@ export default async function Image({
         variant: "default",
       },
       {
-        label: "Em Execução",
+        label: "Em andamento",
         value: String(resumo.emExecucao),
         detail: "Canteiros ativos",
         variant: "info",
       },
       {
-        label: "Paralisadas",
+        label: "Paradas",
         value: String(resumo.paralisadas),
         detail:
-          resumo.paralisadas > 0
-            ? "Requer fiscalização"
-            : "Nenhuma paralisação",
+          resumo.paralisadas > 0 ? "Requer fiscalização" : "Nenhuma parada",
         variant: resumo.paralisadas > 0 ? "warning" : "default",
       },
       {

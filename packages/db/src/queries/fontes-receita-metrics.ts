@@ -25,9 +25,15 @@ export interface FontesReceitaMetricsDTO {
   fpmArrecadado: number;
   icmsArrecadado: number;
   issIptuArrecadado: number;
-  emendasPixArrecadado: number;
-  emendasIndividuaisArrecadado: number;
-  emendasTotalArrecadado: number;
+  /** Valor programado no cadastro da Prefeitura: não é o que já entrou no caixa. */
+  emendasFederaisTransferenciaEspecialProgramado: number;
+  emendasFederaisIndividuaisProgramado: number;
+  emendasFederaisBancadaProgramado: number;
+  emendasFederaisComissaoProgramado: number;
+  emendasFederaisDemaisProgramado: number;
+  emendasEstaduaisTransferenciaEspecialProgramado: number;
+  emendasEstaduaisDemaisProgramado: number;
+  emendasTotalProgramado: number;
   emendasTotalEmpenhado: number;
 }
 
@@ -77,13 +83,30 @@ export async function getFontesReceitaMetrics(
       eb.fn.sum<string>("fpm_arrecadado").as("fpm_arrecadado"),
       eb.fn.sum<string>("icms_arrecadado").as("icms_arrecadado"),
       eb.fn.sum<string>("iss_iptu_arrecadado").as("iss_iptu_arrecadado"),
-      eb.fn.sum<string>("emendas_pix_arrecadado").as("emendas_pix_arrecadado"),
       eb.fn
-        .sum<string>("emendas_individuais_arrecadado")
-        .as("emendas_individuais_arrecadado"),
+        .sum<string>("emendas_federais_transferencia_especial_programado")
+        .as("emendas_federais_transferencia_especial_programado"),
       eb.fn
-        .sum<string>("emendas_total_arrecadado")
-        .as("emendas_total_arrecadado"),
+        .sum<string>("emendas_federais_individuais_programado")
+        .as("emendas_federais_individuais_programado"),
+      eb.fn
+        .sum<string>("emendas_federais_bancada_programado")
+        .as("emendas_federais_bancada_programado"),
+      eb.fn
+        .sum<string>("emendas_federais_comissao_programado")
+        .as("emendas_federais_comissao_programado"),
+      eb.fn
+        .sum<string>("emendas_federais_demais_programado")
+        .as("emendas_federais_demais_programado"),
+      eb.fn
+        .sum<string>("emendas_estaduais_transferencia_especial_programado")
+        .as("emendas_estaduais_transferencia_especial_programado"),
+      eb.fn
+        .sum<string>("emendas_estaduais_demais_programado")
+        .as("emendas_estaduais_demais_programado"),
+      eb.fn
+        .sum<string>("emendas_total_programado")
+        .as("emendas_total_programado"),
       eb.fn
         .sum<string>("emendas_total_empenhado")
         .as("emendas_total_empenhado"),
@@ -143,11 +166,28 @@ export async function getFontesReceitaMetrics(
     fpmArrecadado: Number(result.fpm_arrecadado ?? 0),
     icmsArrecadado: Number(result.icms_arrecadado ?? 0),
     issIptuArrecadado: Number(result.iss_iptu_arrecadado ?? 0),
-    emendasPixArrecadado: Number(result.emendas_pix_arrecadado ?? 0),
-    emendasIndividuaisArrecadado: Number(
-      result.emendas_individuais_arrecadado ?? 0,
+    emendasFederaisTransferenciaEspecialProgramado: Number(
+      result.emendas_federais_transferencia_especial_programado ?? 0,
     ),
-    emendasTotalArrecadado: Number(result.emendas_total_arrecadado ?? 0),
+    emendasFederaisIndividuaisProgramado: Number(
+      result.emendas_federais_individuais_programado ?? 0,
+    ),
+    emendasFederaisBancadaProgramado: Number(
+      result.emendas_federais_bancada_programado ?? 0,
+    ),
+    emendasFederaisComissaoProgramado: Number(
+      result.emendas_federais_comissao_programado ?? 0,
+    ),
+    emendasFederaisDemaisProgramado: Number(
+      result.emendas_federais_demais_programado ?? 0,
+    ),
+    emendasEstaduaisTransferenciaEspecialProgramado: Number(
+      result.emendas_estaduais_transferencia_especial_programado ?? 0,
+    ),
+    emendasEstaduaisDemaisProgramado: Number(
+      result.emendas_estaduais_demais_programado ?? 0,
+    ),
+    emendasTotalProgramado: Number(result.emendas_total_programado ?? 0),
     emendasTotalEmpenhado: Number(result.emendas_total_empenhado ?? 0),
   } satisfies FontesReceitaMetricsDTO;
 }

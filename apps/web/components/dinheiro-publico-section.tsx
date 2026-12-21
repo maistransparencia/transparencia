@@ -1,45 +1,38 @@
-import { fmtCompact, fmtPercent, ThresholdMeter } from "@transparencia/ui";
+import { ThresholdMeter } from "@transparencia/ui";
+import type { RespostaArrecadacao } from "@/lib/situacao-cidade";
 import { TemaCard } from "./tema-card";
 
 export interface DinheiroPublicoSectionProps {
-  arrecadadoTitle: string;
-  totalArrecadado: number;
-  previstoTotal: number;
-  percentualPrevisto: number;
+  resposta: RespostaArrecadacao;
   receitasDetailUrl: string;
 }
 
 /** Arrecadação do ano: total arrecadado e a parte da receita prevista; sem selo e sem linha de fonte. */
 export function DinheiroPublicoSection({
-  arrecadadoTitle,
-  totalArrecadado,
-  previstoTotal,
-  percentualPrevisto,
+  resposta,
   receitasDetailUrl,
 }: DinheiroPublicoSectionProps) {
-  const larguraBarra = Math.min(100, Math.max(0, percentualPrevisto));
   return (
     <TemaCard
       id="dinheiro-publico"
       eyebrow="Arrecadação"
-      pergunta="Quanto dinheiro entrou?"
+      pergunta={resposta.pergunta}
       href={receitasDetailUrl}
     >
       <p className="stat-value">
-        {fmtCompact(totalArrecadado)}
+        {resposta.totalTexto}
         <span className="caption ml-2 font-sans font-normal">
-          {arrecadadoTitle.toLowerCase()}
+          {resposta.periodo}
         </span>
       </p>
-      <ThresholdMeter
-        value={larguraBarra}
-        label="Arrecadado em relação à receita prevista"
-        valueText={`${fmtPercent(percentualPrevisto, 0)} da receita prevista`}
-      />
-      <p className="caption">
-        {fmtPercent(percentualPrevisto, 0)} da receita prevista de{" "}
-        {fmtCompact(previstoTotal)} para o exercício.
-      </p>
+      {resposta.temPrevisao && (
+        <ThresholdMeter
+          value={resposta.larguraBarra}
+          label="Arrecadado em relação à receita prevista"
+          valueText={`${resposta.percentualTexto} da receita prevista`}
+        />
+      )}
+      <p className="caption">{resposta.contexto}</p>
     </TemaCard>
   );
 }

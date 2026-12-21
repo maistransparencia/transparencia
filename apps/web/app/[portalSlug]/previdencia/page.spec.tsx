@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { loadPrevidenciaData } from "./loader";
 
@@ -110,6 +110,31 @@ function makeRaw(
   const { previdencia: prevOverride, ...rest } = overrides;
   return {
     context: { selectedYear: 2024, isCurrentYear: false },
+    portalSlug: "porciuncula-rj",
+    seloFonte: null,
+    seloCaixa: null,
+    resposta: {
+      estado: "aporte",
+      pergunta:
+        "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
+      manchete: "80%",
+      unidade: "do aporte reservado no orçamento foi repassado",
+      achado: "Repassado R$ 400 de R$ 500 reservados. Faltam R$ 100.",
+      estimativa: true,
+      segmentos: [
+        { rotulo: "Repassado", quantidade: 400, tom: "ok" },
+        { rotulo: "Falta repassar", quantidade: 100, tom: "warn" },
+      ],
+      notas: [
+        "O valor reservado é o ponto de partida: não substitui o cálculo atuarial do instituto, que diz quanto o aporte deveria ser.",
+      ],
+    },
+    contribuintesInstituto: {
+      ano: 2024,
+      total: 784,
+      mesReferencia: 12,
+      anoAnterior: { ano: 2023, total: 790, mesReferencia: 12 },
+    },
     portalConfig: {
       portalSlug: "porciuncula-rj",
       displayName: "Prefeitura de Porciúncula",
@@ -143,9 +168,6 @@ function makeRaw(
         deficitMedioMensal: 5,
         totalAmortizacaoDivida: 100,
         variacaoAmortizacaoPct: 0,
-        servidoresEfetivos: 20,
-        servidoresTemporariosComissionados: 2,
-        razaoTemporariosEfetivosPct: 10,
       },
       ...prevOverride,
     },
@@ -172,9 +194,6 @@ function makeRaw(
         deficitMedioMensal: 5,
         totalAmortizacaoDivida: 100,
         variacaoAmortizacaoPct: 0,
-        servidoresEfetivos: 20,
-        servidoresTemporariosComissionados: 2,
-        razaoTemporariosEfetivosPct: 10,
       },
       ...prevOverride,
     },
@@ -182,23 +201,92 @@ function makeRaw(
   } as unknown as RawData;
 }
 
+const serieDoPatrimonio = [
+  {
+    ano: 2023,
+    patrimonioFinanceiroTotal: 100,
+    inconsistenciaDeclaracaoFlag: false,
+    variacaoPatrimonioAbs: null,
+    variacaoPatrimonioPct: null,
+  },
+  {
+    ano: 2024,
+    patrimonioFinanceiroTotal: 90,
+    inconsistenciaDeclaracaoFlag: false,
+    variacaoPatrimonioAbs: -10,
+    variacaoPatrimonioPct: -10,
+  },
+];
+
 const props = {
   params: Promise.resolve({ portalSlug: "porciuncula-rj" }),
   searchParams: Promise.resolve({}),
 };
 
 describe("PrevidenciaPage", () => {
-  it("happy-path: renderiza KPIs principais mesmo sem entidades/natureza", async () => {
+  it("abre com h1 curto, a pergunta única da Resposta e sem selo de veredito", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
 
-    const element = await PrevidenciaPage(props);
-    render(element);
+    render(await PrevidenciaPage(props));
 
-    expect(screen.getByText("Reservado (empenhado)")).toBeInTheDocument();
-    expect(screen.getByText("Etapas do repasse")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Previdência" }),
+    ).toBeInTheDocument();
+    const [primeiroH2] = screen.getAllByRole("heading", { level: 2 });
+    expect(primeiroH2.textContent).toBe(
+      "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
+    );
+    expect(
+      within(screen.getByTestId("previdencia-resposta")).getByText(
+        /ponto de partida/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Aporte atuarial/ })).toBeVisible();
+    expect(screen.queryByText("Merece atenção")).not.toBeInTheDocument();
   });
 
-  it("renderiza sigla institucional dinâmica da autarquia (ex: NATPREVI)", async () => {
+  it("a Resposta traz o exercício, o percentual repassado em stat-value-lg, o selo Estimativa e o valor em reais", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
+
+    const { container } = render(await PrevidenciaPage(props));
+
+    const resposta = within(screen.getByTestId("previdencia-resposta"));
+    expect(resposta.getByText("Exercício 2024")).toHaveClass("eyebrow");
+    expect(resposta.getByText("80%")).toHaveClass("stat-value-lg");
+    expect(resposta.getByText("Estimativa")).toBeInTheDocument();
+    expect(resposta.getByText(/Faltam R\$ 100/)).toBeInTheDocument();
+    expect(
+      resposta.getByRole("link", { name: /Lei 9\.717\/1998/ }),
+    ).toBeInTheDocument();
+    // O exercício saiu do topo: só o AnswerBlock o mostra, e há um único stat-value-lg.
+    expect(screen.getAllByText("Exercício 2024")).toHaveLength(1);
+    expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
+  });
+
+  it("no ano em andamento o exercício dentro da Resposta diz que é parcial", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(
+      makeRaw({
+        context: { selectedYear: 2030, isCurrentYear: true },
+        portalConfig: {
+          portalSlug: "porciuncula-rj",
+          displayName: "Prefeitura de Porciúncula",
+          baseHost: "https://portal.exemplo",
+          dataExtracaoDate: new Date("2030-11-20T12:00:00Z"),
+          previdencia: { habilitado: true, sigla: "CAPREM", nome: "Fundo" },
+        },
+      }),
+    );
+
+    render(await PrevidenciaPage(props));
+
+    expect(
+      within(screen.getByTestId("previdencia-resposta")).getByText(
+        "Exercício 2030 (parcial, Jan–Nov)",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("usa o nome do instituto do tenant, sem literal", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({
         portalConfig: {
@@ -214,32 +302,29 @@ describe("PrevidenciaPage", () => {
       }),
     );
 
-    const element = await PrevidenciaPage({
-      params: Promise.resolve({ portalSlug: "natividade" }),
-      searchParams: Promise.resolve({}),
-    });
-    render(element);
+    render(
+      await PrevidenciaPage({
+        params: Promise.resolve({ portalSlug: "natividade" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
 
     expect(screen.getByText(/\(NATPREVI\)/)).toBeInTheDocument();
-    expect(
-      screen.queryByText(/NATPREVI\) · EXERCÍCIO/i),
-    ).not.toBeInTheDocument();
   });
 
-  it("esconde a seção de composição contábil quando natureza está vazia", async () => {
+  it("não mostra o bloco de repasses nem os lançamentos sem natureza", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({ previdencia: { natureza: [] } }),
     );
 
-    const element = await PrevidenciaPage(props);
-    render(element);
+    render(await PrevidenciaPage(props));
 
     expect(
-      screen.queryByText("Composição Contábil dos Repasses"),
+      screen.queryByText("Onde foi cada lançamento do dinheiro repassado?"),
     ).not.toBeInTheDocument();
   });
 
-  it("exibe a seção de composição contábil quando natureza tem dados", async () => {
+  it("põe os lançamentos contábeis em Para fiscalizar, recolhidos", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({
         previdencia: {
@@ -256,132 +341,64 @@ describe("PrevidenciaPage", () => {
       }),
     );
 
-    const element = await PrevidenciaPage(props);
-    render(element);
+    const { container } = render(await PrevidenciaPage(props));
 
-    expect(
-      screen.getByText(
-        /^Para onde foi o dinheiro repassado à previdência em \d{4}\?$/,
-      ),
-    ).toBeInTheDocument();
+    const paraFiscalizar = container.querySelector("#para-fiscalizar");
+    expect(paraFiscalizar).toBeInTheDocument();
+    const lancamentos = paraFiscalizar?.querySelector("#lancamentos details");
+    expect(lancamentos).toBeInTheDocument();
+    expect(lancamentos).not.toHaveAttribute("open");
   });
 
-  it("renderiza a seção de disponibilidade financeira em caixa do RPPS (SICONFI)", async () => {
+  it("mantém as âncoras públicas como id de itens recolhidos que abrem por hash", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(
+      makeRaw({ previdencia: { actuarialTrend: serieDoPatrimonio } }),
+    );
+
+    const { container } = render(await PrevidenciaPage(props));
+
+    ["patrimonio", "cadprev"].forEach((ancora) => {
+      expect(container.querySelector(`#${ancora}`)).toBeInTheDocument();
+    });
+    ["atuarial", "patronal"].forEach((ancora) => {
+      const item = container.querySelector(`#para-fiscalizar #${ancora}`);
+      expect(item).toBeInTheDocument();
+      expect(item?.querySelector("details")).toBeInTheDocument();
+    });
+  });
+
+  it.each(["#atuarial", "#patronal"])(
+    "abre o item de Para fiscalizar ao chegar pela âncora %s do Radar",
+    async (ancora) => {
+      loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
+      window.location.hash = ancora;
+
+      const { container } = render(await PrevidenciaPage(props));
+
+      expect(container.querySelector(`${ancora} details`)).toHaveAttribute(
+        "open",
+      );
+      window.location.hash = "";
+    },
+  );
+
+  it("mostra o caixa do instituto com a pergunta do bloco e o CSV como link no fim", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({
         posicaoFinanceira: {
-          portalSlug: "porciuncula-rj",
-          ano: 2024,
-          mesMaisRecente: 12,
-          dataHomologacao: "2024-12-31",
-          totalCaixaGeral: 15000000,
-          totalOficial: 15000000,
-          statusReconciliacao: "confere",
-          fonteTotal: "siconfi",
-          periodoReferencia: { ano: 2024, mes: 12 },
-          detalhamentoConfiavel: true,
-          totalRecursosLivres: 5000000,
-          totalRecursosVinculados: 10000000,
           totalCaixaPrevidencia: 8500000,
-          totalRecursosPrevidencia: 8500000,
-          hasSaldoDescoberto: false,
-          hasRecursosLivresNegativos: false,
-          entidades: [],
+          mesMaisRecente: 12,
           previdencia: [
             {
-              poderOrgao: "10132",
-              entidadeNome: "CAPREM",
-              cnpj: "33.444.555/0001-66",
-              empresaId: "4",
-              grupoDestinacao: "previdencia",
               saldoCaixaBancos: 8500000,
               saldoRecursosLivres: 0,
               saldoRecursosVinculados: 8500000,
-              saldoCaixaAnoAnterior: 7500000,
               variacaoAnualPercentual: 13.3,
               saldoDescobertoFlag: false,
-              recursosLivresNegativosFlag: false,
               mesReferencia: 12,
-              dataReferencia: "2024-12-31",
             },
           ],
         },
-      }),
-    );
-
-    const element = await PrevidenciaPage(props);
-    render(element);
-
-    expect(
-      screen.getByRole("heading", {
-        name: "Quanto o fundo de aposentadoria tinha em caixa e aplicado em 2024?",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/segregado do caixa geral do município/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText("R$ 8,5 mi")).toBeInTheDocument();
-  });
-
-  it("renderiza a seção de evolução do patrimônio histórico da previdência", async () => {
-    loadPrevidenciaDataMock.mockResolvedValue(
-      makeRaw({
-        previdencia: {
-          actuarialTrend: [
-            {
-              ano: 2021,
-              patrimonioFinanceiroTotal: 60368778.97,
-              inconsistenciaDeclaracaoFlag: false,
-              variacaoPatrimonioAbs: null,
-              variacaoPatrimonioPct: null,
-            },
-            {
-              ano: 2022,
-              patrimonioFinanceiroTotal: 588266.38,
-              inconsistenciaDeclaracaoFlag: true,
-              variacaoPatrimonioAbs: -59780512.59,
-              variacaoPatrimonioPct: -99.03,
-            },
-            {
-              ano: 2023,
-              patrimonioFinanceiroTotal: 36971987.89,
-              inconsistenciaDeclaracaoFlag: false,
-              variacaoPatrimonioAbs: null,
-              variacaoPatrimonioPct: null,
-            },
-            {
-              ano: 2026,
-              patrimonioFinanceiroTotal: 33383702.66,
-              inconsistenciaDeclaracaoFlag: false,
-              variacaoPatrimonioAbs: -2594863.09,
-              variacaoPatrimonioPct: -7.21,
-            },
-          ],
-        },
-      }),
-    );
-
-    const element = await PrevidenciaPage(props);
-    const { container } = render(element);
-
-    expect(container.querySelector("#patrimonio")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        name: "Evolução do Patrimônio Financeiro da Previdência (2021–2026)",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Pico Histórico").length).toBeGreaterThanOrEqual(
-      1,
-    );
-    expect(screen.getByText("R$ 60,4 mi")).toBeInTheDocument();
-    expect(screen.getByText("Queima média anual")).toBeInTheDocument();
-  });
-
-  it("mantém o título do saldo em caixa com o ano ativo quando falta a remessa", async () => {
-    loadPrevidenciaDataMock.mockResolvedValue(
-      makeRaw({
-        context: { selectedYear: 2030, isCurrentYear: false },
-        posicaoFinanceira: { previdencia: [] },
       }),
     );
 
@@ -389,26 +406,20 @@ describe("PrevidenciaPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Quanto o fundo de aposentadoria tinha em caixa e aplicado em 2030?",
+        name: "O instituto tem dinheiro guardado?",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText("R$ 8,5 mi")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Baixar o caixa do instituto/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/livres/i)).not.toBeInTheDocument();
   });
 
-  it("declara o escopo de cada bloco e não perde nenhum", async () => {
+  it("calcula o intervalo do patrimônio a partir da série, sem ano fixo", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({
-        context: { selectedYear: 2030, isCurrentYear: false },
-        posicaoFinanceira: { previdencia: [] },
         previdencia: {
-          natureza: [
-            {
-              elemento: "97",
-              descricao: "Aporte",
-              destino: "aporte_atuarial_caprem",
-              empenhado: 100,
-              pago: 90,
-            },
-          ],
           actuarialTrend: [
             {
               ano: 2017,
@@ -431,20 +442,89 @@ describe("PrevidenciaPage", () => {
 
     render(await PrevidenciaPage(props));
 
+    expect(
+      screen.getByRole("heading", {
+        name: "O dinheiro guardado está crescendo ou diminuindo?",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^2017–2027:/)).toBeInTheDocument();
+    expect(screen.getByText("Maior valor guardado")).toBeInTheDocument();
+  });
+
+  it("declara um bloco por pergunta, na ordem da página", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(
+      makeRaw({
+        context: { selectedYear: 2030, isCurrentYear: false },
+        posicaoFinanceira: { previdencia: [] },
+        previdencia: {
+          actuarialTrend: serieDoPatrimonio,
+          natureza: [
+            {
+              elemento: "97",
+              descricao: "Aporte",
+              destino: "aporte_atuarial_caprem",
+              empenhado: 100,
+              pago: 90,
+            },
+          ],
+        },
+      }),
+    );
+
+    render(await PrevidenciaPage(props));
+
     const titulos = screen
       .getAllByRole("heading", { level: 2 })
       .map((titulo) => titulo.textContent);
-    expect(titulos).toEqual(
-      expect.arrayContaining([
-        "Quanto o fundo de aposentadoria tinha em caixa e aplicado em 2030?",
-        "Evolução do Patrimônio Financeiro da Previdência (2017–2027)",
-        "Quanto a Prefeitura pagou em 2030 de dívidas parceladas com o fundo de aposentadoria?",
-        "Para onde foi o dinheiro repassado à previdência em 2030?",
-      ]),
-    );
+    expect(titulos).toEqual([
+      "A Prefeitura repassou o aporte que reservou no orçamento em 2024?",
+      "Quantos servidores contribuem para o instituto?",
+      "O instituto tem dinheiro guardado?",
+      "O dinheiro guardado está crescendo ou diminuindo?",
+      "Quanto foi pago com previdência em 2030 e de onde veio o dinheiro?",
+      "A Prefeitura tem dívidas parceladas com o instituto?",
+      "Para fiscalizar",
+      "Onde foi cada lançamento do dinheiro repassado?",
+      "Como o aporte atuarial evoluiu ano a ano?",
+      "A parte da Prefeitura nas contribuições foi paga em 2030?",
+    ]);
   });
 
-  it("renderiza mensagem informativa quando portal sem RPPS (habilitado === false)", async () => {
+  it("o bloco de contribuintes fica na Explicação, fora de Para fiscalizar, com a lei linkada e sem razão por aposentado", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(makeRaw());
+
+    const { container } = render(await PrevidenciaPage(props));
+
+    const bloco = within(screen.getByTestId("previdencia-contribuintes"));
+    expect(bloco.getByText("784")).toHaveClass("stat-value");
+    expect(bloco.getByText(/contribuíam para o CAPREM/)).toBeInTheDocument();
+    expect(
+      bloco.getByText(/folha de dezembro de 2023, eram 790/),
+    ).toBeInTheDocument();
+    expect(
+      bloco.getByRole("link", { name: /Constituição, art\. 40/ }),
+    ).toHaveAttribute("href", expect.stringContaining("planalto.gov.br"));
+    expect(container.querySelector("section#base-servidores")).not.toBeNull();
+    expect(container.querySelector("details#base-servidores")).toBeNull();
+    expect(
+      screen.queryByText(/efetivos|temporários|por aposentado cada/i),
+    ).toBeNull();
+  });
+
+  it("sem contribuintes do instituto (folha sem RPPS), o bloco não existe", async () => {
+    loadPrevidenciaDataMock.mockResolvedValue(
+      makeRaw({ contribuintesInstituto: null }),
+    );
+
+    render(await PrevidenciaPage(props));
+
+    expect(screen.queryByTestId("previdencia-contribuintes")).toBeNull();
+    expect(
+      screen.queryByText("Quantos servidores contribuem para o instituto?"),
+    ).toBeNull();
+  });
+
+  it("município sem RPPS mostra só o painel neutro, sem blocos de dados", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({
         portalConfig: {
@@ -460,23 +540,23 @@ describe("PrevidenciaPage", () => {
       }),
     );
 
-    const element = await PrevidenciaPage({
-      params: Promise.resolve({ portalSlug: "municipio_sem_rpps" }),
-      searchParams: Promise.resolve({}),
-    });
-    render(element);
+    const { container } = render(
+      await PrevidenciaPage({
+        params: Promise.resolve({ portalSlug: "municipio_sem_rpps" }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
 
-    expect(
-      screen.getByText(
-        "Este município não tem fundo próprio de aposentadoria dos servidores",
-      ),
-    ).toBeInTheDocument();
     expect(
       screen.getByText(/INSS \(Regime Geral de Previdência Social\)/i),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("previdencia-resposta"),
+    ).not.toBeInTheDocument();
+    expect(container.querySelector("#para-fiscalizar")).toBeNull();
   });
 
-  it("renderiza a seção de acordos CADPREV sem os cards de KPI redundantes", async () => {
+  it("mostra os acordos do CADPREV com pergunta própria", async () => {
     loadPrevidenciaDataMock.mockResolvedValue(
       makeRaw({
         previdencia: {
@@ -493,17 +573,16 @@ describe("PrevidenciaPage", () => {
       }),
     );
 
-    const element = await PrevidenciaPage(props);
-    render(element);
+    render(await PrevidenciaPage(props));
 
     expect(
       screen.getByRole("heading", {
-        name: /dívidas parceladas com o fundo de aposentadoria/i,
+        name: "A Prefeitura tem dívidas parceladas com o instituto?",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Termo de Confissão Cadprev Teste"),
-    ).toBeInTheDocument();
+      screen.getAllByText("Termo de Confissão Cadprev Teste").length,
+    ).toBeGreaterThan(0);
   });
 });
 
@@ -554,18 +633,20 @@ describe("generateMetadata", () => {
     expect(ui.type).toBe(PrevidenciaSemProvedor);
     render(await PrevidenciaSemProvedor(ui.props));
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
-      "instituto de aposentadoria",
-    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Previdência" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: /Quanto dinheiro o instituto de aposentadoria tem em caixa/,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/portal da cidade e ainda não/)).toBeTruthy();
     expect(screen.queryByText(/não tem fundo próprio/i)).toBeNull();
     expect(loadPrevidenciaDataMock).not.toHaveBeenCalled();
 
     // Evolução do patrimônio (Siconfi) com o intervalo dos anos da série, sem literal de ano.
-    expect(
-      screen.getByText(
-        "Evolução do Patrimônio Financeiro da Previdência (2030–2031)",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/^2030–2031:/)).toBeTruthy();
     expect(
       screen.getByText(/contas que a Prefeitura enviou ao Tesouro/),
     ).toBeTruthy();

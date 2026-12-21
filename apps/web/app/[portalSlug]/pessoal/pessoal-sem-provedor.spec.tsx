@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { anosMock, avisoRgfAusenteMock, rgfMock, redirectMock } = vi.hoisted(
@@ -109,6 +109,11 @@ describe("PessoalSemProvedor: ano da seção", () => {
       screen.getByText(new RegExp(`Exercício ${anoCorrente}`)),
     ).toBeInTheDocument();
     expect(screen.queryByText(/ainda não está disponível/)).toBeNull();
+    const fonte = screen.getByTestId("card-rodape");
+    expect(fonte.textContent).toMatch(/Relatório de Gestão Fiscal/);
+    expect(
+      within(fonte).getByRole("link", { name: /Siconfi/ }),
+    ).toHaveAttribute("target", "_blank");
   });
 
   it("sem nenhum RGF: seção indisponível (portal não incluído)", async () => {
@@ -154,6 +159,29 @@ describe("PessoalSemProvedor: ano da seção", () => {
         .getAttribute("href"),
     ).toBe("/cidade");
     expect(rgfMock).not.toHaveBeenCalled();
+  });
+
+  it("segue a anatomia: h1 curto, pergunta do limite no h2 e a manchete do helper compartilhado", async () => {
+    anosMock.mockResolvedValue([anoCorrente, anterior]);
+    rgfMock.mockResolvedValue(rgf(anterior));
+
+    render(
+      await PessoalSemProvedor({
+        portalSlug: "cidade",
+        searchParams: { ano: String(anterior) },
+      }),
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Gasto com pessoal" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: `A Prefeitura respeitou o limite de gasto com pessoal em ${anterior}?`,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Quanto a Prefeitura pagou em folha/)).toBeNull();
   });
 
   it("?ano= explícito com dado é respeitado, sem redirecionar", async () => {

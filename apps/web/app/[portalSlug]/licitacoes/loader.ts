@@ -14,6 +14,7 @@ import {
 } from "@transparencia/db";
 import { notFound } from "next/navigation";
 import { createCachedDataLoader } from "@/lib/cache";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 
 export interface LicitacoesSearchParams {
   ano?: string;
@@ -92,6 +93,7 @@ export async function fetchRawLicitacoesData(
     licitacoesEmAndamento,
     licitacoesDerivadasDosEmpenhos,
     alertasRadar,
+    frescorFontes,
   ] = await Promise.all([
     getLicitacaoGapsMetrics(tenantSlug, selectedYear, empresaIds),
     getAdesaoDeAtaMetrics(tenantSlug, selectedYear, empresaIds),
@@ -111,6 +113,7 @@ export async function fetchRawLicitacoesData(
       somenteDerivadasDosEmpenhos: true,
     }),
     getRadarCivicoAlertas(tenantSlug, { ano: selectedYear }),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const licitacoesNumeros = licitacoesEmAndamento
@@ -137,6 +140,7 @@ export async function fetchRawLicitacoesData(
     licitacoesDerivadasDosEmpenhos,
     itensByLicitacao,
     alertasRadar,
+    frescorFontes,
   };
 }
 

@@ -11,6 +11,7 @@ import {
 } from "@transparencia/db";
 import { notFound } from "next/navigation";
 import { createCachedDataLoader } from "@/lib/cache";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 
 function summarizeExecucao(
   items: Array<{
@@ -142,6 +143,7 @@ async function fetchRawOrcamentoData(
     execucaoAnoAnterior,
     posicaoFiscal,
     lrfDivida,
+    frescorFontes,
   ] = await Promise.all([
     getExecucaoOrcamentariaMetrics(tenantSlug, selectedYear, empresaIds),
     getOrcamentoFuncionalMetrics(tenantSlug, selectedYear, empresaIds),
@@ -155,6 +157,7 @@ async function fetchRawOrcamentoData(
     getRgfDividaPorAno({ years: [selectedYear], portalSlug: tenantSlug })
       .then((porAno) => porAno.get(selectedYear) ?? null)
       .catch(() => null),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   const items = mapExecucaoMetricsToLegacyItems(execucaoMetrics);
@@ -171,6 +174,7 @@ async function fetchRawOrcamentoData(
     posicaoFinanceira,
     evolucaoMensal,
     lrfDivida,
+    frescorFontes,
   };
 }
 

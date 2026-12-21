@@ -31,7 +31,7 @@ describe("RadarCivicoFeed", () => {
       "/x/despesas",
     );
     expect(screen.getByTestId("radar-severidade-badge")).toHaveTextContent(
-      "Alta",
+      "Atenção especial",
     );
     expect(screen.getByText("Entender →")).toBeInTheDocument();
   });

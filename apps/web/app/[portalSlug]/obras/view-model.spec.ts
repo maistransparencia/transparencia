@@ -11,20 +11,22 @@ import {
   getSituacaoVisual,
   mapContratoToViewModel,
   mapEmpenhoFederalToViewModel,
+  ORDEM_SITUACAO_OBRA,
+  ordenarObrasPorSituacao,
 } from "./view-model";
 
 describe("obras/view-model", () => {
   describe("getSituacaoVisual", () => {
-    it("mapeia 'em_execucao' para estilo azul e rótulo 'Em Execução'", () => {
+    it("mapeia 'em_execucao' para estilo azul e rótulo 'Em andamento'", () => {
       const visual = getSituacaoVisual("em_execucao");
-      expect(visual.label).toBe("Em Execução");
+      expect(visual.label).toBe("Em andamento");
       expect(visual.corPreenchimento).toBe("var(--brand-fill)");
       expect(visual.badgeVariant).toBe("accent");
     });
 
-    it("mapeia 'paralisada' para estilo vermelho e rótulo 'Paralisada'", () => {
+    it("mapeia 'paralisada' para estilo vermelho e rótulo 'Parada'", () => {
       const visual = getSituacaoVisual("paralisada");
-      expect(visual.label).toBe("Paralisada");
+      expect(visual.label).toBe("Parada");
       expect(visual.corPreenchimento).toBe("var(--danger-fill)");
       expect(visual.badgeVariant).toBe("danger");
     });
@@ -60,7 +62,7 @@ describe("obras/view-model", () => {
           idProjeto: "1",
           nomeObra: "Obra 1",
           situacao: "em_execucao",
-          situacaoLabel: "Em Execução",
+          situacaoLabel: "Em andamento",
           situacaoCorPreenchimento: "var(--brand-fill)",
           latitude: -20.0,
           longitude: -40.0,
@@ -113,6 +115,8 @@ describe("obras/view-model", () => {
         filtros: {
           status: "todas" as const,
         },
+        seloFonte: null,
+        resposta: null,
         resumo: {
           totalObras: 3,
           emExecucao: 1,
@@ -233,7 +237,7 @@ describe("obras/view-model", () => {
       expect(vm.portalSlug).toBe("porciuncula-rj");
       expect(vm.nomeObra).toBe("Reforma da Unidade Básica de Saúde");
       expect(vm.situacao).toBe("em_execucao");
-      expect(vm.situacaoVisual.label).toBe("Em Execução");
+      expect(vm.situacaoVisual.label).toBe("Em andamento");
       expect(vm.orgaoResponsavel).toBe("Secretaria Municipal de Saúde");
       expect(vm.valorInvestimentoPrevisto).toBe(350000);
       expect(vm.percentualExecucaoFisica).toBe(50);
@@ -294,7 +298,7 @@ describe("obras/view-model", () => {
       expect(vm.idProjeto).toBe("51239.33-15");
       expect(vm.nomeObra).toBe("CENTRO CIRÚRGICO MUNICIPAL");
       expect(vm.situacao).toBe("em_execucao");
-      expect(vm.situacaoVisual.label).toBe("Em Execução");
+      expect(vm.situacaoVisual.label).toBe("Em andamento");
       expect(vm.valorInvestimentoFormatado).toContain("1.450.000,50");
       expect(vm.percentualFisicoFormatado).toBe("78,40%");
       expect(vm.dataUltimaMedicaoFormatada).toBe("15/05/2024");
@@ -778,6 +782,97 @@ describe("obras/view-model", () => {
       expect(vm.empenhosFederais[1].valorEmpenhoFormatado).toContain(
         "200.000,00",
       );
+    });
+  });
+
+  const rawMinimo = () => ({
+    portalSlug: "porciuncula-rj",
+    portalConfig: null,
+    context: { selectedYear: 2026, isCurrentYear: true },
+    filtros: { status: "todas" as const },
+    seloFonte: null,
+    resposta: null,
+    obras: [],
+    resumo: {
+      totalObras: 2,
+      emExecucao: 1,
+      paralisadas: 1,
+      concluidas: 0,
+      cadastradas: 0,
+      canceladas: 0,
+      valorTotalInvestimento: 0,
+      valorEmExecucao: 0,
+      valorParalisadas: 0,
+      valorConcluidas: 0,
+      valorCadastradas: 0,
+      percentualMedioExecucaoFisica: 40,
+      obrasSemMedicaoCount: 0,
+    },
+  });
+
+  it("sem medição de avanço, mostra '—' e nunca '0,00%'", () => {
+    const base = rawMinimo();
+    const vm = buildObrasViewModel({
+      ...base,
+      resumo: { ...base.resumo, percentualMedioExecucaoFisica: null },
+    });
+    expect(vm.kpis.percentualMedioExecucaoFormatado).toBe("—");
+  });
+
+  describe("ordem das obras por situação", () => {
+    const obra = (
+      idProjeto: string,
+      situacao: string,
+      valorInvestimentoPrevisto: number,
+    ) => ({ idProjeto, situacao, valorInvestimentoPrevisto });
+    const ids = (lista: { idProjeto: string }[]) =>
+      lista.map((item) => item.idProjeto);
+
+    it("segue a ordem dos filtros e, dentro de cada situação, o maior valor primeiro", () => {
+      const ordenadas = ordenarObrasPorSituacao([
+        obra("cad-alta", "cadastrada", 900),
+        obra("exec-baixa", "em_execucao", 10),
+        obra("canc", "cancelada", 500),
+        obra("conc", "concluida", 300),
+        obra("exec-alta", "em_execucao", 200),
+        obra("para", "paralisada", 50),
+      ]);
+      expect(ids(ordenadas)).toEqual([
+        "exec-alta",
+        "exec-baixa",
+        "para",
+        "conc",
+        "cad-alta",
+        "canc",
+      ]);
+    });
+
+    it("situações sem obra não deixam buraco e empate de valor mantém a ordem recebida", () => {
+      const ordenadas = ordenarObrasPorSituacao([
+        obra("b", "concluida", 100),
+        obra("a", "concluida", 100),
+        obra("x", "em_execucao", 1),
+      ]);
+      expect(ids(ordenadas)).toEqual(["x", "b", "a"]);
+    });
+
+    it("situação desconhecida vai para o fim e a lista original não muda", () => {
+      const original = [
+        obra("novo", "situacao_nova", 999),
+        obra("exec", "em_execucao", 1),
+      ];
+      expect(ids(ordenarObrasPorSituacao(original))).toEqual(["exec", "novo"]);
+      expect(ids(original)).toEqual(["novo", "exec"]);
+    });
+
+    it("a ordem dos filtros é a mesma constante", () => {
+      expect(ORDEM_SITUACAO_OBRA).toEqual([
+        "em_execucao",
+        "paralisada",
+        "concluida",
+        "cadastrada",
+        "cancelada",
+      ]);
     });
   });
 });

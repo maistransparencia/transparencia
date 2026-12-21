@@ -1,13 +1,18 @@
-import { getPartialYearPeriod } from "@transparencia/ui";
+import { fmtPercent, getPartialYearPeriod } from "@transparencia/ui";
 import { CATEGORIA_REGIME_LABELS } from "@/lib/constants/pessoal";
 import {
   contarPeriodosOcultos,
   TEXTOS_DADO_A_CONFERIR,
   TEXTOS_PERIODO_OCULTO,
 } from "@/lib/dado-a-conferir";
+import { pickTense } from "@/lib/escopo-bloco";
+import { buildSourceSeal } from "@/lib/frescor-fontes";
+import { mancheteLrfPessoal } from "@/lib/situacao-cidade";
 import type { loadPessoalData } from "./loader";
 
 type PessoalRawData = Awaited<ReturnType<typeof loadPessoalData>>;
+
+const FONTE_FOLHA_PESSOAL = "portal_municipal";
 
 const numeroPtBr = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
@@ -66,7 +71,7 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
   const folhaKpi = (() => {
     if (isEntidadeFiltrada) {
       return {
-        title: "Pessoal / Receita Municipal",
+        title: "Folha do órgão sobre a receita do município",
         subtext: textoLimite(
           (v) => `impacto no teto da LRF do município (${v})`,
           "impacto no teto da LRF do município",
@@ -78,14 +83,14 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
     // Sem RGF publicado só há estimativa do portal: rotulada e sem veredito.
     if (!rgf) {
       return {
-        title: "Gasto com Pessoal (estimativa)",
+        title: "Gasto com pessoal sobre a receita (estimativa)",
         subtext: "",
         alert: false,
       };
     }
     if (rgf.dadoAConferir) {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: rgf.ocultoPorAnoAnterior
           ? TEXTOS_PERIODO_OCULTO.motivo
           : TEXTOS_DADO_A_CONFERIR.nota,
@@ -94,21 +99,21 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
     }
     if (statusLrf === "excedido") {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: "Acima do teto da lei.",
         alert: true,
       };
     }
     if (statusLrf === "prudencial") {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: "Acima do limite prudencial.",
         alert: true,
       };
     }
     if (statusLrf === "alerta") {
       return {
-        title: "Gasto com Pessoal (LRF)",
+        title: "Gasto com pessoal sobre a receita",
         subtext: textoLimite(
           (v) => `Acima do limite de alerta (${v}).`,
           "Acima do limite de alerta.",
@@ -118,7 +123,7 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
       };
     }
     return {
-      title: "Gasto com Pessoal (LRF)",
+      title: "Gasto com pessoal sobre a receita",
       subtext: statusLrf === "normal" ? "Dentro dos limites da lei." : "",
       alert: false,
     };
@@ -259,9 +264,28 @@ export function buildPessoalViewModel(raw: PessoalRawData) {
           exibirMarcadores: true,
         };
 
+  const perguntaLimite = isEntidadeFiltrada
+    ? "Quanto a folha deste órgão pesa na receita do município?"
+    : pickTense(
+        raw.context.isCurrentYear,
+        "A Prefeitura respeita o limite de gasto com pessoal?",
+        `A Prefeitura respeitou o limite de gasto com pessoal em ${selectedYear}?`,
+      );
+  const mancheteLimite = (() => {
+    if (rgf) return mancheteLrfPessoal(rgf);
+    return fmtPercent(percentualExibido, 2);
+  })();
+
   return {
     selectedYear,
     previousYear,
+    perguntaLimite,
+    mancheteLimite,
+    seloFonte: buildSourceSeal(
+      raw.frescorFontes ?? [],
+      FONTE_FOLHA_PESSOAL,
+      raw.portalSlug,
+    ),
     isCurrentYear: raw.context.isCurrentYear,
     isEntidadeFiltrada,
     headerDescription,

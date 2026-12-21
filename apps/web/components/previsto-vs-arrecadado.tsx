@@ -102,10 +102,10 @@ export function PrevistoVsArrecadadoOrigem({
             </div>
 
             {item.origem && item.origem.length > 0 ? (
-              <details className="mt-2">
-                <summary className="text-brand-text cursor-pointer text-sm font-semibold">
+              <div className="mt-2">
+                <p className="text-brand-text text-sm font-semibold">
                   De onde vem este valor
-                </summary>
+                </p>
                 <p className="caption mt-2">
                   Classificação aproximada, feita a partir da descrição de cada
                   lançamento no portal da prefeitura.
@@ -137,7 +137,7 @@ export function PrevistoVsArrecadadoOrigem({
                     </li>
                   ))}
                 </ul>
-              </details>
+              </div>
             ) : null}
           </div>
         );

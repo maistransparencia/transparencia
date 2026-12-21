@@ -4,7 +4,9 @@ import {
   type ContratosLicitacoesTceDTO,
   getComprasPncp,
   getContratosLicitacoesTce,
+  getMaioresComprasPncp,
   getPrimeiroAnoComprasPncp,
+  getQuantidadeComprasPncp,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
 import { getPostHogServer } from "@/posthog-server";
@@ -27,6 +29,12 @@ export interface RawContratosTceData {
   primeiroAnoPncp: number | null;
   /** Compra pedida por `?compra=` (deep link do Radar), mesmo fora da página atual; nula sem o parâmetro ou se não existe. */
   compraEmDestaque: CompraPncpDTO | null;
+  /** As maiores compras do ano (todas as do ano, não só as 500 da lista); nulo se a consulta falhou. */
+  maioresCompras: CompraPncpDTO[] | null;
+  /** O ano pedido é o ano corrente: a Resposta avisa que o ano anterior é inteiro. */
+  isCurrentYear: boolean;
+  /** Quantidade de compras do ano anterior, régua da Resposta; nulo se a consulta falhou. */
+  comprasAnoAnterior: number | null;
   /** `?compra=` veio na URL e a consulta não achou a compra; a tela avisa e limpa o parâmetro. */
   compraNaoEncontrada: boolean;
 }
@@ -39,6 +47,16 @@ const loadTceCached = createCachedDataLoader(
 const loadPncpCached = createCachedDataLoader(
   getComprasPncp,
   "licitacoes-pncp",
+);
+
+const loadMaioresCached = createCachedDataLoader(
+  getMaioresComprasPncp,
+  "licitacoes-pncp-maiores",
+);
+
+const loadQuantidadeCached = createCachedDataLoader(
+  getQuantidadeComprasPncp,
+  "licitacoes-pncp-quantidade",
 );
 
 const loadPrimeiroAnoCached = createCachedDataLoader(
@@ -59,36 +77,47 @@ export async function loadContratosTceData(
   searchParams: LicitacoesSearchParams & { compra?: string | string[] },
 ): Promise<RawContratosTceData> {
   const tenantSlug = portalSlug.trim();
-  const { selectedYear } = parseLicitacoesContext(searchParams);
+  const { selectedYear, isCurrentYear } = parseLicitacoesContext(searchParams);
   const purchaseFromUrl = Array.isArray(searchParams.compra)
     ? searchParams.compra[0]
     : searchParams.compra;
   const highlightedControlNumber = purchaseFromUrl?.trim() || undefined;
-  const [tce, pncp, primeiroAnoPncp, destaque] = await Promise.all([
-    loadTceCached({
-      portalSlug: tenantSlug,
-      ano: selectedYear,
-      limit: LIMITE_LISTA_FONTE,
-    }).catch(reportFailure("licitacoes:tce")),
-    loadPncpCached({
-      portalSlug: tenantSlug,
-      ano: selectedYear,
-      limit: LIMITE_COMPRAS_PNCP,
-    }).catch(reportFailure("licitacoes:pncp")),
-    loadPrimeiroAnoCached(tenantSlug).catch(
-      reportFailure("licitacoes:pncp-primeiro-ano"),
-    ),
-    highlightedControlNumber
-      ? loadPncpCached({
-          portalSlug: tenantSlug,
-          numeroControlePncp: highlightedControlNumber,
-          limit: 1,
-        }).catch(reportFailure("licitacoes:pncp-compra"))
-      : Promise.resolve(null),
-  ]);
+  const [tce, pncp, primeiroAnoPncp, destaque, anoAnterior, maiores] =
+    await Promise.all([
+      loadTceCached({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        limit: LIMITE_LISTA_FONTE,
+      }).catch(reportFailure("licitacoes:tce")),
+      loadPncpCached({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        limit: LIMITE_COMPRAS_PNCP,
+      }).catch(reportFailure("licitacoes:pncp")),
+      loadPrimeiroAnoCached(tenantSlug).catch(
+        reportFailure("licitacoes:pncp-primeiro-ano"),
+      ),
+      highlightedControlNumber
+        ? loadPncpCached({
+            portalSlug: tenantSlug,
+            numeroControlePncp: highlightedControlNumber,
+            limit: 1,
+          }).catch(reportFailure("licitacoes:pncp-compra"))
+        : Promise.resolve(null),
+      loadQuantidadeCached({
+        portalSlug: tenantSlug,
+        ano: selectedYear - 1,
+      }).catch(reportFailure("licitacoes:pncp-ano-anterior")),
+      loadMaioresCached({ portalSlug: tenantSlug, ano: selectedYear }).catch(
+        reportFailure("licitacoes:pncp-maiores"),
+      ),
+    ]);
   return {
     portalSlug: tenantSlug,
     selectedYear,
+    isCurrentYear,
+    comprasAnoAnterior: anoAnterior,
+    maioresCompras: maiores,
     tce,
     pncp,
     primeiroAnoPncp,

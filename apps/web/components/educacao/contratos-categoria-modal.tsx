@@ -1,9 +1,9 @@
 "use client";
 
 import type { EducacaoContratoDTO } from "@transparencia/db";
-import { ModalDialog } from "@transparencia/ui";
+import { CardRodape, ModalDialog } from "@transparencia/ui";
 import { useMemo } from "react";
-import { type LeiLinkProps, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import type { LeiLinkProps } from "@/components/lei-e-fonte";
 import { ContratosTabela } from "./contratos-tabela";
 
 export const LIMITE_CONTRATOS_PARA_BUSCA = 8;
@@ -43,7 +43,7 @@ export function ContratosCategoriaModal({
       footer={
         <div className="space-y-1">
           <p className="caption">{rotuloQuantidade}</p>
-          <LinhaLeiEFonte
+          <CardRodape
             source="contratos do Fundo Municipal de Educação"
             laws={laws}
           />

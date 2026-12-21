@@ -96,7 +96,7 @@ vi.mock("@transparencia/db", () => ({
     totalPago: 8_000_000,
     totalAporteQuitado: 9_000_000,
     totalPagoPatronal: 2_000_000,
-    servidoresEfetivos: 120,
+    servidoresContribuintesInstituto: 118,
   }),
   getResumoObrasPorPortal: vi.fn().mockResolvedValue({
     totalObras: 5,

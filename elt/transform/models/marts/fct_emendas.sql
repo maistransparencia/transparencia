@@ -20,6 +20,7 @@ with emendas as (
         esfera_origem,
         ato_normativo,
         destinacao,
+        data_emenda,
         regexp_replace(coalesce(numero_emenda, ''), '\D', '', 'g') as numero_digitos
     from {{ ref('stg_fiorilli__emendas_cad') }}
 ),
@@ -181,6 +182,7 @@ select
     e.esfera_origem,
     e.ato_normativo,
     e.destinacao,
+    e.data_emenda,
     case when k.recebimento_fundo = 'confirmado_por_proposta' then e.valor_total else 0 end::numeric(15, 2) as valor_recebido_fundo,
     k.recebimento_fundo,
     k.receita_codigo,

@@ -6,18 +6,22 @@ const CAMINHOS = [
   "app/[portalSlug]/obras/page.tsx",
   "app/[portalSlug]/previdencia/page.tsx",
   "app/[portalSlug]/radar/page.tsx",
-  "components/obras-resumo-card.tsx",
   "components/obras/obras-civic-disclaimer.tsx",
   "components/obras/obras-contratos-vinculados.tsx",
   "components/obras/obras-detalhe-modal.tsx",
   "components/obras/obras-empenhos-federais.tsx",
   "components/obras/obras-grafico-avanco-duplo.tsx",
-  "components/obras/obras-hero-section.tsx",
+  "components/situacao-cidade-section.tsx",
+  "components/obras/obras-resposta.tsx",
+  "components/obras/obras-valores-section.tsx",
+  "components/obras/barra-situacao-obras.tsx",
   "components/obras/obras-interactive-section.tsx",
   "components/obras/obras-mapa-interativo.tsx",
   "components/previdencia-actuarial-risk-section.tsx",
   "components/previdencia-entidades-donut.tsx",
-  "components/previdencia-hero-section.tsx",
+  "components/previdencia/previdencia-causas-section.tsx",
+  "components/previdencia/previdencia-repasse-section.tsx",
+  "components/previdencia/previdencia-resposta.tsx",
   "components/previdencia-patrimonio-historico-section.tsx",
   "components/previdencia-saldo-caixa-card.tsx",
   "components/radar-anomalia-card.tsx",
@@ -86,10 +90,11 @@ describe("Obras, Previdência e Radar no padrão Divisórias", () => {
     },
   );
 
-  it("as páginas usam SectionHeader", () => {
-    const [obras, previdencia] = ARQUIVOS.map((a) => a.fonte);
-    expect(previdencia).toMatch(/\bSectionHeader\b/);
-    expect(obras).toBeDefined();
+  it("a Resposta da previdência usa o AnswerBlock, que traz o SectionHeader", () => {
+    const resposta = ARQUIVOS.find(
+      ({ nome }) => nome === "components/previdencia/previdencia-resposta.tsx",
+    );
+    expect(resposta?.fonte).toMatch(/\bAnswerBlock\b/);
   });
 
   it("o mapa de obras acompanha o tema escuro", () => {
@@ -97,7 +102,7 @@ describe("Obras, Previdência e Radar no padrão Divisórias", () => {
       nome.endsWith("mapa-interativo.tsx"),
     );
     const resumo = ARQUIVOS.find(({ nome }) =>
-      nome.endsWith("resumo-card.tsx"),
+      nome.endsWith("situacao-cidade-section.tsx"),
     );
     expect(mapa?.fonte).toContain("mapa-tema");
     expect(resumo?.fonte).toContain("mapa-tema-imagem");

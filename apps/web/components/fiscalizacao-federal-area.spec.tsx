@@ -56,6 +56,13 @@ describe("FiscalizacaoFederalArea", () => {
       screen.getByText(/Emendas que atendem vários municípios não entram aqui/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Quem recebeu das emendas/)).toBeNull();
+    const fonte = screen.getByTestId("card-rodape");
+    expect(fonte.textContent).toMatch(/dados até 01\/04\/2031/);
+    expect(
+      fonte.compareDocumentPosition(
+        screen.getByText(/Emendas que atendem vários municípios/),
+      ) & Node.DOCUMENT_POSITION_PRECEDING,
+    ).toBeTruthy();
   });
 
   it("saúde: quem recebeu, dizendo que não é o total pago", () => {

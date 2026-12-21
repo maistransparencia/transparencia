@@ -54,7 +54,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     render(<LicitacoesEmAndamentoSection licitacoes={sampleItems} />);
 
     expect(
-      screen.getByText("Licitações Abertas e em Andamento"),
+      screen.getByText("O que a Prefeitura está comprando por licitação?"),
     ).toBeInTheDocument();
     expect(screen.getByText(/2 processos em aberto/i)).toBeInTheDocument();
 
@@ -64,9 +64,6 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     expect(screen.queryByTestId("top-destaques-grid")).not.toBeInTheDocument();
 
     // Tabela completa
-    expect(
-      screen.getByText("Relação Completa de Licitações em Aberto"),
-    ).toBeInTheDocument();
     expect(screen.getAllByText(/PE 001\/2025/i).length).toBeGreaterThanOrEqual(
       1,
     );
@@ -216,6 +213,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -683,6 +681,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -939,6 +938,7 @@ describe("LicitacoesEmAndamentoSection Component", () => {
     const itensMock = [
       {
         itemId: "item-1",
+        empresaId: null,
         licitacaoNumero: "PE 001/2025",
         ano: 2025,
         portalSlug: "porciuncula-rj",
@@ -1123,5 +1123,337 @@ describe("LicitacoesEmAndamentoSection Component", () => {
       writable: true,
       value: new URL("http://localhost:3000/porciuncula/licitacoes"),
     });
+  });
+
+  describe("view lista (corpo da página)", () => {
+    const muitas = (quantidade: number): LicitacaoEmAndamentoDTO[] =>
+      Array.from({ length: quantidade }, (_, i) => ({
+        ...sampleItems[0],
+        licitacaoId: `lic-l-${i}`,
+        licitacaoNumero: `PE ${String(i + 1).padStart(3, "0")}/2025`,
+        objeto: `OBJETO DA COMPRA ${i + 1}`,
+        valorEstimado: (100 - i) * 1000,
+        valor: (100 - i) * 1000,
+      }));
+
+    it("lista longa mostra as 5 maiores em linhas, sem tabela, e o link para as 37", () => {
+      const { container } = render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={muitas(37)}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(container.querySelector("table")).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /baixar csv/i }),
+      ).not.toBeInTheDocument();
+      const linhas = screen.getAllByTestId("licitacao-linha");
+      expect(linhas).toHaveLength(5);
+      expect(linhas[0]).toHaveTextContent("OBJETO DA COMPRA 1");
+      expect(linhas[4]).toHaveTextContent("OBJETO DA COMPRA 5");
+      expect(
+        screen.getByRole("link", { name: "Ver todas as 37 licitações" }),
+      ).toHaveAttribute("href", "#todas-licitacoes");
+    });
+
+    it("lista escolhe as 5 maiores mesmo com a entrada fora de ordem", () => {
+      const valores = [3, 9, 1, 7, 5, 8, 2];
+      const licitacoes = muitas(7).map((licitacao, i) => ({
+        ...licitacao,
+        valorEstimado: i === 6 ? null : valores[i] * 1000,
+        valor: valores[i] * 1000,
+      }));
+      render(
+        <LicitacoesEmAndamentoSection licitacoes={licitacoes} view="lista" />,
+      );
+      const linhas = screen.getAllByTestId("licitacao-linha");
+      expect(linhas.map((linha) => linha.textContent)).toEqual([
+        expect.stringContaining("OBJETO DA COMPRA 2"),
+        expect.stringContaining("OBJETO DA COMPRA 6"),
+        expect.stringContaining("OBJETO DA COMPRA 4"),
+        expect.stringContaining("OBJETO DA COMPRA 5"),
+        expect.stringContaining("OBJETO DA COMPRA 1"),
+      ]);
+    });
+
+    it("lista curta mostra todas e mantém o link para a tabela", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={muitas(3)}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(screen.getAllByTestId("licitacao-linha")).toHaveLength(3);
+      expect(
+        screen.getByRole("link", { name: "Ver todas as 3 licitações" }),
+      ).toBeInTheDocument();
+    });
+
+    it("com uma licitação o link diz 'Ver na tabela completa'", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={muitas(1)}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(
+        screen.getByRole("link", { name: "Ver na tabela completa" }),
+      ).toBeInTheDocument();
+    });
+
+    it("lista vazia mostra a mensagem atual e nenhum link", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[]}
+          view="lista"
+          fullTableHref="#todas-licitacoes"
+        />,
+      );
+      expect(
+        screen.getByText(/Nenhuma licitação em andamento ou aberta/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("preserva o objeto em CAIXA ALTA, com clamp e o texto inteiro no title", () => {
+      const objeto =
+        "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE MANUTENÇÃO";
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[{ ...sampleItems[0], objeto }]}
+          view="lista"
+        />,
+      );
+      const texto = screen.getByText(objeto);
+      expect(texto).toHaveClass("line-clamp-2");
+      expect(texto).toHaveAttribute("title", objeto);
+    });
+
+    it("linha mostra situação, modalidade, valor e 'Não divulgado' sem valor", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[
+            sampleItems[0],
+            { ...sampleItems[1], valorEstimado: null, valor: null },
+          ]}
+          view="lista"
+        />,
+      );
+      const [primeira, segunda] = screen.getAllByTestId("licitacao-linha");
+      expect(primeira).toHaveTextContent("Pregão Eletrônico");
+      expect(primeira).toHaveTextContent(/250\.000,00/);
+      expect(segunda).toHaveTextContent("Não divulgado");
+    });
+
+    it("compra derivada dos empenhos mostra 'empenhado' sob o valor", () => {
+      render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={[
+            { ...sampleItems[0], fonteObjeto: "empenhos_do_portal" },
+          ]}
+          view="lista"
+        />,
+      );
+      expect(screen.getByTestId("licitacao-linha")).toHaveTextContent(
+        "empenhado",
+      );
+    });
+
+    it("um clique em 'Ver detalhes' abre um modal só, mesmo com a tabela na página", async () => {
+      render(
+        <>
+          <LicitacoesEmAndamentoSection
+            licitacoes={sampleItems}
+            view="lista"
+            fullTableHref="#todas-licitacoes"
+          />
+          <LicitacoesEmAndamentoSection
+            licitacoes={sampleItems}
+            sectionId="todas-licitacoes-tabela"
+            view="tabela"
+            observarUrl={false}
+            hideHeader
+          />
+        </>,
+      );
+      fireEvent.click(
+        within(screen.getAllByTestId("licitacao-linha")[0]).getByRole(
+          "button",
+          { name: /ver detalhes/i },
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+    });
+
+    it("evento da busca abre o modal uma única vez com duas instâncias", async () => {
+      render(
+        <>
+          <LicitacoesEmAndamentoSection licitacoes={sampleItems} view="lista" />
+          <LicitacoesEmAndamentoSection
+            licitacoes={sampleItems}
+            sectionId="todas-licitacoes-tabela"
+            observarUrl={false}
+            hideHeader
+          />
+        </>,
+      );
+      window.dispatchEvent(
+        new CustomEvent("licitacao:selected", {
+          detail: { numero: "CP 002/2025", fromSearch: true },
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getAllByRole("dialog")).toHaveLength(1),
+      );
+    });
+
+    it("instância sem cabeçalho não aponta aria-labelledby para o título de outra", () => {
+      const { container } = render(
+        <LicitacoesEmAndamentoSection
+          licitacoes={sampleItems}
+          sectionId="todas-licitacoes-tabela"
+          hideHeader
+        />,
+      );
+      expect(
+        container
+          .querySelector("#todas-licitacoes-tabela")
+          ?.getAttribute("aria-labelledby"),
+      ).toBeNull();
+    });
+  });
+
+  it("evento sem entidade não herda a entidade de um item aberto antes na URL", async () => {
+    window.history.replaceState(null, "", "/porciuncula/licitacoes?entidade=7");
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={[
+          {
+            ...sampleItems[0],
+            licitacaoId: "lic-fundo",
+            empresaId: "9",
+            licitacaoNumero: "000231",
+            objeto: "TRANSPORTE DE RESIDUOS SOLIDOS",
+          },
+        ]}
+      />,
+    );
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", { detail: { numero: "000231" } }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("TRANSPORTE DE RESIDUOS SOLIDOS"),
+    ).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("fora da tabela, pede à API a licitação da entidade do evento", async () => {
+    const buscar = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({}),
+    });
+    vi.stubGlobal("fetch", buscar);
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={sampleItems}
+        portalSlug="porciuncula-rj"
+      />,
+    );
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", {
+        detail: { numero: "999999", empresaId: "9" },
+      }),
+    );
+    await waitFor(() => expect(buscar).toHaveBeenCalled());
+    expect(String(buscar.mock.calls[0][0])).toContain("entidade=9");
+    vi.unstubAllGlobals();
+  });
+
+  it("com a entidade no evento, abre a licitação dela quando o número se repete entre entidades", async () => {
+    const mesmoNumero: LicitacaoEmAndamentoDTO[] = [
+      {
+        ...sampleItems[0],
+        licitacaoId: "lic-prefeitura",
+        empresaId: "7",
+        licitacaoNumero: "000231",
+        objeto: "OBRA DE ESGOTAMENTO SANITARIO",
+      },
+      {
+        ...sampleItems[0],
+        licitacaoId: "lic-fundo",
+        empresaId: "9",
+        licitacaoNumero: "000231",
+        objeto: "TRANSPORTE DE RESIDUOS SOLIDOS",
+      },
+    ];
+    render(<LicitacoesEmAndamentoSection licitacoes={mesmoNumero} />);
+    window.dispatchEvent(
+      new CustomEvent("licitacao:selected", {
+        detail: { numero: "000231", empresaId: "9" },
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("TRANSPORTE DE RESIDUOS SOLIDOS"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByText("OBRA DE ESGOTAMENTO SANITARIO"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("no modal, mostra só os itens da entidade da licitação quando o número se repete", () => {
+    const itemBase = {
+      licitacaoNumero: "000231",
+      ano: 2023,
+      portalSlug: "porciuncula-rj",
+      numeroItem: 1,
+      quantidade: 1,
+      unidadeMedida: "UN",
+      valorUnitarioEstimado: 1,
+      valorTotalEstimado: 1,
+      valorUnitarioHomologado: null,
+      valorTotalHomologado: null,
+      percentualDesconto: null,
+      situacaoItem: "em_andamento",
+      fornecedorNome: null,
+      fornecedorCpfCnpj: null,
+    };
+    render(
+      <LicitacoesEmAndamentoSection
+        licitacoes={[
+          {
+            ...sampleItems[0],
+            licitacaoId: "lic-fundo",
+            empresaId: "9",
+            licitacaoNumero: "000231",
+          },
+        ]}
+        itensByLicitacao={{
+          "000231": [
+            {
+              ...itemBase,
+              itemId: "i-fundo",
+              empresaId: "9",
+              descricao: "COLETA DE RESIDUOS",
+            },
+            {
+              ...itemBase,
+              itemId: "i-pref",
+              empresaId: "7",
+              descricao: "TUBOS DE ESGOTO",
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "000231" })[0]);
+    expect(screen.getByText("COLETA DE RESIDUOS")).toBeInTheDocument();
+    expect(screen.queryByText("TUBOS DE ESGOTO")).not.toBeInTheDocument();
   });
 });

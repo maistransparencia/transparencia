@@ -5179,3 +5179,221 @@ So that a small amount, all of it paid, is not read as "the 13th salary is settl
 **Fora do escopo:** divisão por vínculo (efetivo, comissionado, temporário; o mart só tem essa abertura para a folha total, não para o 13º); saldo em caixa e disponibilidade financeira para pagar o 13º (exige fonte própria, e é a pergunta que a fala do prefeito realmente levanta); alterar o card da home (Story 27.4 já cobre); texto sobre a declaração do prefeito.
 
 **Dependências:** nenhuma de dados. Mexe no mesmo mart de 27.4 (`fct_pessoal_folha_metricas`); se o mart ganhar o mês, atualizar os testes de paridade de `/pessoal`.
+
+---
+
+## Epic 29: Anatomia de Página: a Mesma Gramática em Todas as Páginas
+
+Cada página interna do portal foi feita numa época e fala um dialeto próprio: títulos afirmativos ou em Title Case, três formatos de fonte, o mesmo percentual com uma casa numa página e duas na outra, material de especialista no meio do texto e uma linguagem de auditor ("Audite preventivamente… antes da adjudicação"). A home, refeita na Epic 27, já seguia a gramática certa (eyebrow, pergunta, número, régua, fonte e "Ver detalhes"). Esta epic leva essa gramática para todas as páginas de tema.
+
+**Origem:** sessão de design de 2026-12-10 (party mode com Sally, Freya, Maya, Caravaggio e Creuza), a partir da comparação com um portal concorrente (Crivo "Meu Município"). O Julio escolheu **padronizar a anatomia** (reforma), **sem mudar o menu nem as rotas**. O piloto em `/saude`, `/despesas` e `/licitacoes` foi aprovado ("o incômodo diminuiu") antes da formalização.
+
+**Diferencial de produto (Julio, 2026-12-10):** tudo aberto, sem paywall. O concorrente cobra pelo "ano a ano" e pelas listas completas; aqui elas ficam abertas, em "Para fiscalizar". Essa zona é vitrine, não depósito.
+
+**Contrato:** `EXPERIENCE.md > Information Architecture` (três zonas e sete passos) e `DESIGN.md` (`page-header`, `para-fiscalizar`, descrição do `section-header` em `max-w-prose`, percentual com uma casa, título em pergunta). Componentes: `PageHeader` e `formatExercisePeriod` (`apps/web/components/page-header.tsx`) e `ParaFiscalizarSection` (`apps/web/components/para-fiscalizar-section.tsx`).
+
+**AC comuns a toda story de página (29.4 em diante):**
+- **Given** a página da story, **When** a story termina, **Then** ela abre com `PageHeader` (`h1` curto com o tema e frase-guia; eyebrow do exercício só nas administrativas), e segue as três zonas de `EXPERIENCE.md`: Resposta, Explicação e "Para fiscalizar" no fim.
+- **And** todo `h2` de seção é uma pergunta em linguagem comum com o escopo temporal (`tituloDoExercicio`, `perguntaDaSerie`, `pickTense`); nenhum título em Title Case.
+- **And** todo bloco segue a ordem dos sete passos; a fonte fica no fim do bloco.
+- **And** tabelas longas, planilhas CSV e cruzamentos de especialista estão em `ParaFiscalizarSection`, recolhidos, cada um com título em pergunta e resumo com número. **Nenhuma informação sai da página.**
+- **And** percentuais de destaque com uma casa (`fmtPercent(valor, 1)`), salvo a exceção do limite legal em `DESIGN.md`.
+- **And** textos revisados com `editor-cidadao`; jargão contábil só com explicação ao lado (regra 27).
+- **And** sem literal de município, UF ou ano (regra 23); leis citadas com link (regra 20); `llms.txt`/`llms-full.txt` só mudam se rota ou métrica mudar (regra 12).
+- **And** `pnpm test` e `pnpm typecheck` passam; prints antes e depois da página em Porciúncula e numa cidade sem provedor municipal anexados à story.
+
+**Fora do escopo:** menu, rotas e arquitetura de informação (decisão do Julio: reforma, não mudança de casa); comparação com "cidades do mesmo porte" (trabalho de dados no dbt, epic própria); páginas de texto (`/sobre`, `/metodologia`, `/como-atualizamos`, termos e privacidade).
+
+---
+
+### Story 29.1: Contrato da Anatomia e Piloto em Saúde, Despesas e Licitações
+
+As a citizen moving between pages,  
+I want every page to open, ask and answer the same way,  
+So that I learn the layout once and read the rest without effort.
+
+**Origem:** piloto da sessão de 2026-12-10, aprovado pelo Julio antes da formalização.
+
+**Acceptance Criteria:**
+- **Given** `DESIGN.md` e `EXPERIENCE.md`, **Then** trazem a anatomia de página (três zonas), a anatomia de bloco (sete passos), `page-header`, `para-fiscalizar`, a descrição de seção em `max-w-prose` e a regra de uma casa decimal.
+- **And** `/saude`, `/despesas` e `/licitacoes` seguem o contrato: `PageHeader`; títulos em pergunta; em Despesas, "Outros" e restos a pagar em "Para fiscalizar"; em Licitações, os indicadores de contratação direta viram a seção "A Prefeitura compra sem licitação?", o alerta de fracionamento vira `AlertBox` e contratos acima do limite e compras só nos empenhos vão para "Para fiscalizar".
+- **And** em Saúde, a seção repetida de leitos e profissionais sai do corpo; a série por ano vai para o "Ver detalhes" do bloco do topo (`SaudeRedeDetalhes`), numa tabela de três colunas sem rolagem lateral.
+- **And** a suíte web e a de `packages/ui` passam.
+
+**Status:** implementada na branch `feature/anatomia-paginas`; falta commit e review.
+
+---
+
+### Story 29.2: Um Formato de Fonte em Todo o Portal
+
+As a citizen checking where a number comes from,  
+I want the source line to look and read the same everywhere,  
+So that I always know where to look for it.
+
+**Acceptance Criteria:**
+- **Given** os três formatos atuais (`CardRodape`, `SeloFonte`, `LinhaLeiEFonte`), **When** a story termina, **Then** há um formato só, decidido com o Julio e o `editor-cidadao`, registrado em `DESIGN.md` e fechando o `[DECISÃO PENDENTE]` de `EXPERIENCE.md`.
+- **And** a fonte aparece uma vez por bloco, no fim, sem repetir aviso de verificação em cada seção (o aviso "Não conseguimos verificar esta fonte" fica uma vez, no topo da página).
+- **And** links de lei continuam com a regra 20.
+
+**Dependências:** 29.1. Feita antes das páginas (29.4 em diante) para não retrabalhar.
+
+---
+
+### Story 29.3: Licitações: Lista de Linhas na Resposta, Tabela em "Para fiscalizar"
+
+As a citizen asking what the Prefeitura is buying,  
+I want a short list I can read, not a spreadsheet,  
+So that I understand the purchases without sorting columns.
+
+**Acceptance Criteria:**
+- **Given** a decisão de listas em `EXPERIENCE.md` (resolvida pelo Julio em 2026-12-10), **When** a story termina, **Then** "O que a Prefeitura está comprando por licitação?" e "Quais contratos de serviço estão valendo?" mostram uma lista de linhas (nome em caixa normal, situação, valor à direita, "Ver detalhes" no modal com deep link da regra 24) e a `DenseTable` com ordenação e CSV vai para "Para fiscalizar".
+- **And** o deep link (`?numero=`, `?contratoNumero=`) continua abrindo o modal e a seção certa.
+- **And** objeto vindo em CAIXA ALTA da fonte é exibido como veio, sem reescrita (dado), mas a lista limita a duas linhas.
+
+**Dependências:** 29.1. Decisão tomada em 2026-12-10: lista de linhas no corpo, tabela em "Para fiscalizar".
+
+---
+
+### Story 29.4: Pessoal (Folha de Pagamento)
+
+As a citizen, I want the payroll page to answer "a Prefeitura respeita o limite de gasto com pessoal?" first, so that the legal rule comes with the number. **AC:** comuns da epic; a Resposta é a mesma do card da home (gasto com pessoal pelo RGF, regra da Epic 27 e da td-2).
+
+### Story 29.5: Receitas
+
+As a citizen, I want the revenue page to answer "quanto dinheiro entrou e de onde?" first. **AC:** comuns da epic; "Fontes de Receita" vira `h1` curto ("Receitas"); a Resposta é a mesma do card "Quanto dinheiro entrou?" da home.
+
+### Story 29.6: Execução Orçamentária
+
+As a citizen, I want the budget page to answer "quanto do orçamento a Prefeitura já pagou?" first. **AC:** comuns da epic; a Resposta é a mesma do card "Quanto do orçamento a Prefeitura já pagou?" da home; tabela de órgãos em "Para fiscalizar".
+
+### Story 29.7: Educação
+
+As a citizen, I want the education page in the same grammar as Saúde. **AC:** comuns da epic; reaproveita o "Para fiscalizar" que a página já tem; manter as decisões da Story 24.7 (aprendizado no topo).
+
+### Story 29.8: Obras
+
+As a citizen, I want the works page to answer "as obras estão andando?" first. **AC:** comuns da epic; a Resposta é a mesma barra segmentada do card de Obras da home.
+
+### Story 29.9: Previdência
+
+As a citizen, I want the pension page to answer one plain question first. **AC:** comuns da epic; nome do instituto vem do tenant (regra 23), nunca literal.
+
+### Story 29.10: Emendas
+
+As a citizen, I want the amendments page in the same grammar. **AC:** comuns da epic; o nome do parlamentar continua visível (decisão registrada na Epic 28).
+
+**Status:** concluída em 2026-12-20. Resposta: quanto dinheiro de emendas federais chegou à cidade no ano (mesmo número da home, calculado por `respostaEmendas`), com o ano anterior como régua; o "pago pela União" virou texto na Explicação; 5 maiores e quem recebeu na Explicação; tabela completa em "Para fiscalizar"; `HeroDoisValores` e sua exceção removidos; autor da emenda visível. Sem dbt. Ver `spec-29-10-emendas.md`.
+
+### Story 29.11: Farmácia SUS e Radar Cívico
+
+As a citizen, I want these two pages to open like the others. **AC:** comuns da epic, adaptados: na Farmácia a busca de remédio é a Resposta; no Radar, alerta segue linguagem não acusatória (Epic 12) e a lista técnica vai para "Para fiscalizar".
+
+### Story 29.12: Saúde e Home: Ajustes Finais
+
+As a citizen, I want the last loose ends of the pilot closed. **AC:** os títulos dentro do "Para fiscalizar" da Saúde viram perguntas ("Como o Fundo contrata em {ano}" e "Emendas parlamentares destinadas à Saúde em {ano}", que vêm de componentes compartilhados); a home confere com o formato de Fonte da 29.2; as imagens OG de /obras ("Em Execução", "Paralisadas") e de outras páginas da epic passam a usar os mesmos rótulos da página ("Em andamento", "Paradas"). O alerta do Radar sobre aporte atuarial (`lib/radar-civico-narrative.ts`, rótulo "Aporte Exigido" em `app/[portalSlug]/view-model.tsx`) passa a dizer "reservado no orçamento" como a página de Previdência, porque o valor é o empenho do elemento 97, não o cálculo atuarial. Hero da Saúde no desktop (Julio, 2026-12-13, proposta B da Sally, mockup https://claude.ai/artifact/SoxuryJGNnbgk6VP5ccoJj, fonte local /private/tmp/claude-501/-Volumes-Projects-transparencia/9dce6ab2-2571-43af-930d-6ea78de1dcbc/scratchpad/hero-saude-propostas.html): grade 7/5 com a Resposta (mínimo) e a origem do dinheiro com mesmo cabeçalho, régua e alinhamento por linha (subgrid); faixa "hoje, não muda com o ano" no mesmo eixo 7/5, com divisor largo; "R$ 39" da origem em tinta (azul só no número da Resposta); linha de Fonte final só para a faixa "hoje" (SIOPS e LC 141 ficam na Resposta); eyebrow do exercício repete na origem no desktop e sai no celular; fonte real da origem confirmada no código (a Sally supôs SIOPS); `AnswerBlock` só ganha `className`. Também: imagem OG de /obras com os rótulos "Em andamento" e "Paradas"; alerta do Radar sobre aporte atuarial dizendo "reservado no orçamento" (`lib/radar-civico-narrative.ts`, rótulo "Aporte Exigido" em `app/[portalSlug]/view-model.tsx`).
+
+### Story 29.13: Licitações nas Cidades sem Portal Próprio: as 5 Maiores no Corpo
+
+As a citizen of a city without its own transparency portal,  
+I want the purchases page to open with the biggest purchases of the year,  
+So that it reads like the page of cities that have a portal.
+
+**Origem:** decisão do Julio em 2026-12-10, no planning da 29.3: a `filtered-list` (`ContratosTcePage`, compras do repositório do ComprasGov) ficou fora da 29.3.
+
+**AC:** comuns da epic; mesmo padrão da 29.3 (as 5 maiores compras do ano selecionado no corpo, link "Ver todas" para a `DenseTable` recolhida em "Para fiscalizar"); `?compra=` continua abrindo "Detalhes da Licitação"; o corte em 500 compras e o aviso de cobertura continuam; o texto diz que só aparecem compras feitas pelo ComprasGov (a API do PNCP está desligada desde 2026-12-02); `llms` atualizado pelos modelos, com `llms:generate`.
+
+**Dependências:** 29.3.
+
+**Status:** concluída em 2026-12-21. Resposta "Quantas compras a Prefeitura publicou em {ano}?" com o ano anterior como régua; as 5 maiores compras do ano vêm de todas as compras do ano por valor (`getMaioresComprasPncp`, sem anuladas e revogadas); tabela completa em "Para fiscalizar" com layout próprio no celular; aviso de cobertura do ComprasGov logo abaixo da Resposta. Sem dbt. Ver `spec-29-13-licitacoes-cidades-sem-portal-as-5-maiores-no-corpo.md`.
+
+### Story 29.14: Home: Card de Licitações e Contratos
+
+As a citizen opening the portal,  
+I want the home to tell me what the Prefeitura is buying now,  
+So that I see the purchases without having to find the Licitações page.
+
+**Origem:** pedido do Julio em 2026-12-10. Licitações é a página mais visitada depois da home (PostHog, 180 dias) e a home só tem um atalho para ela em "Mais detalhes". O concorrente responde "o que a cidade está comprando" no Resumo, com uma frase e um link.
+
+**Acceptance Criteria:**
+- **Given** a home de uma cidade com portal municipal, **When** há licitações em aberto ou compras no ano, **Then** aparece um card de tema (`TemaCard`) com a pergunta "O que a Prefeitura está comprando agora?" (no ano fechado, com `pickTense`), o número de licitações em aberto e as 3 maiores pelo valor estimado (nome e valor), em lista de linhas (`row-list`).
+- **And** uma linha de apoio com a parte do valor das compras feita sem licitação própria (`ShareMeter`, mesmo texto e nota de /licitacoes); **nunca** veredito "Merece atenção": dispensa e carona são lícitas, e o valor não tem régua legal (regras da Epic 27). O card fica no grupo "Para acompanhar" do resumo da cidade no celular, com tom neutro.
+- **And** os números saem das **mesmas queries** de /licitacoes (regra 2), com teste de paridade entre a home e a página no mesmo ano e portal.
+- **And** o rodapé segue o formato único de Fonte da 29.2 ("portal da Prefeitura"), com a ação "Ver licitações e contratos".
+- **And** cidade sem licitações nem compras no ano: o card não aparece, sem espaço reservado (Epic 27). Cidade sem portal próprio fica fora até a 29.13; se ela tiver terminado, o card usa a mesma lista.
+- **And** posição na home decidida no planning, com o Julio, sem mudar a ordem fixa da Epic 27 por dado. O atalho "Licitações e Contratos" de "Mais detalhes" sai ou fica, conforme essa decisão.
+- **And** textos revisados com o `editor-cidadao`; `llms` pelos modelos; `pnpm test` e `tsc` verdes.
+
+**Dependências:** 29.3 (lista de linhas, `ShareMeter`, Fonte em /licitacoes).
+
+### Story 29.15: Receitas: Emendas Parlamentares com o Número Certo
+
+As a citizen,  
+I want "quanto veio de emendas parlamentares" to show what actually reached the city, split into federal and state,  
+So that "Emendas Pix" is really Pix and the number is not a planned value called "received".
+
+**Origem:** pedido do Julio em 2026-12-12, na revisão da 29.5. Parecer da implementação: em `fct_fontes_receita_metricas`, `emendas_pix_arrecadado` é o maior entre o cadastro da Prefeitura (`fct_emendas.valor_total`, valor programado) e as linhas de receita (que dão 0); o filtro `like '%especial%'` pega "atenção especializada" (em Porciúncula, todo o "Pix" de 2025 é uma emenda de saúde); "individuais" soma bancada, comissão e estaduais; o `greatest` mistura bases.
+
+**AC:** comuns da epic; mart com fronteira de palavra no filtro de texto, esfera federal x estadual separadas e coluna que não chama valor programado de arrecadado; ou fonte única com a tabela de emendas federais da 29.5 (recebido pela Prefeitura e pelos fundos), com as estaduais por query própria; texto da tela sem "estimativa por texto" quando a classificação vier da fonte; dbt só no banco local, `make test` e `make check` verdes.
+
+**Dependências:** 29.5.
+
+
+### Story 29.16: Topo e Resposta: o Número que Responde Domina a Página
+
+As a citizen,  
+I want the number that answers the page's question to be the biggest and clearest thing at the top,  
+So that I see the answer at a glance and the source notices do not compete with it.
+
+**Origem:** pedido do Julio em 2026-12-13, ao ver o topo de `/previdencia` (29.9): "o peso das informações está apagado". Proposta da Sally (UX), com mockup em artifact; fonte em `/private/tmp/claude-501/-Volumes-Projects-transparencia/9dce6ab2-2571-43af-930d-6ea78de1dcbc/scratchpad/resposta-previdencia.html` (artifact https://claude.ai/artifact/6rGGK2kvDSEBGWQMj7PZJo).
+
+**Decisões do Julio (2026-12-13):**
+- Aprovada a proposta da Sally como padrão para **todas** as páginas com Resposta (29.3 a 29.9, home heróis equivalentes); novas páginas (29.10, 29.11) já nascem nele.
+- Número da Resposta em **azul** (`text-brand-text`, como Receitas hoje); o `DESIGN.md` é atualizado para aceitar isso, em vez de "tinta, sem cor de marca".
+- Aviso de fonte em dois níveis: **leve** (uma linha com ícone, sem fundo) quando passou do prazo previsto da fonte; **grave** (faixa `AlertBox info` com fundo, como "Dados possivelmente desatualizados") quando o atraso passa de **2 ciclos** da frequência esperada daquela fonte. A regra vive na camada de dados (`frescor-fontes`).
+- No estado "aporte parcial" da Previdência a manchete é o **percentual repassado**, com selo "Estimativa" e o valor em reais abaixo.
+- Subtítulo do `PageHeader` de `mute2` para `mute`; CSV sobe para a ação da linha de Fonte (`CardRodape`); eyebrow do exercício desce para dentro do bloco da Resposta; "sem aporte a cobrar" usa como régua o pago no ano anterior se o dado existir, senão fica sem régua e registra.
+
+**AC:** novo `AnswerBlock` em `packages/ui` (eyebrow, pergunta, número em `stat-value-lg`, texto, régua, notas em `space-y-1`, Fonte) usado por todas as Respostas; `AvisoFonte` com gravidade calculada em `frescor-fontes` (não na tela); `RespostaPrevidencia` troca `frase` por manchete, unidade, achado e estimativa; `DESIGN.md` e `EXPERIENCE.md` registram o padrão; mesmo número e mesma ordem de leitura em todas as páginas; sem literal de município, UF ou ano; textos com `editor-cidadao`; testes de paridade existentes continuam verdes; `llms` pelos modelos.
+
+**Dependências:** 29.3 a 29.9.
+
+### Story 29.17: Previdência: Quantos Servidores Contribuem para o Instituto
+
+As a citizen,  
+I want to know how many public servants pay into the city's pension institute and, in time, how many contribute for each retiree,  
+So that I can see whether the pension plan can sustain itself.
+
+**Origem:** pedido do Julio em 2026-12-13, ao ver o bloco "Quantos servidores contribuem para o instituto?" dentro de "Para fiscalizar" em /previdencia: a informação é relevante demais para ficar recolhida. Levantamento da analista (Mary): o bloco de hoje mostra efetivos x temporários/comissionados (contagem por tipo de vínculo em `fct_previdencia_historia_metricas`, CTE `pessoal_previdencia`), que não é a razão contribuintes por aposentado; o portal **não tem** o número de aposentados e pensionistas em nenhuma fonte ingerida (`rpps_inativos` quase não aparece na folha; o `fct_previdencia_cadprev_metricas` só soma despesa de aporte). `fct_pessoal.regime_previdenciario` ('rpps', 'rgps', 'sem_regime') mede os contribuintes reais do instituto (Porciúncula 2026: ~784 no RPPS, contra os 787 "efetivos" do bloco, que inclui efetivos no RGPS e deixa de fora comissionados do RPPS).
+
+**Decisão do Julio (2026-12-13):** duas fases, com story própria depois da 29.16.
+
+**Fase 1 (pequena, mexe em dbt):** contar os contribuintes do instituto por `regime_previdenciario = 'rpps'` (coluna nova, nome sem abreviação, ex. `servidores_contribuintes_instituto`), query em `@transparencia/db`, e promover o bloco de "Para fiscalizar" para a Explicação, logo depois da Resposta, dizendo só o que o portal mede (sem razão por aposentado). Texto pelo `editor-cidadao`, régua pelo `contador-publico`. Teste de paridade; `make test` completo antes do merge (muda mart). Município sem RPPS: bloco oculto.
+
+**Fase 2 (grande, depois de um spike de 1 dia):** razão contribuintes por beneficiário. Fonte conceitual: DRAA no CADPREV (Secretaria de Regimes Próprios), cobertura nacional por CNPJ/IBGE, atraso anual, API pausada. Spike: confirmar se há arquivo baixável com ativos, aposentados e pensionistas por RPPS e o ano mais recente. Depois: extractor ou carga manual anual, raw/staging/mart por `portal_slug`, query, UI e estado sem dado; o limiar de referência só entra rotulado se o `jurista-fiscal` confirmar. A tela diz a defasagem do dado.
+
+**AC:** comuns da epic; sem literal de município, UF ou ano; nunca exibir razão calculada com `rpps_inativos` da folha nem com efetivos x temporários.
+
+**Junto (decisão do Julio, 2026-12-14, na 29.11):** corrigir no `seed_fontes_coleta.csv` as linhas `farmacia_sus` e `farmacia_sus_uf`, que ainda dizem "BNAFAR/Hórus" e "os remédios disponíveis na farmácia do SUS" (alimentam "Como atualizamos"): nome neutro "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"; exige `make test` completo e recarga do seed em produção (com autorização).
+
+**Dependências:** 29.9, 29.16 (o bloco novo já nasce no padrão).
+
+**Status (2026-12-16): fase 1 e seeds concluídos.** Fase 2 (razão contribuintes por aposentado, DRAA/CADPREV) segue sem story aberta, depois do spike. Pendente do Julio: recarga dos seeds `seed_fontes_coleta.csv` e `seed_cobertura_secoes.csv` em produção, com autorização.
+
+### Story 29.18: Farmácia SUS: Acompanhar a Troca do Hórus pelo e-SUS AF
+
+As the portal team,  
+I want to see, day by day, which cities moved from the Hórus to the new system and which simply stopped sending stock,  
+So that the pharmacy page never shows old stock as current and we tell a Ministry blackout from a city that stopped.
+
+**Origem:** pedido do Julio em 2026-12-14, ao conferir a migração com consultas no banco de produção. Resultado em 13/12: todas as cidades ainda enviam pelo Hórus (posição em 11/12) e a coleta não caiu; mas cinco cidades (Porciúncula, Teresópolis, Sumidouro, Porto Real, Carmo) ganharam registros do `si_bnafar` pela primeira vez em 13/12, todos com posição antiga (Porciúncula 31/12/2023, Teresópolis 05/07/2025, Sumidouro 16/09, Porto Real 16/06, Carmo 12/11). `fct_farmacia_municipios_por_sistema` tem um dia só (19/11), então não serve de série. Hórus encerra por volta de 15/12/2026 (Portaria GM/MS 11.585/2026).
+
+**AC:**
+- Verificar se registros de posição antiga (`data_posicao_estoque` muito anterior à coleta) entram na busca, na contagem "unidades que informaram a lista de estoque" e nos cartões de unidade; se entrarem, a tela só considera posição recente (limite definido com o `contador-publico`/`editor-cidadao`, sem número solto e sem literal de município).
+- Série diária de municípios por sistema (`horus`, `si_bnafar`, `sem_estoque`, nos dois) que acumula histórico (modelo incremental ou série derivada do histórico), por UF e por `portal_slug`.
+- Alarme interno de leitura de dados (não aparece na tela): queda de municípios com estoque abaixo de um limiar, cidade que para de enviar, e cidade que passa de um sistema para o outro; separa "apagão do Ministério" (queda em grupo) de "cidade parada".
+- Consultas de acompanhamento documentadas (as quatro de 2026-12-14) e repetidas depois de 15/12.
+- `make test` completo antes do merge (mexe em dbt).
+
+**Dependências:** 29.11 (Farmácia na nova anatomia) e 29.17 (junto do seed corrigido, se couber na mesma rodada de dbt).
+
+**Status (2026-12-17): concluída.** Quatro marts (série por sistema por UF e por portal, alarme por portal e por UF), com limiares do alarme propostos e não validados. Pendente do Julio, sem urgência: `dbt run` dos marts em produção, as quatro consultas do guia `docs/farmacia-acompanhamento-troca-horus.md`, a causa da recusa do runner e a notificação do alarme (`deferred-work.md`).

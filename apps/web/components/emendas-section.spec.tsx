@@ -352,4 +352,41 @@ describe("EmendasSection", () => {
     expect(rodape.textContent).toContain(fmtCurrency(500000));
     expect(rodape.textContent).toContain(fmtCurrency(400000));
   });
+  it("mostra a data da emenda na linha expandida e omite o campo quando a fonte não traz", () => {
+    const [primeira] = mockStats.lista;
+    if (!primeira) throw new Error("Emenda de teste não encontrada");
+    render(
+      <EmendasSection
+        ano={2026}
+        emendasStats={{
+          ...mockStats,
+          lista: [{ ...primeira, dataEmenda: "2026-03-05" }],
+        }}
+        portalSlug="porciuncula-rj"
+      />,
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: /Expandir detalhes da linha/i,
+      })[0] as HTMLElement,
+    );
+    expect(screen.getAllByText("Data da emenda").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("05/03/2026").length).toBeGreaterThan(0);
+  });
+
+  it("não mostra a linha de data quando a emenda não tem data", () => {
+    render(
+      <EmendasSection
+        ano={2026}
+        emendasStats={mockStats}
+        portalSlug="porciuncula-rj"
+      />,
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", {
+        name: /Expandir detalhes da linha/i,
+      })[0] as HTMLElement,
+    );
+    expect(screen.queryByText("Data da emenda")).toBeNull();
+  });
 });

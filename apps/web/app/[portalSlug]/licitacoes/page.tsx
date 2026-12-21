@@ -1,29 +1,35 @@
 import { getPortalConfig } from "@transparencia/db";
 import {
   AlertBox,
+  AnswerBlock,
+  CardRodape,
+  CountList,
   fmtCompact,
   fmtCurrency,
   fmtNumber,
   fmtPercent,
-  Indicator,
-  IndicatorPanel,
+  SectionHeader,
+  ShareMeter,
 } from "@transparencia/ui";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
+import { AvisoFonte, sourceLineProps } from "@/components/aviso-fonte";
 import { ContratosServicosVigentesSection } from "@/components/contratos-servicos-vigentes-section";
-import { DetalhesRecolhiveis } from "@/components/detalhes-recolhiveis";
-import { HeroDoisValores } from "@/components/hero-dois-valores";
 import { LicitacoesEmAndamentoSection } from "@/components/licitacoes-em-andamento-section";
 import { LicitacoesSearchBar } from "@/components/licitacoes-search-bar";
 import { LicitacoesTable } from "@/components/licitacoes-table";
 import { LicitacoesTempoNaPagina } from "@/components/licitacoes-tempo-na-pagina";
-import { PageEyebrow } from "@/components/page-eyebrow";
+import { formatExercisePeriod, PageHeader } from "@/components/page-header";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import {
   cidadeSemProvedorMunicipal,
   SecaoIndisponivel,
 } from "@/components/secao-indisponivel";
+import { SectionWithHeader } from "@/components/section-with-header";
 import { TotaisDosEmpenhosPanel } from "@/components/totais-dos-empenhos-panel";
 import { urlLegislacao } from "@/lib/constants/legislacao";
+import { pickTense } from "@/lib/escopo-bloco";
+import { TEXTOS_SEM_LICITACAO_PROPRIA } from "@/lib/licitacoes-home";
 import { createPortalMetadata } from "@/lib/metadata";
 import { ContratosTcePage } from "./contratos-tce-page";
 import { loadLicitacoesData } from "./loader";
@@ -39,6 +45,8 @@ interface LicitacoesPageProps {
     ano?: string;
     entidades?: string;
     q?: string | string[];
+    numero?: string;
+    contratoNumero?: string;
   }>;
 }
 
@@ -98,6 +106,13 @@ export default async function LicitacoesPage({
     : resolvedSearchParams.q;
   const termoInicial = termoBruto?.trim().slice(0, 100) || undefined;
   const viewModel = buildLicitacoesViewModel(rawData);
+  const municipio = portalConfig
+    ? {
+        nome: portalConfig.displayName,
+        uf: portalConfig.uf,
+        codIbge: portalConfig.codIbge,
+      }
+    : undefined;
 
   const {
     selectedYear,
@@ -116,33 +131,26 @@ export default async function LicitacoesPage({
     itensByLicitacao,
     alertaDispensa,
     taxaContratacaoDireta,
+    taxaEhEstimativa,
     hasAnomaliaDispensa,
     isFilteredByEntidade,
     quantidadeLicitacoesAtivas,
     quantidadeContratosVigentes,
     totalEmpenhadoContratosVigentes,
+    seloFonte,
   } = viewModel;
+  const sourceLine = sourceLineProps(seloFonte);
 
   return (
     <div className="space-y-8 pb-10">
       <LicitacoesTempoNaPagina />
       {/* Header & Subtitle */}
-      <div className="space-y-2">
-        <PageEyebrow>
-          Administrativo · Exercício {selectedYear}
-          {isCurrentYear && partialPeriod ? ` (parcial, ${partialPeriod})` : ""}
-        </PageEyebrow>
-        <h1>Licitações e Contratos</h1>
-        <p className="text-mute2 max-w-4xl text-xs leading-relaxed sm:text-sm">
-          Contratos sem licitação são comuns e frequentemente legais — dispensas
-          de baixo valor e inexigibilidades são permitidas por lei. O ponto de
-          atenção são os contratos{" "}
-          <strong className="text-ink font-semibold">
-            acima de {fmtCurrency(limiteDispensaComprasServicos)} sem licitação
-          </strong>
-          , que exigem justificativa formal.
-        </p>
-      </div>
+      <PageHeader
+        title="Licitações e contratos"
+        lede="O que a Prefeitura está comprando, de quem, e se houve disputa entre fornecedores."
+      >
+        <AvisoFonte selo={seloFonte} />
+      </PageHeader>
 
       <LicitacoesSearchBar
         portalSlug={portalSlug}
@@ -150,250 +158,319 @@ export default async function LicitacoesPage({
         termoInicial={termoInicial}
       />
 
-      <section className="space-y-6" data-testid="licitacoes-destaque">
-        <HeroDoisValores
-          primeiro={{
-            testId: "licitacoes-destaque-ativas",
-            pergunta: isCurrentYear
-              ? "Quantas licitações estão ativas agora?"
-              : `Quantas licitações estiveram ativas em ${selectedYear}?`,
-            valor: fmtNumber(quantidadeLicitacoesAtivas),
-            legenda: (() => {
-              if (quantidadeLicitacoesAtivas > 0)
-                return "licitações ativas, abertas ou em andamento";
-              return isCurrentYear
-                ? "nenhuma licitação ativa no momento"
-                : `nenhuma licitação ativa em ${selectedYear}`;
-            })(),
-          }}
-          segundo={{
-            testId: "licitacoes-destaque-empenhado",
-            pergunta: `${
-              isCurrentYear ? "Quanto já foi reservado" : "Quanto foi reservado"
-            } para pagar contratos vigentes em ${selectedYear}?`,
-            valor:
-              quantidadeContratosVigentes > 0
-                ? fmtCompact(totalEmpenhadoContratosVigentes)
-                : undefined,
-            legenda:
-              quantidadeContratosVigentes > 0
-                ? `reservado (empenhado) em contratos vigentes em ${selectedYear}`
-                : `sem contratos vigentes em ${selectedYear}`,
-          }}
-        />
-
-        <IndicatorPanel>
-          <Indicator
-            label="Taxa de Contratação Direta"
-            value={fmtPercent(taxaContratacaoDireta)}
-          />
-          <Indicator
-            label="Acima do limite s/ licitação"
-            value={acimaLimiteGaps.length}
-            tone={acimaLimiteGaps.length > 0 ? "warn" : "default"}
-          />
-          <Indicator label="Sem processo licitatório" value={gaps.length} />
-          <Indicator
-            label="Adesões de ata (carona)"
-            value={adesao.quantidade}
-          />
-          <Indicator
-            label="Empenhos via ata externa"
-            value={adesaoExterna.quantidade}
-          />
-        </IndicatorPanel>
-      </section>
-
-      {hasAnomaliaDispensa && (
-        <div className="space-y-3">
-          <AlertBox type="info" title="Muitas compras sem concorrência">
-            {isFilteredByEntidade
-              ? `Nas entidades selecionadas em ${selectedYear}, boa parte do valor das compras foi contratada diretamente, sem licitação aberta.`
-              : `Em ${selectedYear}, uma parte grande das compras da prefeitura foi feita diretamente, sem licitação aberta. Isso é permitido em alguns casos, mas pede conferência.`}
-          </AlertBox>
-          <details className="group">
-            <summary className="text-ink flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
-              <ChevronDown
-                aria-hidden="true"
-                className="text-mute2 h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
-              />
-              <span>Ver detalhes</span>
-            </summary>
-            <div className="text-ink mt-3 space-y-2 text-sm leading-relaxed">
-              <p>
-                {isFilteredByEntidade
-                  ? `Nas entidades selecionadas, ${fmtPercent(taxaContratacaoDireta)} do valor apurado foi contratado por dispensa, inexigibilidade ou adesão a ata`
-                  : `Contratações diretas somam ${fmtPercent(taxaContratacaoDireta)} do valor apurado em ${selectedYear}${
-                      alertaDispensa?.valorObservado != null
-                        ? ` e ${fmtPercent(alertaDispensa.valorObservado)} dos processos`
-                        : ""
-                    }, por dispensa, inexigibilidade ou adesão a ata`}
-                {alertaDispensa?.valorEsperado != null
-                  ? ` (média histórica de referência: ${fmtPercent(alertaDispensa.valorEsperado)})`
-                  : ""}
-                .
-              </p>
-              <p>
-                Compras sem concorrência aberta exigem justificativa formal,
-                conforme a Lei Federal nº 14.133/2021:{" "}
-                <a
-                  href={urlLegislacao("lei14133", "art74")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Art. 74 da Lei Federal nº 14.133/2021 (Inexigibilidade)"
-                  className="text-brand-text hover:text-ink inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
-                >
-                  Art. 74 (Inexigibilidade)
-                  <ExternalLink
-                    className="ml-0.5 inline h-3 w-3"
-                    aria-hidden="true"
-                  />
-                </a>
-                {", "}
-                <a
-                  href={urlLegislacao("lei14133", "art75")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Art. 75 da Lei Federal nº 14.133/2021 (Dispensa)"
-                  className="text-brand-text hover:text-ink inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
-                >
-                  Art. 75 (Dispensa)
-                  <ExternalLink
-                    className="ml-0.5 inline h-3 w-3"
-                    aria-hidden="true"
-                  />
-                </a>
-                {" e "}
-                <a
-                  href={urlLegislacao("lei14133", "art86")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Art. 86 da Lei Federal nº 14.133/2021 (Adesão a Ata)"
-                  className="text-brand-text hover:text-ink inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
-                >
-                  Art. 86 (Adesão a Ata)
-                  <ExternalLink
-                    className="ml-0.5 inline h-3 w-3"
-                    aria-hidden="true"
-                  />
-                </a>
-                .
+      <AnswerBlock
+        testId="licitacoes-destaque"
+        eyebrow={formatExercisePeriod(
+          selectedYear,
+          isCurrentYear,
+          partialPeriod,
+        )}
+        question={
+          isCurrentYear
+            ? "Quantas licitações estão ativas agora?"
+            : `Quantas licitações estiveram ativas em ${selectedYear}?`
+        }
+        value={fmtNumber(quantidadeLicitacoesAtivas)}
+        measure={(() => {
+          if (quantidadeLicitacoesAtivas > 0)
+            return "licitações ativas, abertas ou em andamento";
+          return isCurrentYear
+            ? "nenhuma licitação ativa no momento"
+            : `nenhuma licitação ativa em ${selectedYear}`;
+        })()}
+        footer={
+          <div className="space-y-4">
+            <div
+              className="border-line space-y-1 border-t pt-4"
+              data-testid="licitacoes-destaque-empenhado"
+            >
+              <h3>
+                {`${
+                  isCurrentYear
+                    ? "Quanto já foi reservado"
+                    : "Quanto foi reservado"
+                } para pagar contratos vigentes em ${selectedYear}?`}
+              </h3>
+              {quantidadeContratosVigentes > 0 ? (
+                <p className="stat-value text-brand-text">
+                  {fmtCompact(totalEmpenhadoContratosVigentes)}
+                </p>
+              ) : null}
+              <p className="caption">
+                {quantidadeContratosVigentes > 0
+                  ? `reservado (empenhado) em contratos vigentes em ${selectedYear}`
+                  : `sem contratos vigentes em ${selectedYear}`}
               </p>
             </div>
-          </details>
-        </div>
-      )}
-
-      {/* Warning Alert Banner - Fracionamento */}
-      {numCasosFracionamento > 0 && (
-        <div className="bg-warn-fill/10 text-ink flex items-start gap-3 rounded-md p-4 text-xs sm:text-sm">
-          <span className="mt-0.5 shrink-0 text-base">⚠️</span>
-          <div>
-            <span className="text-warn-text font-bold">
-              {numCasosFracionamento}{" "}
-              {numCasosFracionamento === 1 ? "caso" : "casos"} de possível
-              fracionamento.
-            </span>{" "}
-            Fornecedores com 3+ contratos próximos ao limite de dispensa no
-            mesmo órgão, sugerindo divisão artificial de compras para evitar
-            licitação.
+            <CardRodape {...sourceLine} />
           </div>
-        </div>
-      )}
+        }
+      />
 
-      {/* Section: Licitações Abertas e em Andamento */}
+      <section className="space-y-6" data-testid="licitacoes-sem-disputa">
+        <SectionHeader
+          title={pickTense(
+            isCurrentYear,
+            "A Prefeitura compra sem licitação própria?",
+            `A Prefeitura comprou sem licitação própria em ${selectedYear}?`,
+          )}
+          description={
+            <>
+              Comprar sem licitação própria pode ser legal: em compras pequenas,
+              quando só um fornecedor atende ou no uso do preço já disputado por
+              outro órgão (a &ldquo;carona&rdquo;). Merecem atenção os contratos{" "}
+              <strong className="text-ink font-semibold">
+                acima de {fmtCurrency(limiteDispensaComprasServicos)} sem
+                licitação
+              </strong>
+              , que precisam de justificativa por escrito.
+            </>
+          }
+        />
+        {/* Resposta com régua à esquerda, contagens à direita; no celular, empilha. */}
+        <div
+          className="grid gap-6 md:grid-cols-2 md:gap-10"
+          data-testid="licitacoes-sem-disputa-colunas"
+        >
+          <ShareMeter
+            label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
+            value={fmtPercent(taxaContratacaoDireta, 1)}
+            share={taxaContratacaoDireta}
+            note={
+              taxaEhEstimativa
+                ? TEXTOS_SEM_LICITACAO_PROPRIA.notaEstimativa
+                : TEXTOS_SEM_LICITACAO_PROPRIA.nota
+            }
+          />
+          <CountList
+            items={[
+              {
+                label: "Acima do limite, sem licitação",
+                value: acimaLimiteGaps.length,
+                tone: acimaLimiteGaps.length > 0 ? "warn" : "default",
+                note: `contratos acima de ${fmtCurrency(limiteDispensaComprasServicos)}`,
+              },
+              { label: "Sem processo de licitação", value: gaps.length },
+              {
+                label: "Compras pela ata de outro órgão (carona)",
+                value: adesao.quantidade,
+                note: `em ${fmtNumber(adesaoExterna.quantidade)} ${adesaoExterna.quantidade === 1 ? "pagamento reservado" : "pagamentos reservados"}`,
+              },
+            ]}
+          />
+        </div>
+
+        {hasAnomaliaDispensa && (
+          <div className="space-y-3">
+            <AlertBox type="info" title="Muitas compras sem licitação própria">
+              {isFilteredByEntidade
+                ? `Nas entidades selecionadas em ${selectedYear}, boa parte do valor das compras foi feita sem licitação da própria Prefeitura.`
+                : `Em ${selectedYear}, uma parte grande das compras da Prefeitura foi feita sem licitação própria. Isso é permitido em alguns casos, mas pede conferência.`}
+            </AlertBox>
+            <details className="group">
+              <summary className="text-ink flex cursor-pointer items-center gap-2 text-sm font-semibold select-none">
+                <ChevronDown
+                  aria-hidden="true"
+                  className="text-mute2 h-4 w-4 shrink-0 transition-transform group-open:rotate-180"
+                />
+                <span>Ver detalhes</span>
+              </summary>
+              <div className="text-ink mt-3 space-y-2 text-sm leading-relaxed">
+                <p>
+                  {isFilteredByEntidade
+                    ? `Nas entidades selecionadas, ${fmtPercent(taxaContratacaoDireta, 1)} do valor apurado foi comprado sem licitação própria: por dispensa, inexigibilidade ou ata de outro órgão`
+                    : `Compras sem licitação própria somam ${fmtPercent(taxaContratacaoDireta, 1)} do valor apurado em ${selectedYear}${
+                        alertaDispensa?.valorObservado != null
+                          ? ` e ${fmtPercent(alertaDispensa.valorObservado, 1)} dos processos`
+                          : ""
+                      }, por dispensa, inexigibilidade ou ata de outro órgão`}
+                  {alertaDispensa?.valorEsperado != null
+                    ? ` (média histórica de referência: ${fmtPercent(alertaDispensa.valorEsperado, 1)})`
+                    : ""}
+                  .
+                </p>
+                <p>
+                  Cada caminho tem regras próprias na Lei Federal nº
+                  14.133/2021:{" "}
+                  <a
+                    href={urlLegislacao("lei14133", "art74")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Art. 74 da Lei Federal nº 14.133/2021 (Inexigibilidade)"
+                    className="text-brand-text hover:text-ink inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
+                  >
+                    Art. 74 (Inexigibilidade)
+                    <ExternalLink
+                      className="ml-0.5 inline h-3 w-3"
+                      aria-hidden="true"
+                    />
+                  </a>
+                  {", "}
+                  <a
+                    href={urlLegislacao("lei14133", "art75")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Art. 75 da Lei Federal nº 14.133/2021 (Dispensa)"
+                    className="text-brand-text hover:text-ink inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
+                  >
+                    Art. 75 (Dispensa)
+                    <ExternalLink
+                      className="ml-0.5 inline h-3 w-3"
+                      aria-hidden="true"
+                    />
+                  </a>
+                  {" e "}
+                  <a
+                    href={urlLegislacao("lei14133", "art86")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Art. 86 da Lei Federal nº 14.133/2021 (Adesão a Ata)"
+                    className="text-brand-text hover:text-ink inline-flex items-center gap-0.5 font-medium underline underline-offset-2"
+                  >
+                    Art. 86 (Adesão a Ata)
+                    <ExternalLink
+                      className="ml-0.5 inline h-3 w-3"
+                      aria-hidden="true"
+                    />
+                  </a>
+                  .
+                </p>
+              </div>
+            </details>
+          </div>
+        )}
+
+        {numCasosFracionamento > 0 && (
+          <AlertBox
+            type="warning"
+            title={`${numCasosFracionamento} ${numCasosFracionamento === 1 ? "caso" : "casos"} de compra que pode ter sido dividida`}
+          >
+            Fornecedores com 3 ou mais contratos perto do limite sem licitação,
+            no mesmo órgão. Dividir uma compra grande em várias pequenas para
+            fugir da licitação é proibido; aqui o padrão pede conferência, não
+            prova irregularidade.
+          </AlertBox>
+        )}
+        <CardRodape {...sourceLine} />
+      </section>
+
+      {/* Resposta: as maiores compras em linhas; a tabela completa fica em "Para fiscalizar". */}
       <LicitacoesEmAndamentoSection
         licitacoes={licitacoesEmAndamento}
         itensByLicitacao={itensByLicitacao}
         portalSlug={portalSlug}
         ano={selectedYear}
-        municipio={
-          portalConfig
-            ? {
-                nome: portalConfig.displayName,
-                uf: portalConfig.uf,
-                codIbge: portalConfig.codIbge,
-              }
-            : undefined
-        }
+        municipio={municipio}
+        view="lista"
+        fullTableHref="#todas-licitacoes"
+        sourceLine={sourceLine}
       />
 
-      {/* Section: Contratos de Serviços Vigentes */}
       <ContratosServicosVigentesSection
         contratos={contratosServicosVigentes}
         portalSlug={portalSlug}
         ano={selectedYear}
+        view="lista"
+        fullTableHref="#todos-contratos"
+        sourceLine={sourceLine}
       />
 
-      {/* Section 2: Contratos acima do limite, sem licitação */}
-      {acimaLimiteGaps.length > 0 && (
-        <section className="space-y-4">
-          <div className="border-ink border-t-2 pt-8">
-            <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
-              <h2>Contratos acima do limite, sem licitação</h2>
-              <span className="text-mute3 text-xs font-medium">
-                {acimaLimiteGaps.length} contratos · exige justificativa formal
-              </span>
-            </div>
+      {(licitacoesEmAndamento.length > 0 ||
+        contratosServicosVigentes.length > 0 ||
+        acimaLimiteGaps.length > 0 ||
+        licitacoesDerivadasDosEmpenhos.length > 0) && (
+        <ParaFiscalizarSection description="Para conferir caso a caso: as listas completas de licitações e contratos (com planilha para baixar), as compras grandes sem licitação e os processos que só aparecem nos pagamentos.">
+          {licitacoesEmAndamento.length > 0 && (
+            <SectionWithHeader
+              id="todas-licitacoes"
+              title="Quais são todas as licitações em andamento?"
+              summary={`${licitacoesEmAndamento.length} ${licitacoesEmAndamento.length === 1 ? "licitação" : "licitações"}, com ordem por coluna e planilha para baixar`}
+              defaultOpen={Boolean(resolvedSearchParams.numero)}
+            >
+              <LicitacoesEmAndamentoSection
+                licitacoes={licitacoesEmAndamento}
+                itensByLicitacao={itensByLicitacao}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+                municipio={municipio}
+                sectionId="todas-licitacoes-tabela"
+                view="tabela"
+                observarUrl={false}
+                hideHeader
+                hideSearch
+              />
+              <CardRodape {...sourceLine} />
+            </SectionWithHeader>
+          )}
 
-            <p className="text-mute2 mb-4 text-xs leading-relaxed sm:text-sm">
-              Cada linha merece análise da justificativa oficial. Quando o mesmo
-              fornecedor aparece várias vezes com valores próximos ao teto de{" "}
-              {fmtCurrency(limiteDispensaComprasServicos)}, pode indicar{" "}
-              <strong className="text-ink font-semibold">fracionamento</strong>.
-            </p>
-          </div>
+          {contratosServicosVigentes.length > 0 && (
+            <SectionWithHeader
+              id="todos-contratos"
+              title="Quais são todos os contratos de serviço que estão valendo?"
+              summary={`${contratosServicosVigentes.length} ${contratosServicosVigentes.length === 1 ? "contrato" : "contratos"}, com filtro pela situação e planilha para baixar`}
+              defaultOpen={Boolean(resolvedSearchParams.contratoNumero)}
+            >
+              <ContratosServicosVigentesSection
+                contratos={contratosServicosVigentes}
+                portalSlug={portalSlug}
+                ano={selectedYear}
+                sectionId="todos-contratos-tabela"
+                view="tabela"
+                observarUrl={false}
+                hideHeader
+                hideSearch
+              />
+              <CardRodape {...sourceLine} />
+            </SectionWithHeader>
+          )}
 
-          <LicitacoesTable
-            data={acimaLimiteGaps}
-            fracionamentoVendors={fracionamentoVendorsMap}
-          />
-        </section>
-      )}
-
-      {/* Section 3 (especialista): processos que só aparecem nos empenhos */}
-      {licitacoesDerivadasDosEmpenhos.length > 0 && (
-        <section
-          className="space-y-4"
-          aria-labelledby="compras-so-nos-empenhos-heading"
-        >
-          <div className="border-ink border-t-2 pt-8">
-            <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
-              <h2 id="compras-so-nos-empenhos-heading">
-                Compras que só aparecem nos empenhos
-              </h2>
-              <span className="text-mute3 text-xs font-medium">
-                {licitacoesDerivadasDosEmpenhos.length} processos
-              </span>
-            </div>
-            <p className="text-mute2 text-xs leading-relaxed sm:text-sm">
-              A Prefeitura pagou compras de processos que não estão na lista de
-              licitações publicada. Montamos a ficha de cada um a partir dos
-              empenhos. Pode ser só uma falha de publicação; vale consultar o
-              processo.
-            </p>
-          </div>
-          <TotaisDosEmpenhosPanel licitacoes={licitacoesDerivadasDosEmpenhos} />
-          <DetalhesRecolhiveis>
-            <LicitacoesEmAndamentoSection
-              licitacoes={licitacoesDerivadasDosEmpenhos}
-              portalSlug={portalSlug}
-              ano={selectedYear}
-              sectionId="compras-so-nos-empenhos"
-              observarUrl={false}
-              hideHeader
-              municipio={
-                portalConfig
-                  ? {
-                      nome: portalConfig.displayName,
-                      uf: portalConfig.uf,
-                      codIbge: portalConfig.codIbge,
-                    }
-                  : undefined
+          {acimaLimiteGaps.length > 0 && (
+            <SectionWithHeader
+              id="acima-do-limite-sem-licitacao"
+              title="Quais contratos passaram do limite sem licitação?"
+              description={
+                <>
+                  Cada linha merece a leitura da justificativa oficial. Quando o
+                  mesmo fornecedor aparece várias vezes com valores perto do
+                  teto de {fmtCurrency(limiteDispensaComprasServicos)}, pode ser
+                  uma compra grande dividida em partes.
+                </>
               }
-            />
-          </DetalhesRecolhiveis>
-        </section>
+              summary={`${acimaLimiteGaps.length} ${acimaLimiteGaps.length === 1 ? "contrato" : "contratos"} acima de ${fmtCurrency(limiteDispensaComprasServicos)} sem licitação`}
+            >
+              <LicitacoesTable
+                data={acimaLimiteGaps}
+                fracionamentoVendors={fracionamentoVendorsMap}
+              />
+              <CardRodape {...sourceLine} />
+            </SectionWithHeader>
+          )}
+
+          {licitacoesDerivadasDosEmpenhos.length > 0 && (
+            <SectionWithHeader
+              id="compras-so-nos-empenhos-secao"
+              title="Que compras foram pagas sem aparecer na lista de licitações?"
+              description="A Prefeitura pagou compras de processos que não estão na lista de licitações publicada. Montamos a ficha de cada um a partir dos pagamentos reservados (empenhos). Pode ser só uma falha de publicação; vale consultar o processo."
+              summary={`${licitacoesDerivadasDosEmpenhos.length} ${licitacoesDerivadasDosEmpenhos.length === 1 ? "processo" : "processos"} só nos empenhos`}
+            >
+              <div className="space-y-4">
+                <TotaisDosEmpenhosPanel
+                  licitacoes={licitacoesDerivadasDosEmpenhos}
+                />
+                <LicitacoesEmAndamentoSection
+                  licitacoes={licitacoesDerivadasDosEmpenhos}
+                  portalSlug={portalSlug}
+                  ano={selectedYear}
+                  sectionId="compras-so-nos-empenhos"
+                  observarUrl={false}
+                  hideHeader
+                  municipio={municipio}
+                />
+                <CardRodape {...sourceLine} />
+              </div>
+            </SectionWithHeader>
+          )}
+        </ParaFiscalizarSection>
       )}
     </div>
   );

@@ -1,5 +1,13 @@
 import {
+  emendasEstaduaisVazio,
+  emendasStatsVazio,
+  getComparacaoReceitaEstadual,
+  getEmendasCadastroMunicipio,
+  getEmendasEstaduais,
+  getEmendasFederais,
+  getEmendasReceitas,
   getEntidades,
+  getFontesEmendas,
   getFontesReceitaMetrics,
   getPortalConfig,
   getRadarCivicoAlertas,
@@ -80,11 +88,6 @@ function mapFontesMetricToLegacy(
       ? (fontes.receitaPropriaPrevisto / fontes.totalPrevisto) * 100
       : 0;
 
-  const pctArrecadado =
-    fontes.totalPrevisto > 0
-      ? fontes.totalArrecadado / fontes.totalPrevisto
-      : 0;
-
   return {
     ano: fontes.ano,
     receitaPropria,
@@ -104,12 +107,7 @@ function mapFontesMetricToLegacy(
     transferenciasEstadoArrecadado: fontes.transferenciasEstadoArrecadado,
     totalPrevisto: fontes.totalPrevisto,
     totalArrecadado: fontes.totalArrecadado,
-    pctArrecadado,
     totalPctChange,
-    emendasTotalArrecadado: fontes.emendasTotalArrecadado,
-    emendasTotalEmpenhado: fontes.emendasTotalEmpenhado,
-    emendasPixArrecadado: fontes.emendasPixArrecadado,
-    emendasIndividuaisArrecadado: fontes.emendasIndividuaisArrecadado,
     fpmArrecadado: fontes.fpmArrecadado,
     icmsArrecadado: fontes.icmsArrecadado,
     issIptuArrecadado: fontes.issIptuArrecadado,
@@ -135,6 +133,7 @@ async function fetchRawReceitasData(
     radarAlertas,
     origemExtra,
     frescorFontes,
+    emendasFederais,
   ] = await Promise.all([
     getFontesReceitaMetrics(tenantSlug, selectedYear, empresaIds),
     getFontesReceitaMetrics(tenantSlug, selectedYear - 1, empresaIds),
@@ -146,7 +145,39 @@ async function fetchRawReceitasData(
       empresaIds,
     ).catch(() => []),
     loadSourceFreshnessOrEmpty(tenantSlug),
+    // Falha sozinha: a tabela de emendas some, o resto da página segue.
+    getEmendasFederais({ portalSlug: tenantSlug, ano: selectedYear }).catch(
+      () => null,
+    ),
   ]);
+
+  // A lista de emendas do cadastro falha sozinha: a seção some, o resto da página segue.
+  const [emendasCadastro, emendasEstaduais, comparacaoReceitaEstadual] =
+    await Promise.all([
+      getEmendasCadastroMunicipio(tenantSlug, selectedYear).catch(
+        () => emendasStatsVazio,
+      ),
+      getEmendasEstaduais(tenantSlug, selectedYear).catch(
+        () => emendasEstaduaisVazio,
+      ),
+      getComparacaoReceitaEstadual(tenantSlug, selectedYear).catch(() => null),
+    ]);
+
+  // Falha sozinha: o bloco de emendas some, o resto da página segue.
+  const emendasReceitas = fonteAtual
+    ? await getEmendasReceitas({
+        portalSlug: tenantSlug,
+        ano: selectedYear,
+        programado: fonteAtual,
+        estaduais: emendasEstaduais,
+        comparacaoEstadual: comparacaoReceitaEstadual,
+      }).catch(() => null)
+    : null;
+  const fontesEmendas = await getFontesEmendas(
+    tenantSlug,
+    selectedYear,
+    emendasEstaduais,
+  ).catch(() => []);
 
   const totalPctChange =
     fonteAtual && fonteAnterior && fonteAnterior.totalArrecadado > 0
@@ -165,6 +196,12 @@ async function fetchRawReceitasData(
     radarAlertas,
     origemExtra,
     frescorFontes,
+    emendasFederais,
+    emendasReceitas,
+    emendasCadastro,
+    emendasEstaduais,
+    comparacaoReceitaEstadual,
+    fontesEmendas,
   };
 }
 

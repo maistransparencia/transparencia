@@ -691,3 +691,205 @@ status: open
 - source_spec: `_bmad-output/planning-artifacts/epics.md` (Story 27.6)
   summary: Conferência manual antes do merge: contraste AA medido no tema escuro (selo neutro sobre a faixa `line2`), `ThresholdMeter` de 12 px nas telas de pessoal, receitas, educação, saúde e orçamento, leitor de tela no resumo, e a legenda do Caixa em uma cidade com rótulo longo.
   evidence: as verificações visuais das fases usaram só tokens e servidor local; contraste e leitor de tela não foram medidos.
+
+## Deferred from: code review of spec-29-2-um-formato-de-fonte-em-todo-o-portal.md (2026-12-10)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
+  summary: `/receitas` ainda sem `PageHeader`; o aviso de fonte ficou no fim do cabeçalho atual. O spec de receitas não confere a posição do aviso nem o link "Como atualizamos". Fazer e testar na Story 29.5.
+  evidence: review da 29.2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-2-um-formato-de-fonte-em-todo-o-portal.md`
+  summary: Em `/licitacoes`, "Comprado sem licitação própria" também conta compras "sem processo informado", e o glossário não define esse caso. Definir na Story 29.3.
+  evidence: review da 29.2; composição anterior ao rótulo novo.
+
+## Deferred from: code review of spec-29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar.md (2026-12-10)
+
+- Tabela de "Para fiscalizar" aberta por deep link (`?numero=`, `?contratoNumero=`) não destaca nem revela a linha pedida: o destaque vive na instância do corpo.
+- Voltar/Avançar com modal aberto pela instância da tabela (`observarUrl={false}`) pode deixar dois modais; mesmo padrão de "compras só nos empenhos".
+- `/licitacoes` serializa licitações e contratos duas vezes (lista + tabela); medir o payload antes de otimizar.
+- ShareMeter "Comprado sem licitação própria" mostra 0,0% quando o ano não tem total por modalidade nem alerta (fallback 0 em `view-model.ts`).
+- Faltam testes de /saude inalterado e de "Voltar ao Contrato" com as duas instâncias de /licitacoes montadas.
+- Marcar só os contratos rateados em `fct_contratos_servicos_vigentes` (flag no mart, rateio em `fct_contratos_servicos_vigentes.sql`, CTE `calculado`) para trocar a nota fixa de estimativa da seção por um aviso por linha.
+- Rateio de `fct_contratos_servicos_vigentes` pode dar ao fornecedor mais pago nos contratos do que o pago a ele em `fct_despesas` (Porciúncula: 3 a 8 fornecedores por ano em 2021-2026; ex. 2022: R$ 1,93 mi nos contratos contra R$ 1,62 mi em despesas). Já existia antes da inclusão dos restos sem licitação no caixa; acontece quando o contrato tem licitação mas não casa por ela e cai no total do fornecedor.
+- `getLicitacaoItens` busca itens só por número e ano (`fct_licitacoes_itens` não tem `empresa_id`): com o mesmo número em duas entidades no mesmo ano, os itens podem vir da outra.
+
+## Deferred from: code review of spec-29-3 correção pós-merge (2026-12-11)
+
+- Testes de integração do packages/db (5545 fora do ar): seed com `total_liquidado_base_empenhado`/`total_pago_base_empenhado` diferentes do caixa em `contratos-servicos-vigentes.spec.ts` e `educacao-metrics.spec.ts`; `getLicitacaoByNumero` com o mesmo número em duas entidades e o fallback sem entidade.
+- Testes unitários dbt de `fct_contratos_servicos_vigentes`: base pelos restos (sem empenho do ano), rateio da base entre contratos, `dl` zero caindo no total do fornecedor, `inexecutado` quando só restos foram pagos.
+- Base da mesma base com `dl` zero cai no total do fornecedor (`nullif(...)` + `coalesce`), mesmo padrão do caixa.
+- CSV de contratos sem as colunas de caixa do ano; modal do contrato ainda diz "Liquidado"; ordem padrão da tabela segue `total_pago` (caixa).
+
+## Deferred from: code review of spec-29-3 vida do contrato (2026-12-11)
+
+- Restos pagos depois do fim da vigência não entram no "pago desde o início": `fct_contratos_servicos_vigentes` só tem os anos em que o contrato está vigente. Corrigir pede um histórico de pagamentos por contrato fora do grão vigente.
+- `origem_reservado` e `vinculo_reservado` repetem a lógica de `empenhado_calc` (coalesce/rateio). Extrair a fonte escolhida num CTE e reaproveitar, com os testes dbt no ar.
+- Contrato com só restos pagos no ano marcado `inexecutado` e contado em "Contratos ainda sem pagamento do valor reservado" na home: sem story.
+- Sem validação no banco (5545 fora do ar): `contratos-servicos-vigentes-historico.spec.ts`, o caso de itens por entidade em `licitacoes-metrics.spec.ts`, o unit test dbt de `fct_licitacoes_itens` com CNPJ compartilhado e o seed com as colunas novas.
+
+## Deferred from: implementation of spec-29-4 pessoal (2026-12-11)
+
+- Imagem OG de `/pessoal` (`opengraph-image.tsx`) segue com o desenho antigo (total da folha, LRF, total pago, chefias); alinhar à nova Resposta fica para uma story própria.
+- `PessoalRegimeSection` ainda tem eyebrow "Consolidado Municipal" e cards de regime com o layout anterior; revisão visual dos cards fica fora desta story.
+- Sem prints antes/depois (390px e desktop) de `/pessoal`: a conferência visual é manual.
+
+
+- Imagem OG de `/receitas` (`opengraph-image.tsx`) segue com o desenho antigo (total arrecadado e origens); alinhar à nova Resposta fica para uma story própria.
+- Sem prints antes/depois (390px e desktop) de `/receitas` em Porciúncula e em cidade sem provedor, ano fechado e em andamento: a conferência visual é manual.
+
+- Emendas Pix e individuais em `/receitas` (insumo da 29.15, mudança de mart): parecer de 2026-12-12 sobre `fct_fontes_receita_metricas.sql` (~l.138-175), só leitura no banco local.
+  - O lado receita de `emendas_pix_arrecadado` (descrição "TRANSFERENCIA ESPECIAL" ou código 1.7.1.5) deu 0 em todos os portais e anos; o número final é sempre o do cadastro (`fct_emendas`, de `stg_fiorilli__emendas_cad`).
+  - `valor_total` é o valor programado da emenda, não o recebido, mas a coluna se chama `..._arrecadado`; `recebimento_fundo` está `nao_identificado` (R$ 0) em Porciúncula.
+  - Falso positivo: `like '%especial%'` pega "atenção especializada". Em Porciúncula, o "Pix" de 2025 (R$ 1.769.411) é uma emenda federal de saúde (MAC); em 2026, R$ 1.000.000 dos R$ 2.260.520 têm o mesmo erro. O restante de 2026 são emendas estaduais de "transferência especial".
+  - "Individuais" é o complemento do Pix e inclui bancada, comissão e as estaduais (`esfera_origem = 'ESTADUAL'`).
+  - `greatest(cadastro, receita)` mistura as bases; em Natividade 2022 o final (100 mil) saiu menor que a receita reconstruída (234 mil), então `receitas_breakdown_root` filtra algo não replicado.
+  - Não há dupla contagem entre Pix e individuais (classificação exclusiva); o risco é de classificação. Empenhado fica em coluna separada.
+  - Proposta: regex com fronteira de palavra ou `transferencia especial`, separar esfera federal e estadual, não chamar `valor_total` de arrecadado. Na 29.5 o texto da tela já diz que é previsto no cadastro e estimativa.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: Carga federal da CGU sem linhas para Porciúncula, Natividade e Trajano de Moraes (89 de 92 portais têm `raw_emendas_federais`); investigar o casamento de nomes na carga (`elt/extract/emendas_federais.py`).
+  evidence: leitura no banco local 5544 em 2026-12-12; exige `elt/extract`, que só roda com decisão do Julio. A 29.15 funciona sem esses dados (aviso na tela e valor programado do cadastro).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: classificar a transferência especial estadual por um campo da fonte, em vez do texto do cadastro (hoje `transferencia especial|pix` em resumo e destinação).
+  evidence: o cadastro estadual não traz campo estruturado para isso; um texto sem essas palavras cai em "outras emendas estaduais". A tela já diz que a identificação é pelo texto.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: reconciliar o programado estadual do cadastro com o previsto pelo Estado do arquivo estadual, que podem divergir (por exemplo R$ 1,3 mi x R$ 1,2 mi).
+  evidence: são fontes e estágios diferentes; a tela só avisa que podem diferir, sem conciliar emenda a emenda.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-15-receitas-emendas-parlamentares-com-o-numero-certo.md`
+  summary: parecer humano (contador e advogado) sobre "Emenda Pix federal = emenda individual" (EC 105/2019, art. 166-A) e sobre o texto "previsto pelo Estado".
+  evidence: risco aceito, sem parecer humano; a conferência foi feita com os skills contador-publico e jurista-fiscal e com o texto da emenda no Planalto.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
+  summary: atualizar a imagem de compartilhamento de `/orcamento` (`opengraph-image.tsx`), que ainda usa "da dotação" e `fmtPercent` sem a casa da página.
+  evidence: fora do escopo do spec (OG não muda); o percentual da imagem pode divergir na casa decimal da tela.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
+  summary: prints manuais antes e depois de `/orcamento` (Porciúncula e cidade sem provedor, 390px e desktop; ano fechado, em andamento e `?entidades=`).
+  evidence: verificação manual do spec; não rodada nesta sessão.
+- source_spec: `_bmad-output/implementation-artifacts/spec-29-6-execucao-orcamentaria.md`
+  summary: a frase "Para comparar: em {ano anterior}, o ano inteiro terminou com X%" não trata ano anterior incompleto na fonte.
+  evidence: o dado do ano anterior vem de `getExecucaoAnoAnterior` sem checar se o ano está completo.
+
+## Deferred from: Story 29.7 (Educação) (2026-12-12)
+
+- Imagem OG de `/educacao` (`opengraph-image.tsx`) fica como está.
+- Prints antes/depois de `/educacao` (390px e desktop; Porciúncula e cidade sem provedor; ano fechado, em andamento e `?contratoNumero=`) são manuais.
+- O CSV dos contratos de educação exporta no navegador as linhas filtradas (`DenseTable` com `csvAtEnd`). Um export no servidor (`ShowYourWorkButton variante="link"`) exigiria novo tipo na rota `/api/[portalSlug]/export` e query em `@transparencia/db`, fora do escopo.
+- Itens já abertos de contratos de educação (Story 18.4) seguem valendo.
+
+## Deferred from: implementation of spec-29-8-obras.md (2026-12-13)
+
+- Imagem OG de `/obras` (`opengraph-image.tsx`) fica como está.
+- Obra plurianual sem medição no ano pode sair do filtro por ano (`getObrasPorPortal`/`getResumoObrasPorPortal`), inclusive obra parada há anos; a Resposta precisa bater com a home, então o critério não mudou (D4). Revisitar em story de dados.
+- O avanço físico médio da query inclui obras concluídas; o rótulo da página diz isso (D2), mas a conta segue como está.
+- Prints antes/depois de `/obras` (390px e desktop; Porciúncula e cidade sem obras no ano; ano fechado, em andamento, `?status=paralisada` e `?idProjeto=`) são manuais.
+- A página não tem CSV de obras (D6); se vier, `ShowYourWorkButton variante="link"` no fim do bloco 2.
+- O selo de obras da página é calculado por `seloDeObras` (só com o resumo de obras); a home continua lendo dos vereditos. A paridade é testada, mas são dois caminhos até o mesmo `calcularVereditosCidade`.
+- Rodapé de fonte repetido 4 vezes em `obras/page.tsx` (mesmo `CardRodape` em cada bloco); avaliar um rodapé único por página quando a anatomia das outras páginas for revista.
+
+
+## Deferred from: implementation of spec-29-9-previdencia.md (2026-12-13)
+
+- Ramo morto `scope="previdencia"` de `SaldoCaixaEntidadesSection` (`isPrevidencia`, menu `ShowYourWorkButton`): nenhum uso (`/orcamento` só usa o escopo executivo). Mantido para não tocar `/orcamento` (D4); remover em limpeza própria.
+- A home não tem card de previdência (D2). Se vier, `montarCardPrevidencia` compartilha `respostaPrevidencia` e leva teste de paridade home x página.
+- O portal não tem avaliação atuarial nem folha de benefícios: não responde "o instituto consegue pagar as aposentadorias?". A página não promete isso.
+- Barra "livres x vinculados" do caixa do RPPS removida (todo o recurso do instituto é vinculado aos benefícios, Lei 9.717/1998, art. 1º, III); o campo `saldoRecursosLivres` segue na query, sem uso na tela.
+- A citação antiga "CF art. 167, XI" para o caixa do RPPS estava errada (o inciso trata de contribuições sociais do RGPS); trocada por Lei 9.717/1998, art. 1º, III. Conferir se `docs`/llms/metodologia repetem a citação.
+- `PrevidenciaCausasSection` fala em "contribuição patronal conferida (liquidada) x paga"; a tela não distingue o que é pago no mês seguinte do que está de fato atrasado. Indício, não prova (texto diz).
+- Prints antes/depois de `/previdencia` (390px e desktop; ano fechado, em andamento, sem aporte; cidade sem portal; município sem RPPS), abrir `#patronal` e `#atuarial` por link direto e `/pessoal` com o CSV em link são manuais.
+- Imagem OG de `/previdencia` (`opengraph-image.tsx`) fica como está.
+
+## Deferred from: review of spec-29-9-previdencia.md (2026-12-13)
+
+- Legado `caprem`/`buildCapremViewModel` (aliases de compatibilidade em `view-model.ts` e nos componentes de previdência) segue como está; remover em limpeza própria.
+- Radar: `#patrimonio` sem série não tem destino no Radar (o bloco some sem série); aceitável.
+- `totalPago` de `fct_previdencia_historia_metricas` soma elementos 13, 71 e 97 e também INSS e plano de saúde dos servidores, não só o que vai ao instituto; a tela diz "com previdência e encargos". Se quiser "repassado ao instituto", é preciso um total só do RPPS no dbt (`packages/db` e dbt, fora desta story).
+- O "aporte pedido" é o `empenhado_liquido` do elemento 97 (o que a Prefeitura reservou no orçamento), não o resultado do cálculo atuarial; a tela e o glossário dizem que é estimativa. O "repassado" é o `pago` do elemento 97.
+- As citações legais da página (Lei 9.717/1998 art. 1º caput e III, LRF art. 69, CF art. 40) foram conferidas lendo o texto do Planalto, não por advogado: confirmar com um jurista antes de publicar. CF art. 249 (fundos para aposentadorias) é uma citação possível que a tela não usa.
+
+## Revisão jurídica das citações da Previdência (risco aceito, 2026-12-13)
+- As citações da tela de /previdencia (Lei 9.717/1998 art. 1º, III; LRF art. 69; CF art. 40) foram conferidas por leitura do texto oficial e passaram pelo jurista-fiscal, sem parecer de advogado. Risco aceito pelo critério de não depender de revisão humana.
+- Ajuste de texto do Radar (aporte atuarial "exigido" que é empenho do elemento 97) entrou nos ajustes finais da 29.12.
+
+## Deferred from: análise da Mary sobre o aporte reservado (2026-12-13)
+
+- Régua melhor para o aporte: comparar o valor reservado do ano com o dos anos anteriores (a série já está em "Para fiscalizar"). Se o reservado cai de um ano para o outro, é indício que o dado sustenta sem o cálculo atuarial. Pergunta de produto para story futura.
+- Renomear `totalAporteExigido`/`aporteExigido` (DTO de `packages/db`, regra 9) numa limpeza própria.
+
+## Deferred from: Story 29.16 (Ondas 0 e 1) (2026-12-13)
+
+- O selo "Estimativa" da Previdência pode ser lido como previsão atuarial; a nota explica que o reservado é o empenho do elemento 97. Se a leitura errada aparecer em teste com cidadão, trocar por "Reservado no orçamento" ou acrescentar um `title` ao selo.
+- O pago do ano anterior (régua do estado sem aporte a cobrar) inclui encargos (INSS, plano de saúde) como o pago do ano; é comparável entre si, mas não é "repassado ao instituto".
+
+## Deferred from: implementation of spec-29-12-saude-e-home-ajustes-finais.md (2026-12-13)
+
+- Alinhar a imagem de compartilhamento (OG) das outras páginas ao vocabulário do glossário: despesas ("Total Pago", "Opacidade .99", "Combustíveis & Frotas"), educação ("Evolução Bienal", "Ranking Estadual"), licitações ("Total Homologado"), orçamento ("Dotação Atualizada", "Empenhado", "Liquidado", "Pago"), pessoal ("Limite LRF Pessoal"), previdência ("Aportes Quitados", "Patronal Pago"), receitas e saúde. Cada troca muda a imagem de compartilhamento e pede conferência visual própria (D3).
+- Fonte da home: a lei do limite já sai na linha dos cards de Saúde e Educação; "verificado em"/"dados até" só entra onde o DTO da home traz a data (hoje só Licitações). Obras e Emendas não têm a data na entrada de `buildSituacaoCidade`; levar a data de `frescorFontes` para os cards quando a home for revista.
+- `CardRodape`: `stackOnMobile` + `narrow` valem para blocos estreitos (hero da Saúde em 7/5) e para ação longa; as demais páginas seguem sem `narrow`. Rever se a regra deve virar padrão quando o rodapé único das Obras for decidido.
+- Post social do Radar: o gabarito ("ALERTA CRÍTICO", "audite as contas", "Valor Esperado (Referência)") é igual para todos os alertas e não traz "indício, não conclusão"; no alerta de aporte o texto factual já traz. Revisar o gabarito com o editor-cidadao e o jurista-fiscal.
+- Alerta de aporte: o art. 1º da Lei 9.717/1998 como fundamentação do link foi conferido pelo texto oficial e pelo jurista-fiscal, mas não está no seed de constantes; risco aceito sem parecer de advogado (2026-12-14). Se quiser fechar, incluir a lei no seed de constantes.
+
+## Deferred from: implementation of spec-29-11-farmacia-sus-e-radar-civico.md (2026-12-14)
+
+- ~~**Seed do catálogo de fontes ainda diz "BNAFAR/Hórus"** (`farmacia_sus`, `farmacia_sus_uf`)~~ **Resolvido** nos seeds pela story 29.17; falta só a recarga em produção (ver a seção "Deferred from: implementation of 29-17").
+- ~~**Alarme de queda de municípios com estoque**~~ **Entregue como mart + consulta** pela story 29.18 (`fct_farmacia_alarme_leitura`, `fct_farmacia_alarme_uf`; guia em `docs/farmacia-acompanhamento-troca-horus.md`). Falta só a notificação automática (Slack/e-mail/CI), ver a seção "Deferred from: implementation of 29-18".
+- **Texto de lista parada depende de a causa ser desconhecida:** quando a leitura de dados distinguir "troca de sistema" de "não enviou", o bloco "Por que não vemos o estoque?" pode dizer a causa.
+
+
+## Deferred from: implementation of spec-29-11 (Radar, 2026-12-15)
+
+- **Contador do sidebar (só críticos) diverge da Resposta do Radar** (D5): a página conta todos os avisos; `radarAlertCount` conta os de atenção especial. Se o Julio quiser um só número, é trabalho em `getRadarCivicoAlertas`/sidebar.
+- **Nível de atenção decidido por tipo no dbt:** `retencao_patronal_rpps`, `dependencia_transferencias`, `desidratacao_patrimonio_rpps` e `despesa_pessoal_limite_lrf` saem sempre `critico` ("Atenção especial") (`fct_anomalias_fiscais_metricas.sql`, ~linha 508), mesmo quando o valor é pequeno. Revisar o critério de gravidade (dbt, `make test` completo).
+- **54% e 30%/10% como literais no dbt** (`54.00`, `> 30.00`, `< 10.0`): o limite de pessoal deveria vir do seed (`lrf_limite_maximo_executivo`). O texto do web já usa o `valorEsperado` do dado.
+- **"RCL" do Radar é aproximação** (`rcl_anual` soma o arrecadado de códigos 1, 7 e 9): trocar pela RCL de 12 meses do RGF quando existir no mart; hoje o texto diz que é estimativa.
+- **Janela do patrimônio** (`lag(...,2)` com `ano - ano_esperado <= 3`): expor `ano_esperado` no DTO para o texto dizer o ano exato.
+- **Ano inicial da série no DTO** (`ano_inicial_historico`): permitiria "O Radar ainda não analisou {ano}" para anos antes do início.
+- **Temas fora do Radar** e **comparação com cidades de mesmo porte**: fora da epic.
+- **Lista da home limitada a 6 avisos**: avaliar mostrar o total ("6 de 9 avisos") para o cidadão não achar que são só 6.
+
+## Deferred from: review of spec-29-11 (2026-12-15)
+
+- **Links antigos do Radar sem redirect (aceito):** `/despesas#gastos-genericos`, `/pessoal#comissionados` e `/receitas#saldo-caixa` (newsletter, social e WhatsApp já enviados) continuam abrindo a página, sem 404, mas sem rolar até a seção. O link antigo de `rombo_caixa` abre `/receitas`, que não é onde está o saldo em caixa (agora `/orcamento#disponibilidade-caixa`). Os links novos saem de `buildAlertaUrl`; só o histórico enviado fica com o destino antigo.
+- **`lrfLimiteMaximo ?? 54` em `view-model.tsx` (card de Pessoal da home):** fallback fixo do limite da LRF; o valor vem do seed e deveria ser obrigatório no DTO.
+- **`valorEsperado` do aviso é sempre número no DTO** (`parseFloat(... ?? "0") || 0` em `radar-civico-alertas.ts`): o texto e o selo já não inventam 30% nem 10% quando o dado vem nulo, mas hoje um critério ausente chegaria como "0%". Tornar `valorEsperado` anulável no DTO (`packages/db`) quando o dbt passar a expor o critério.
+
+## Deferred from: implementation of 29-17-previdencia-contribuintes-do-instituto (2026-12-16)
+
+- **Risco aceito sem advogado/contador humano:** o texto do bloco "Quantos servidores contribuem para o instituto?" foi revisado por `editor-cidadao`, `contador-publico` e `jurista-fiscal`, sem validação de advogado ou contador (CRC). CF art. 40 conferido no texto oficial do Planalto (caput: regime de caráter contributivo para titulares de cargo efetivo; §13, redação da EC 103/2019: cargo em comissão, outro cargo temporário e emprego público no Regime Geral). "Em regra" na nota "os demais contribuem, em regra, para o INSS" é seguro por isso.
+- **Remover `servidores_efetivos` e `servidores_temporarios`** de `fct_previdencia_historia_metricas` (e de `HistoriaPrevidenciaMetricsDTO`, fixture e specs): a tela não as usa mais. Neste ciclo ficaram, contando pessoas só no `mes_referencia_folha`.
+- **Matrícula não é pessoa:** `servidores_contribuintes_instituto` conta matrículas distintas por `portal_slug`, `ano` e mês de referência. Quem tem dois vínculos conta duas vezes, e tenant com mais de um `empresa_id` pode repetir matrícula entre empresas (hoje todos os portais têm uma empresa só na folha). Se surgir tenant assim, contar por `(empresa_id, matricula)`. O `make test` avisa matrícula nula (teste `not_null` com severidade `warn` em `fct_pessoal.matricula`).
+- **Mês corrente x ano fechado:** o ano em curso compara a folha do último mês coletado com a de dezembro do ano anterior; o texto diz o mês de cada lado, mas não é comparação de mesma data.
+- **Fase 2 (fora desta story):** razão contribuintes por aposentado/pensionista (DRAA/CADPREV), só em story própria após spike.
+- **Passo do Julio, pós-merge, com autorização explícita:** em produção, `dbt run` de `fct_previdencia_historia_metricas` (colunas novas) e recarga dos seeds `seed_fontes_coleta` e `seed_cobertura_secoes` (textos da Farmácia: "BNAFAR (Ministério da Saúde)" e "lista de estoque informada pelas unidades"). Nada disso foi rodado contra produção.
+- **Teste de paridade só prova com dados:** `assert_previdencia_contribuintes_igual_fct_pessoal` passa trivialmente no banco efêmero vazio; a paridade real foi conferida à mão no banco local 5544 na revisão. Risco aceito.
+
+## Deferred from: implementation of 29-18 (farmácia: acompanhar a troca do Hórus)
+
+- **Recusa do runner (`Connection refused`, desde 11/12):** causa não investigada; fora da story. Hipóteses a testar com o Julio: bloqueio por IP de datacenter/WAF, `User-Agent` (ver memória "curl com user agent"). O extrator devolve a linha `falha` com `fonte_fora_do_ar` num `ConnectionError` (teste novo); a gravação pelo loader tem testes por elo (`test_coleta_com_falha_preserva_estoque` para `raw_farmacia_sus.coletas`; `test_main_skips_failed_source_keeps_farmacia_history_records_failure_and_exits_nonzero` para `raw_coletas.registro_coletas`), mas o encadeamento ponta a ponta e o `exit 0` no passo final do CI não foram provados por teste e seguem pendentes de conferência em produção (consultas 3 e 4 do guia).
+- **Notificação do alarme:** só mart + consulta. Falta avisar a equipe (Slack/e-mail/CI vermelho) quando `fct_farmacia_alarme_uf` marcar `queda_em_grupo` ou `coleta_falhou`.
+- **Limiar de queda em grupo (30 pontos percentuais em 7 dias, mínimo de 3 portais) e tolerância de 3 dias sem coleta: PROPOSTOS, NÃO VALIDADOS.** Saíram do raciocínio do implementador; o `contador-publico` devolveu só checklist e o `editor-cidadao` só avaliou o tom, nenhum deu valor. Baixo demais acusa o Ministério à toa; alto demais deixa passar queda real. Sem contador/advogado humano (risco aceito). Revisar com algumas semanas de série real.
+- **Nome da causa por UF:** o código da queda em grupo por UF era um nome que citava o Ministério; virou `queda_em_grupo` por decisão do Julio, porque o nome antigo afirmava uma causa desconhecida.
+- **Passo do Julio, pós-merge, com autorização explícita:** `dbt run` em produção dos quatro marts novos; conferir as quatro consultas do guia (reconstruídas, sem o texto original).
+- **Série por UF começa no primeiro dia gravado em produção** (provavelmente um dia só em 14/12).
+- **Unit tests dbt no yml (T2 do spec):** lacuna formal, desvio aceito; os testes Python com dados reais nas tabelas raw (`test_fct_farmacia_acompanhamento_troca.py`) cobrem os mesmos cenários.
+- **Regra de `trocou_de_sistema`:** compara com o último sistema definido (`horus` ou `si_bnafar`) da série; `ambos_sistemas`, `sem_estoque` e `sistema_nao_informado` no meio do caminho não interrompem a troca (horus, ambos_sistemas, si_bnafar conta como troca), mas passar a `ambos_sistemas` sozinho não conta.
+- **Fim do calendário do alarme:** a data de referência do build (var `farmacia_sus_data_referencia`, padrão `current_date`), então portais que param de gravar coleta caem em `coleta_falhou`.
+
+## Deferred from: implementation of 29-10 (emendas)
+
+- **Régua do ano anterior (recebido por data de pagamento, ano em andamento parcial):** conferida pelo `contador-publico` só por checklist (mesma base nos dois anos, sem soma de estágios, sem limite legal). Sem contador humano, risco aceito; o texto diz que o ano anterior é inteiro quando o atual está em andamento.
+- **Nota sobre emenda de relator:** a notícia do STF antes citada devolve 403 a leitores automáticos e não foi lida nesta rodada. O link passou para o acórdão da ADPF 854 (19/12/2022) na base do Senado (`legis.senado.leg.br/norma/36822451`); a existência e a data foram confirmadas por busca, mas o texto integral do acórdão não foi lido, então a frase foi suavizada para "entre outros motivos por falta de transparência". Ementa do acórdão conferida em 20/12/2026 (revisão da story); voto integral não lido. Sem advogado humano (risco aceito).
+- **Aviso de conferência só como nota da Resposta (desvio do D4):** "o portal não conseguiu comparar estes valores com os da Prefeitura" aparece na Resposta (`emendas-resposta.tsx`) porque afeta a leitura do número; não foi repetido também em "Para fiscalizar", como o D4 pedia, para não dizer a mesma coisa duas vezes na página. Em "Para fiscalizar" ficam "Por que os números não batem" e a nota de conciliação, que explicam os critérios sem repetir o aviso.
+
+## Deferred from: implementation of 29-13 (licitações das cidades sem portal próprio)
+
+- **Régua do ano anterior (quantidade de compras) e aviso de cobertura do ComprasGov:** conferidos pelo `contador-publico` e pelo `editor-cidadao` só por checklist (mesma base nos dois anos, sem soma de valores, sem limite legal, sem veredito; texto sem acusação). Sem advogado nem contador humano, risco aceito; no ano em andamento a tela diz que o ano anterior é inteiro. Nenhuma citação legal nova na tela.
+- **"As 5 maiores" sobre o ano inteiro:** resolvido por decisão do Julio com `getMaioresComprasPncp` (valor > 0, todas as compras do ano, em cache). A tabela completa segue por data, com corte em 500 e aviso. Specs do db (`compras-pncp-maiores.spec.ts` e o `compras-pncp-limite.spec.ts`, que cobre o `getComprasPncp` refatorado) ficaram sem rodar: precisam do 5545, fora do ar; o Julio roda.
+- **Fonte de frescor para o ComprasGov:** `frescor-fontes` não tem fonte para as compras; a Fonte da Resposta é só o `CardRodape` com texto fixo, sem selo de atraso nem "dados até". Cadastrar a fonte toca `packages/db`/seed.
+- **OG de `/licitacoes` em cidade sem provedor:** `opengraph-image.tsx` lê marts municipais e mostra zeros nessas cidades. Follow-up: condicionar o OG à variante (com mockup da Sally se for desenhar).
+- **Busca do topo:** `LicitacoesSearchBar` não existe na variante sem provedor; a tabela de "Para fiscalizar" mantém a busca própria.
+- **Payload duplicado:** até 500 compras serializadas para a tabela mais as 5 da lista; não medido, só otimizar se pesar.
+- **Modal aberto pela tabela de "Para fiscalizar" não atualiza `?compra=` (limitação aceita):** a tabela abre o modal por estado local (`observarUrl=false`) para não ter dois modais; a lista do corpo, que observa a URL, só conhece as 5 maiores e a compra do deep link, então sincronizar a URL a partir da tabela exigiria passar todas as compras à lista. Compartilhar o link de uma compra aberta pela tabela não funciona; pelo corpo funciona.
+- **Ano corrente do loader:** `isCurrentYear` vem de `parseLicitacoesContext` (`new Date().getFullYear()`, como todos os loaders do projeto, que não têm helper de fuso do Brasil). Perto da virada de ano o servidor em UTC pode divergir por horas; igual ao resto do site.
+- **Compra suspensa continua no ranking das maiores** (só anulada e revogada saem): suspensa pode voltar. A tabela completa mostra a situação de todas.
+- **Régua do ano anterior:** agora é `getQuantidadeComprasPncp` (contagem por `portal_slug` e ano), sem trazer a lista inteira.
+

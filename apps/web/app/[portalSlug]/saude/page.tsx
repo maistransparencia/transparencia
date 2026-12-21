@@ -8,6 +8,7 @@ import {
 } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
   fmtCompact,
   fmtDate,
   fmtPercent,
@@ -26,9 +27,9 @@ import {
   FiscalizacaoFederalArea,
   resumirFiscalizacaoFederal,
 } from "@/components/fiscalizacao-federal-area";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
+import { ParaFiscalizarSection } from "@/components/para-fiscalizar-section";
 import { SaudeProducaoSus } from "@/components/saude/saude-producao-sus";
-import { SaudeRedeSus } from "@/components/saude/saude-rede-sus";
 import { SaudeContratacaoSection } from "@/components/saude-contratacao-section";
 import { SaudeHeroSection } from "@/components/saude-hero-section";
 import { SaudeOrigemRecursos } from "@/components/saude-origem-recursos";
@@ -36,8 +37,8 @@ import { cidadeSemProvedorMunicipal } from "@/components/secao-indisponivel";
 import { SectionWithHeader } from "@/components/section-with-header";
 import { TEXTOS_SEM_DADO_NO_ANO } from "@/lib/ano-padrao-secao";
 import {
+  perguntaDaSerie,
   pickTense,
-  tituloDaSerie,
   tituloDoExercicio,
 } from "@/lib/escopo-bloco";
 import { createPortalMetadata } from "@/lib/metadata";
@@ -191,7 +192,7 @@ export default async function SaudePage({
       {!semPortalMunicipal && (
         <section id="o-que-entrou" className="scroll-mt-20 space-y-6">
           <SectionHeader
-            title={tituloDoExercicio("O que entrou", selectedYear)}
+            title={`Quanto entrou no Fundo de Saúde em ${selectedYear}?`}
             description={
               saude.fontesReceita.totalEntrada > 0
                 ? `Em ${selectedYear}, entraram ${fmtCompact(saude.fontesReceita.totalEntrada)} no Fundo Municipal de Saúde. ${saude.fontesReceita.percentualUniaoSus} de cada R$ 100 vêm do Governo Federal. Veja de onde veio cada parte.`
@@ -203,16 +204,14 @@ export default async function SaudePage({
             ano={selectedYear}
           />
           {portalUrl && (
-            <LinhaLeiEFonte
+            <CardRodape
               source={
                 <LeiLink
                   label="Portal da Transparência da Prefeitura"
                   url={portalUrl}
                 />
               }
-              extra={
-                dataColeta ? `Coletado em ${fmtDate(dataColeta)}` : undefined
-              }
+              verifiedOn={dataColeta ? fmtDate(dataColeta) : null}
             />
           )}
         </section>
@@ -222,8 +221,8 @@ export default async function SaudePage({
       {!semPortalMunicipal && (
         <section className="space-y-6">
           <SectionHeader
-            title={tituloDaSerie(
-              "Como mudou ao longo dos anos",
+            title={perguntaDaSerie(
+              "Quanto o Fundo de Saúde gastou a cada ano",
               saude.executionTrend.map((ponto) => ponto.ano),
             )}
             description={`Quanto o Fundo reservou (empenhado) e quanto já pagou em cada ano. Reservar não é pagar: a diferença é o que ainda não saiu do caixa.${
@@ -241,8 +240,6 @@ export default async function SaudePage({
         </section>
       )}
 
-      <SaudeRedeSus rede={redePorMilMoradores} />
-
       <SaudeProducaoSus producao={producaoSus} />
 
       {semPortalMunicipal ? (
@@ -253,12 +250,7 @@ export default async function SaudePage({
           mostrarQuemRecebeu
         />
       ) : (
-        <div id="para-fiscalizar" className="scroll-mt-20 space-y-2">
-          <SectionHeader
-            title="Para fiscalizar"
-            description="Para conferir como o Fundo contrata, fornecedor por fornecedor e emenda por emenda."
-          />
-
+        <ParaFiscalizarSection description="Para conferir como o Fundo contrata, fornecedor por fornecedor e emenda por emenda.">
           {/* Seção 4: Como o Fundo contrata (Novo) */}
           <SaudeContratacaoSection
             portalSlug={portalSlug}
@@ -334,11 +326,17 @@ export default async function SaudePage({
             ano={selectedYear}
             emendasStats={saude.emendasStats}
             portalSlug={portalSlug}
+            titulo={pickTense(
+              isCurrentYear,
+              "Que emendas parlamentares estão destinadas à saúde",
+              "Que emendas parlamentares foram destinadas à saúde",
+            )}
+            tituloEhPergunta
             emendasEstaduais={emendasEstaduais}
             comparacaoReceitaEstadual={comparacaoReceitaEstadual}
             fontes={fontesEmendas}
           />
-        </div>
+        </ParaFiscalizarSection>
       )}
     </div>
   );

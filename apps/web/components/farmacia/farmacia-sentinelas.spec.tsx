@@ -83,7 +83,9 @@ describe("FarmaciaSentinelas", () => {
         totalUnidadesAtivas={5}
       />,
     );
-    expect(screen.getByText("não aparece no estoque")).toBeInTheDocument();
+    expect(
+      screen.getByText("não aparece na lista de estoque"),
+    ).toBeInTheDocument();
     expect(screen.getByText("só em combinação")).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/esgotad|zerad/i);
   });
@@ -103,7 +105,9 @@ describe("FarmaciaSentinelas", () => {
         totalUnidadesAtivas={5}
       />,
     );
-    expect(screen.getByText("não aparece no estoque")).toBeInTheDocument();
+    expect(
+      screen.getByText("não aparece na lista de estoque"),
+    ).toBeInTheDocument();
     expect(screen.getByText(AVISO_RELACIONADO_VALIDO)).toBeInTheDocument();
   });
 
@@ -199,7 +203,9 @@ describe("FarmaciaSentinelas", () => {
       screen.getByRole("button", { name: "Copiar pedido" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Prefeitura de Teste - UF")).toBeInTheDocument();
-    expect(screen.getByText(/não aparece no estoque de /)).toBeInTheDocument();
+    expect(
+      screen.getByText(/não aparece na lista de estoque de /),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Pode prorrogar por mais 10 dias, com justificativa/),
     ).toBeInTheDocument();

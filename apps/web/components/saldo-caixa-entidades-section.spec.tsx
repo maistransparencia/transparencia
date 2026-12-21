@@ -252,7 +252,7 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     expect(screen.queryByText(/29\.138\.342/)).not.toBeInTheDocument();
   });
 
-  it("renderiza o botão ShowYourWorkButton quando portalSlug é fornecido", () => {
+  it("não traz o CSV do caixa: ele fica na linha de Fonte da página", () => {
     render(
       <SaldoCaixaEntidadesSection
         posicaoFinanceira={samplePosicao}
@@ -262,9 +262,22 @@ describe("SaldoCaixaEntidadesSection Component", () => {
     );
 
     expect(
-      screen.getByRole("button", {
-        name: /opções de auditoria/i,
-      }),
+      screen.queryByRole("button", { name: /Baixar o caixa por entidade/ }),
+    ).toBeNull();
+  });
+
+  it("previdência segue com o menu de auditoria no topo", () => {
+    render(
+      <SaldoCaixaEntidadesSection
+        posicaoFinanceira={samplePosicao}
+        ano={2024}
+        portalSlug="porciuncula"
+        scope="previdencia"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /opções de auditoria/i }),
     ).toBeInTheDocument();
   });
 

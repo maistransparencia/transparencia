@@ -12,7 +12,7 @@ export interface FarmaciaAcoesCivicasProps {
   rotuloWhatsApp?: string;
   mensagemCopiado?: string;
   mensagemErro?: string;
-  /** `pedido`: botão principal preenchido e secundário neutro (modal de pedido). */
+  /** `pedido`: botões lado a lado, todos neutros como o card da home (modal e banner de pedido). */
   variante?: "alerta" | "pedido";
   /** Telemetria das ações; recebe só o tipo, nunca o texto copiado. */
   onAcao?: (acao: "copiado" | "copia_falhou" | "whatsapp") => void;
@@ -27,12 +27,12 @@ const BOTAO_BASE =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 font-semibold text-sm transition-colors";
 const BOTOES_CLASS = {
   alerta: {
-    principal: `${BOTAO_BASE} border-danger-text bg-page text-danger-text hover:bg-line2`,
-    secundario: `${BOTAO_BASE} border-danger-text bg-page text-danger-text hover:bg-line2`,
+    principal: `${BOTAO_BASE} border-line bg-page text-ink hover:bg-line2`,
+    secundario: `${BOTAO_BASE} border-line bg-page text-ink hover:bg-line2`,
     copiado: `${BOTAO_BASE} border-ok-text bg-page text-ok-text hover:bg-line2`,
   },
   pedido: {
-    principal: `${BOTAO_BASE} flex-1 border-brand bg-brand text-onink hover:opacity-90`,
+    principal: `${BOTAO_BASE} flex-1 border-line bg-page text-ink hover:bg-line2`,
     secundario: `${BOTAO_BASE} flex-1 border-line bg-page text-ink hover:bg-line2`,
     copiado: `${BOTAO_BASE} flex-1 border-ok-text bg-page text-ok-text hover:bg-line2`,
   },
@@ -42,10 +42,10 @@ export function FarmaciaAcoesCivicas({
   requerimento,
   textoWhatsApp,
   caminhoCompartilhamento,
-  rotuloCopiar = "Copiar Requerimento de Fiscalização",
+  rotuloCopiar = "Copiar pedido de informação",
   rotuloWhatsApp = "Compartilhar no WhatsApp",
-  mensagemCopiado = "Requerimento copiado.",
-  mensagemErro = "Não foi possível copiar o requerimento. Tente novamente.",
+  mensagemCopiado = "Pedido copiado.",
+  mensagemErro = "Não foi possível copiar o pedido. Tente novamente.",
   variante = "alerta",
   onAcao,
 }: FarmaciaAcoesCivicasProps) {

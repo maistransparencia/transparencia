@@ -1,7 +1,7 @@
 fonte,frequencia_esperada,monitoramento,descricao_dados,tolerancia_dias,nome_fonte,url_fonte,esfera_fonte,resposta_vazia_e_suspeita,defasagem_publicacao_dias,aplica_a,descricao_dados_com_divida,prazo_regua_dias
 portal_municipal,diaria,monitorado,os dados do portal de transparência da Prefeitura,4,,,municipal,true,,portal_com_provedor_municipal,,
-farmacia_sus,diaria,monitorado,os remédios disponíveis na farmácia do SUS,4,BNAFAR/Hórus,https://opendatasus.saude.gov.br/dataset/bnafar-posicao-de-estoque,nacional,true,15,todos,,
-farmacia_sus_uf,sob_demanda,nao_monitorado,os sistemas de estoque da farmácia do SUS usados pelos municípios do estado,,BNAFAR/Hórus,https://opendatasus.saude.gov.br/dataset/bnafar-posicao-de-estoque,nacional,false,,todos,,
+farmacia_sus,diaria,monitorado,lista de estoque informada pelas unidades,4,BNAFAR (Ministério da Saúde),https://opendatasus.saude.gov.br/dataset/bnafar-posicao-de-estoque,nacional,true,15,todos,,
+farmacia_sus_uf,sob_demanda,nao_monitorado,os sistemas de estoque da farmácia do SUS usados pelos municípios do estado,,BNAFAR (Ministério da Saúde),https://opendatasus.saude.gov.br/dataset/bnafar-posicao-de-estoque,nacional,false,,todos,,
 pncp,semanal,monitorado,as compras e contratos publicados no portal nacional de contratações,10,PNCP,https://pncp.gov.br,nacional,false,,todos,,
 obrasgov,semanal,monitorado,as obras feitas com dinheiro federal,10,ObrasGov.br,https://dd-publico.serpro.gov.br/extensions/painel/ObrasgovbrIntervencao.html,nacional,false,,todos,,
 tce_estadual,semanal,monitorado,os contratos que a Prefeitura declara ao Tribunal de Contas do Estado,10,TCE-RJ (dados abertos),https://dados.tcerj.tc.br/,estadual,false,,todos,,

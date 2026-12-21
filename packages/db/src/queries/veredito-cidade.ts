@@ -16,6 +16,7 @@ export const TEMAS_VEREDITO = [
   "arrecadacao",
   "despesa",
   "caixa",
+  "licitacoes",
 ] as const;
 
 export type TemaVeredito = (typeof TEMAS_VEREDITO)[number];
@@ -40,6 +41,7 @@ export interface CodigosVereditoPorTema {
   arrecadacao: "arrecadacao_do_ano";
   despesa: "despesa_paga";
   caixa: "caixa_disponivel";
+  licitacoes: "licitacoes_do_ano";
 }
 
 export type CodigoVeredito = CodigosVereditoPorTema[TemaVeredito];
@@ -76,6 +78,7 @@ export interface CalcularVereditosCidadeParams {
   arrecadacao?: boolean;
   despesa?: boolean;
   caixa?: boolean;
+  licitacoes?: boolean;
 }
 
 /** Veredito de um tema antes do grupo: o código só pode ser um dos do tema. */
@@ -195,7 +198,7 @@ const vereditoIdeb = (
 };
 
 const vereditoNeutro = <
-  T extends "emendas" | "arrecadacao" | "despesa" | "caixa",
+  T extends "emendas" | "arrecadacao" | "despesa" | "caixa" | "licitacoes",
 >(
   presente: boolean | undefined,
   codigoVeredito: CodigosVereditoPorTema[T],
@@ -267,6 +270,10 @@ export function calcularVereditosCidade(
     ...entrada(
       "caixa",
       vereditoNeutro<"caixa">(params.caixa, "caixa_disponivel"),
+    ),
+    ...entrada(
+      "licitacoes",
+      vereditoNeutro<"licitacoes">(params.licitacoes, "licitacoes_do_ano"),
     ),
   ];
 }
