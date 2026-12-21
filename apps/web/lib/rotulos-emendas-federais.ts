@@ -18,9 +18,9 @@ const CATEGORIA_FAVORECIDO: Record<CategoriaFavorecidoEmenda, string> = {
   fornecedor: "Empresa ou entidade",
 };
 
-/** Notícia oficial do Supremo Tribunal Federal sobre as emendas de relator (julgamento de 2022). */
+/** Acórdão da ADPF 854 (19/12/2022), publicado na base de legislação do Senado Federal. */
 export const LINK_STF_EMENDA_DE_RELATOR =
-  "https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=499330&ori=1";
+  "https://legis.senado.leg.br/norma/36822451";
 
 /** Texto da ausência de um dado; `ancora` é o trecho de `texto` que vira o link para `href`. */
 export interface TextoAusencia {
@@ -47,8 +47,8 @@ const AUTOR_NAO_REGISTRADO: Record<TipoEmendaFederal, TextoAusencia> = {
   },
   relator: {
     texto:
-      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional por falta de transparência.",
-    ancora: "Supremo Tribunal Federal",
+      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência (acórdão da ADPF 854).",
+    ancora: "acórdão da ADPF 854",
     href: LINK_STF_EMENDA_DE_RELATOR,
   },
 };
@@ -103,18 +103,15 @@ export const nomeExibicaoFavorecido = (
 export const mesEAno = (dataIso: string): string =>
   `${dataIso.slice(5, 7)}/${dataIso.slice(0, 4)}`;
 
-/** Textos do recebido e do pago da União nas emendas federais (página de emendas), num lugar só para a revisão de linguagem. */
+/** Textos do pago da União na Explicação de `/emendas`, num lugar só para a revisão de linguagem. */
 export const TEXTOS_PAGO_DA_UNIAO = {
-  /** Página: o segundo destaque quando a União registra pagamento. */
-  destaquePago: { pergunta: "Quanto a União diz ter pago?" },
-  /** Página: o segundo destaque quando o pago da União é zero (aparece só depois da execução). */
-  destaqueSemPagamento: {
-    pergunta: "A União já registrou pagamento?",
-    valor: "Ainda não",
-    legenda:
-      "A União ainda não registrou pagamento nas emendas da lista. Isso não quer dizer que nada tenha chegado à Prefeitura.",
-  },
-  /** Página: só quando há recebido e pago ao mesmo tempo. */
-  criteriosDiferentes:
-    "Recebido e pago usam critérios diferentes e não se somam.",
+  pergunta: "O que a União registra como pago?",
+  semPagamento:
+    "A União ainda não registrou pagamento nas emendas da lista. Isso não quer dizer que nada tenha chegado à Prefeitura.",
+  /** O pago da União soma todos os anos de cada emenda; o recebido, só o ano escolhido. */
+  criterios:
+    "É outro critério e não se soma ao que chegou à Prefeitura: o valor pode ser R$ 0,00 mesmo com dinheiro já recebido, e em emenda de vários municípios ele nem aparece.",
+  /** Sem nada recebido pela Prefeitura, "mesmo com dinheiro já recebido" não se aplica. */
+  criteriosSemRecebido:
+    "É outro critério, e em emenda de vários municípios o valor nem aparece.",
 } as const;

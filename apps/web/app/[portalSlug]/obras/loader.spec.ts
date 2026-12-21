@@ -7,7 +7,13 @@ import {
   requirePortalSlug,
 } from "./loader";
 
-vi.mock("@transparencia/db", () => ({
+vi.mock("@/lib/frescor-fontes", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/frescor-fontes")>()),
+  loadSourceFreshnessOrEmpty: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@transparencia/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@transparencia/db")>()),
   getPortalConfig: vi.fn(),
   getResumoObrasPorPortal: vi.fn(),
   getObrasPorPortal: vi.fn(),

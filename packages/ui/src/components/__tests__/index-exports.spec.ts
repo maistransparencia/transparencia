@@ -5,7 +5,8 @@ describe("barrel de @transparencia/ui", () => {
   it.each([
     "SectionHeader",
     "ExternalLinkPill",
-    "StatRow",
+    "CountList",
+    "ShareMeter",
     "KPICard",
     "SegmentedButton",
     "Badge",
@@ -14,6 +15,7 @@ describe("barrel de @transparencia/ui", () => {
     "VereditoBadge",
     "ResumoLinha",
     "CardRodape",
+    "LeiLink",
     "BarraSegmentada",
     "AlertBox",
     "CollapsibleSection",

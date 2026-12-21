@@ -125,17 +125,22 @@ describe("SaudePage", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: "Saúde: quanto a Prefeitura aplica e o que a população encontra",
+        name: "Saúde",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "A Prefeitura aplicou o mínimo em saúde em 2024?",
       }),
     ).toBeInTheDocument();
     [
-      "A Prefeitura aplicou o mínimo em saúde em 2024?",
       "De onde veio o dinheiro da saúde em 2024?",
       "Quantos leitos e profissionais o SUS tem hoje?",
       "Tem o meu remédio na Farmácia SUS hoje?",
     ].forEach((pergunta) => {
       expect(
-        screen.getByRole("heading", { level: 3, name: pergunta }),
+        screen.getByRole("heading", { level: 2, name: pergunta }),
       ).toBeInTheDocument();
     });
     expect(screen.getAllByText("Origem").length).toBeGreaterThan(0);
@@ -171,7 +176,7 @@ describe("SaudePage", () => {
       );
     });
     expect(
-      screen.getAllByText(/Coletado em 05\/11\/2026/).length,
+      screen.getAllByText(/verificado em 05\/11\/2026/).length,
     ).toBeGreaterThan(0);
   });
 
@@ -290,7 +295,8 @@ describe("SaudePage", () => {
     expect(links).toContain("https://siops.saude.gov.br/");
     expect(links).toContain("https://apidadosabertos.saude.gov.br/");
     expect(topo.textContent).toMatch(/Lei Complementar 141/);
-    expect(topo.textContent).toMatch(/Coletado em/);
+    expect(topo.textContent).toMatch(/verificado em/);
+    expect(topo.textContent).not.toMatch(/Coletado em|Lei:/);
   });
 
   it("mantém todos os blocos e põe contratação, fornecedores e emendas em Para fiscalizar, recolhidos", async () => {
@@ -311,12 +317,13 @@ describe("SaudePage", () => {
       expect(fiscalizar?.contains(secao)).toBe(true);
       expect(secao?.querySelector("details")?.open).toBe(false);
     });
-    [/^O que entrou em \d{4}$/, /^Como mudou ao longo dos anos/].forEach(
-      (titulo) => {
-        const heading = screen.getByRole("heading", { name: titulo });
-        expect(fiscalizar?.contains(heading)).toBe(false);
-      },
-    );
+    [
+      /^Quanto entrou no Fundo de Saúde em \d{4}\?$/,
+      /^Quanto o Fundo de Saúde gastou a cada ano/,
+    ].forEach((titulo) => {
+      const heading = screen.getByRole("heading", { name: titulo });
+      expect(fiscalizar?.contains(heading)).toBe(false);
+    });
   });
 
   it("não exibe alerta de subexecução quando alertaSubExecucao é falso", async () => {
@@ -499,9 +506,8 @@ describe("SaudePage", () => {
       .map((titulo) => titulo.textContent);
     expect(titulos).toEqual(
       expect.arrayContaining([
-        "O que entrou em 2030",
-        "Como mudou ao longo dos anos (2017–2027)",
-        "Quantos leitos e profissionais de saúde a cidade tem hoje?",
+        "Quanto entrou no Fundo de Saúde em 2030?",
+        "Quanto o Fundo de Saúde gastou a cada ano, de 2017 a 2027?",
         "Quanto atendimento o SUS registra na cidade, de 2017 a 2027?",
         "Quem recebeu o dinheiro da saúde em 2030",
       ]),
@@ -513,7 +519,7 @@ describe("SaudePage", () => {
     ).toBeInTheDocument();
     expect(
       within(retrato).getByRole("heading", {
-        level: 3,
+        level: 2,
         name: "Quantos leitos e profissionais o SUS tem hoje?",
       }),
     ).toBeInTheDocument();
@@ -527,7 +533,8 @@ describe("SaudePage", () => {
       within(exercicio).queryByTestId("saude-destaque-farmacia"),
     ).toBeNull();
     expect(within(retrato).queryByTestId("saude-destaque-origem")).toBeNull();
-    expect(within(exercicio).getByText("Dados de 2030")).toBeInTheDocument();
+    // O eyebrow repete na Resposta e na origem (a origem o esconde só no celular).
+    expect(within(exercicio).getAllByText("Exercício 2030")).toHaveLength(2);
   });
 
   it("mostra a data de coleta no grupo Hoje e o aviso de parcial no grupo do exercício", async () => {
@@ -542,13 +549,97 @@ describe("SaudePage", () => {
 
     expect(
       within(screen.getByTestId("saude-retrato-hoje")).getByText(
-        /^Hoje, não muda com o ano escolhido · coletado em /,
+        /^Hoje, não muda com o ano escolhido · verificado em /,
       ),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByTestId("saude-resumo-destaque")).getByText(
-        /^Dados de 2026 \(parcial, .+\)$/,
+      within(screen.getByTestId("saude-resumo-destaque")).getAllByText(
+        /^Exercício 2026 \(parcial, .+\)$/,
       ),
-    ).toBeInTheDocument();
+    ).toHaveLength(2);
+  });
+
+  it("hero: Resposta, origem, faixa de hoje (rede, farmácia) e Fonte, com um só stat-value-lg", async () => {
+    loadSaudeDataMock.mockResolvedValue(
+      makeRaw({ context: { selectedYear: 2026, isCurrentYear: false } }),
+    );
+
+    const { container } = render(await SaudePage(props));
+
+    const ids = [
+      "saude-minimo-destaque",
+      "saude-destaque-origem",
+      "saude-destaque-rede",
+      "saude-destaque-farmacia",
+    ].map((id) => screen.getByTestId(id));
+    ids.slice(1).forEach((no, indice) => {
+      expect(
+        ids[indice].compareDocumentPosition(no) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+    const hoje = screen.getByTestId("saude-retrato-hoje");
+    expect(within(hoje).getByTestId("saude-destaque-rede")).toHaveClass(
+      "md:col-span-7",
+    );
+    expect(within(hoje).getByTestId("saude-destaque-farmacia")).toHaveClass(
+      "md:col-span-5",
+    );
+    expect(within(hoje).getAllByTestId("card-rodape").at(-1)).toHaveTextContent(
+      "Fonte:",
+    );
+    expect(container.querySelectorAll(".stat-value-lg")).toHaveLength(1);
+  });
+
+  it("sem portal municipal: rede ao lado da Resposta, fora das 4 faixas dela, sem faixa de hoje nem Farmácia", async () => {
+    loadSaudeDataMock.mockResolvedValue(
+      makeRaw({
+        semPortalMunicipal: true,
+        context: { selectedYear: 2026, isCurrentYear: false },
+      }),
+    );
+
+    render(await SaudePage(props));
+
+    const resumo = screen.getByTestId("saude-resumo-destaque");
+    expect(within(resumo).getByTestId("saude-minimo-destaque")).toHaveClass(
+      "md:grid-rows-subgrid",
+    );
+    const rede = within(resumo).getByTestId("saude-destaque-rede");
+    expect(rede).toHaveClass("md:col-span-5", "md:col-start-8", "md:flex-col");
+    expect(rede).not.toHaveClass("md:grid-rows-subgrid");
+    expect(within(resumo).queryByTestId("saude-destaque-origem")).toBeNull();
+    expect(screen.queryByTestId("saude-retrato-hoje")).toBeNull();
+    expect(screen.queryByTestId("saude-destaque-farmacia")).toBeNull();
+    expect(rede).toHaveTextContent("Hoje, não muda com o ano escolhido");
+  });
+
+  it("com portal municipal: a Resposta e a origem dividem as 4 faixas; rede e farmácia dividem as da faixa de hoje", async () => {
+    loadSaudeDataMock.mockResolvedValue(makeRaw());
+
+    render(await SaudePage(props));
+
+    for (const id of [
+      "saude-minimo-destaque",
+      "saude-destaque-origem",
+      "saude-destaque-rede",
+      "saude-destaque-farmacia",
+    ]) {
+      expect(screen.getByTestId(id)).toHaveClass(
+        "md:row-span-4",
+        "md:grid-rows-subgrid",
+      );
+    }
+  });
+
+  it("Para fiscalizar: títulos em pergunta, no tempo certo e com o ano ativo", async () => {
+    loadSaudeDataMock.mockResolvedValue(
+      makeRaw({ context: { selectedYear: 2026, isCurrentYear: false } }),
+    );
+    const { container } = render(await SaudePage(props));
+    expect(container.textContent).toContain("Como o Fundo contratou em 2026?");
+    expect(container.textContent).toContain(
+      "Que emendas parlamentares foram destinadas à saúde em 2026?",
+    );
   });
 });

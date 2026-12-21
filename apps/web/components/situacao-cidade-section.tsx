@@ -1,18 +1,25 @@
-import type { ResumoObrasDTO } from "@transparencia/db";
 import {
-  BarraSegmentada,
+  Badge,
+  fmtCurrency,
+  ShareMeter,
   ThresholdMeter,
   VereditoBadge,
 } from "@transparencia/ui";
 import { ArrowDown, ArrowUp, MapPin } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { SITUACAO_BADGE_VARIANT } from "@/lib/licitacao-situacao-badge";
+import {
+  type LicitacoesHomeModel,
+  TEXTOS_SEM_LICITACAO_PROPRIA,
+} from "@/lib/licitacoes-home";
 import {
   type ApoioMinimoModel,
   type BuildSituacaoCidadeParams,
   buildSituacaoCidadeCards,
   type MedidorPessoalModel,
   ROTULO_SENTIDO,
+  respostaObras,
   type SentidoVariacao,
   type SituacaoCidadeCardModel,
 } from "@/lib/situacao-cidade";
@@ -22,7 +29,7 @@ import {
   tilesAroundCenter,
 } from "@/lib/tile-calc";
 import { MedidorLimite } from "./medidor-limite";
-import type { ObraMiniMapMarker } from "./obras-resumo-card";
+import { BarraSituacaoObras } from "./obras/barra-situacao-obras";
 import { TemaCard } from "./tema-card";
 
 export interface SituacaoCidadeSectionProps extends BuildSituacaoCidadeParams {
@@ -149,6 +156,13 @@ function MiniMapaObras({
   );
 }
 
+export interface ObraMiniMapMarker {
+  id: string;
+  situacao: string;
+  latitude: number;
+  longitude: number;
+}
+
 // Mesmas cores da barra de situação, para o ponto no mapa e a legenda dizerem a mesma coisa.
 const CLASSE_COR_SITUACAO_OBRA: Record<string, string> = {
   concluida: "bg-ok-fill",
@@ -157,35 +171,6 @@ const CLASSE_COR_SITUACAO_OBRA: Record<string, string> = {
   cadastrada: "bg-faint",
   cancelada: "bg-mute3",
 };
-
-function BarraSituacaoObras({ resumo }: { resumo: ResumoObrasDTO }) {
-  // Ordem do ciclo da obra: pronta, andando, parada, sem começar.
-  const segmentos = [
-    { rotulo: "Concluídas", quantidade: resumo.concluidas, tom: "ok" as const },
-    {
-      rotulo: "Em andamento",
-      quantidade: resumo.emExecucao,
-      tom: "brand" as const,
-    },
-    { rotulo: "Paradas", quantidade: resumo.paralisadas, tom: "warn" as const },
-    {
-      rotulo: "Não iniciadas",
-      quantidade: resumo.cadastradas,
-      tom: "faint" as const,
-    },
-    // Só aparece quando existe: obra cancelada é exceção, não etapa do ciclo.
-    ...(resumo.canceladas > 0
-      ? [
-          {
-            rotulo: "Canceladas",
-            quantidade: resumo.canceladas,
-            tom: "mute" as const,
-          },
-        ]
-      : []),
-  ];
-  return <BarraSegmentada label="Obras por situação" segmentos={segmentos} />;
-}
 
 const ICONE_SENTIDO: Record<SentidoVariacao, typeof ArrowUp> = {
   subiu: ArrowUp,
@@ -247,6 +232,62 @@ function BlocoMinimoEducacao({ card }: { card: SituacaoCidadeCardModel }) {
   );
 }
 
+/** Lista das maiores licitações e, abaixo, a régua de compras sem licitação própria. */
+function BlocoLicitacoes({ licitacoes }: { licitacoes: LicitacoesHomeModel }) {
+  return (
+    <div className="space-y-4">
+      {licitacoes.linhas.length > 0 ? (
+        <ul
+          className="divide-line2 border-line2 divide-y border-t"
+          data-testid="licitacoes-home-lista"
+        >
+          {licitacoes.linhas.map((linha) => (
+            <li
+              key={linha.chave}
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 py-3"
+              data-testid="licitacoes-home-linha"
+            >
+              <p
+                className="text-ink col-span-2 line-clamp-2 sm:col-span-1"
+                title={linha.objeto}
+              >
+                {linha.objeto || "—"}
+              </p>
+              <p className="caption">
+                <Badge variant={SITUACAO_BADGE_VARIANT[linha.situacaoCodigo]}>
+                  {linha.situacaoTexto}
+                </Badge>
+              </p>
+              <p className="text-right sm:col-start-2 sm:row-span-2 sm:row-start-1">
+                {linha.valor !== null ? (
+                  <span className="numeric text-ink block font-bold">
+                    {fmtCurrency(linha.valor)}
+                  </span>
+                ) : (
+                  <span className="caption">Não divulgado</span>
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {licitacoes.taxaTexto !== null &&
+      licitacoes.taxaSemLicitacaoPropria !== null ? (
+        <ShareMeter
+          label={TEXTOS_SEM_LICITACAO_PROPRIA.label}
+          value={licitacoes.taxaTexto}
+          share={licitacoes.taxaSemLicitacaoPropria}
+          note={
+            licitacoes.taxaEhEstimativa
+              ? TEXTOS_SEM_LICITACAO_PROPRIA.notaEstimativa
+              : TEXTOS_SEM_LICITACAO_PROPRIA.nota
+          }
+        />
+      ) : null}
+    </div>
+  );
+}
+
 function SituacaoCard({
   card,
   props,
@@ -261,6 +302,12 @@ function SituacaoCard({
       pergunta={card.pergunta}
       selo={card.selo}
       fontes={card.fontes}
+      fonteLinha={card.fonteLinha}
+      leis={
+        card.apoio?.baseLegal && card.apoio.urlBaseLegal
+          ? [{ label: card.apoio.baseLegal, url: card.apoio.urlBaseLegal }]
+          : []
+      }
       href={card.detailUrl}
       rotuloDetalhe={card.rotuloDetalhe}
     >
@@ -286,7 +333,12 @@ function SituacaoCard({
       ) : null}
       {card.area === "obras" && props.resumoObras ? (
         <>
-          <BarraSituacaoObras resumo={props.resumoObras} />
+          <BarraSituacaoObras
+            segmentos={
+              respostaObras({ resumoObras: props.resumoObras, selo: card.selo })
+                .segmentos
+            }
+          />
           {props.obrasCenter && (
             <MiniMapaObras
               markers={props.obrasMarkers ?? []}
@@ -300,6 +352,9 @@ function SituacaoCard({
       {card.notaPeriodo && <p className="caption">{card.notaPeriodo}</p>}
       {card.notaOrigem && <p className="caption">{card.notaOrigem}</p>}
       {card.area === "educacao" ? <BlocoMinimoEducacao card={card} /> : null}
+      {card.licitacoes ? (
+        <BlocoLicitacoes licitacoes={card.licitacoes} />
+      ) : null}
     </TemaCard>
   );
 }

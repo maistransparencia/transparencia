@@ -64,6 +64,8 @@ export interface ResumoCidadeEntrada {
     variacaoAnualPercentual: number | null;
     anoAnterior: number;
   } | null;
+  /** Linha de licitações: o mesmo texto e valor do card; `null` sem licitação e sem compras. */
+  licitacoes: { veredito: string; valor: string } | null;
 }
 
 const arredondarNota = (nota: number): number => Math.round(nota * 10) / 10;
@@ -187,6 +189,7 @@ export function calcularVereditosDaHome(
       !entrada.somenteFederalEstadual && entrada.arrecadacao !== null,
     despesa: !entrada.somenteFederalEstadual && entrada.despesa !== null,
     caixa: caixa !== null,
+    licitacoes: entrada.licitacoes !== null,
   });
 }
 
@@ -280,7 +283,7 @@ const montarLinha = (
           ...base,
           titulo: "Arrecadação",
           href: "#dinheiro-publico",
-          veredito: `${fmtPercent(entrada.arrecadacao.percentualPrevisto, 0)} da previsão do ano`,
+          veredito: `${fmtPercent(entrada.arrecadacao.percentualPrevisto, 1)} da previsão do ano`,
           valor: fmtCompact(entrada.arrecadacao.totalArrecadado),
         }
       );
@@ -290,7 +293,7 @@ const montarLinha = (
           ...base,
           titulo: "Despesa paga",
           href: "#orcamento-pago",
-          veredito: `${fmtPercent(entrada.despesa.percentualPago, 0)} do valor autorizado`,
+          veredito: `${fmtPercent(entrada.despesa.percentualPago, 1)} do valor autorizado`,
           valor: fmtCompact(entrada.despesa.totalPago),
         }
       );
@@ -305,6 +308,16 @@ const montarLinha = (
             entrada.caixa.anoAnterior,
           ),
           valor: fmtCompact(entrada.caixa.totalOficial),
+        }
+      );
+    case "licitacoes":
+      return (
+        entrada.licitacoes && {
+          ...base,
+          titulo: "Licitações e contratos",
+          href: "#licitacoes",
+          veredito: entrada.licitacoes.veredito,
+          valor: entrada.licitacoes.valor,
         }
       );
   }
@@ -325,4 +338,31 @@ export function buildResumoCidade(
         : [];
     },
   );
+}
+
+/** Selo do tema "obras" calculado só com o resumo de obras: o mesmo veredito e texto da linha da home. */
+export function seloDeObras(
+  resumoObras: NonNullable<ResumoCidadeEntrada["resumoObras"]>,
+  anoExercicio: number,
+  anoAtual: number,
+): { tom: ResumoCidadeLinha["tom"]; texto: string } | null {
+  const grupos = buildResumoCidade({
+    anoExercicio,
+    anoAtual,
+    somenteFederalEstadual: false,
+    lrfPessoal: null,
+    resumoObras,
+    minimoSaude: null,
+    minimoEducacao: null,
+    ideb: null,
+    emendasResumo: null,
+    arrecadacao: null,
+    despesa: null,
+    caixa: null,
+    licitacoes: null,
+  });
+  const linha = grupos
+    .flatMap((grupo) => grupo.linhas)
+    .find((item) => item.tema === "obras");
+  return linha ? { tom: linha.tom, texto: linha.veredito } : null;
 }

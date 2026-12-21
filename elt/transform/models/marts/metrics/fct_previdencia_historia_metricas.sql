@@ -110,13 +110,31 @@ despesas_previdencia as (
     group by portal_slug, ano
 ),
 
+pessoal_mes_referencia as (
+    select
+        f.portal_slug,
+        f.ano,
+        f.matricula,
+        f.categoria_regime,
+        f.regime_previdenciario,
+        max(f.mes) over (partition by f.portal_slug, f.ano) as mes_referencia_folha,
+        f.mes
+    from {{ ref('fct_pessoal') }} f
+),
+
 pessoal_previdencia as (
     select
         portal_slug,
         ano,
-        sum(case when categoria_regime in ('efetivo_concurso', 'efetivo_comissao') then 1 else 0 end) as servidores_efetivos,
-        sum(case when categoria_regime in ('comissionado', 'contrato_temporario') then 1 else 0 end) as servidores_temporarios
-    from {{ ref('fct_pessoal') }}
+        max(mes_referencia_folha) as mes_referencia_folha,
+        count(distinct matricula) filter (where categoria_regime in ('efetivo_concurso', 'efetivo_comissao'))
+            + count(*) filter (where matricula is null and categoria_regime in ('efetivo_concurso', 'efetivo_comissao')) as servidores_efetivos,
+        count(distinct matricula) filter (where categoria_regime in ('comissionado', 'contrato_temporario'))
+            + count(*) filter (where matricula is null and categoria_regime in ('comissionado', 'contrato_temporario')) as servidores_temporarios,
+        count(distinct matricula) filter (where regime_previdenciario = 'rpps')
+            + count(*) filter (where matricula is null and regime_previdenciario = 'rpps') as servidores_contribuintes_instituto
+    from pessoal_mes_referencia
+    where mes = mes_referencia_folha
     group by portal_slug, ano
 ),
 
@@ -141,7 +159,9 @@ calculos as (
         d.total_liquidado::numeric(15, 2) as total_liquidado,
         d.total_pago::numeric(15, 2) as total_pago,
         coalesce(p.servidores_efetivos, 0)::integer as servidores_efetivos,
-        coalesce(p.servidores_temporarios, 0)::integer as servidores_temporarios
+        coalesce(p.servidores_temporarios, 0)::integer as servidores_temporarios,
+        coalesce(p.servidores_contribuintes_instituto, 0)::integer as servidores_contribuintes_instituto,
+        p.mes_referencia_folha::integer as mes_referencia_folha
     from despesas_previdencia d
     left join pessoal_previdencia p
         on d.portal_slug = p.portal_slug
@@ -165,5 +185,7 @@ select
     total_liquidado,
     total_pago,
     servidores_efetivos,
-    servidores_temporarios
+    servidores_temporarios,
+    servidores_contribuintes_instituto,
+    mes_referencia_folha
 from calculos

@@ -5,10 +5,7 @@ export type AreaEmendaEstadual = (typeof AREAS_EMENDA_ESTADUAL)[number];
 
 /** Para onde vai o dinheiro, pela modalidade da emenda. */
 export type DestinoEmendaEstadual =
-  | "chega_prefeitura"
-  | "estado_executa"
-  | "organizacao"
-  | "nao_identificado";
+  "chega_prefeitura" | "estado_executa" | "organizacao" | "nao_identificado";
 
 interface ModalidadeRotulo {
   rotulo: string;

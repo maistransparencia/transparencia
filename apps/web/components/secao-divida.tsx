@@ -44,20 +44,24 @@ function DetalhesDivida({ detalhes }: { detalhes: DetalhesDividaModel }) {
           ))}
         </tbody>
       </table>
-      {detalhes.avisoCaixa && <p className="caption">{detalhes.avisoCaixa}</p>}
-      {detalhes.percentualReceitaTexto && (
-        <p className="caption">{detalhes.percentualReceitaTexto}</p>
-      )}
-      {detalhes.linkDefinicao && (
-        <a
-          href={detalhes.linkDefinicao.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`caption ${CLASSE_LINK_LEI}`}
-        >
-          {detalhes.linkDefinicao.texto}
-        </a>
-      )}
+      <div className="space-y-1">
+        {detalhes.avisoCaixa && (
+          <p className="caption">{detalhes.avisoCaixa}</p>
+        )}
+        {detalhes.percentualReceitaTexto && (
+          <p className="caption">{detalhes.percentualReceitaTexto}</p>
+        )}
+        {detalhes.linkDefinicao && (
+          <a
+            href={detalhes.linkDefinicao.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`caption block ${CLASSE_LINK_LEI}`}
+          >
+            {detalhes.linkDefinicao.texto}
+          </a>
+        )}
+      </div>
     </CollapsibleSection>
   );
 }
@@ -90,25 +94,27 @@ export function SecaoDivida({ divida }: { divida: LrfDividaEntrada | null }) {
         )}
       </div>
       {secao.medidor && <MedidorLimite medidor={secao.medidor} />}
-      {secao.notaPercentual && (
-        <p className="caption">{secao.notaPercentual}</p>
-      )}
-      {secao.notas.map((nota) => (
-        <p key={nota} className="caption">
-          {nota}
-        </p>
-      ))}
-      {secao.links.map((link) => (
-        <a
-          key={link.url}
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`caption block ${CLASSE_LINK_LEI}`}
-        >
-          {link.texto}
-        </a>
-      ))}
+      <div className="space-y-1">
+        {secao.notaPercentual && (
+          <p className="caption">{secao.notaPercentual}</p>
+        )}
+        {secao.notas.map((nota) => (
+          <p key={nota} className="caption">
+            {nota}
+          </p>
+        ))}
+        {secao.links.map((link) => (
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`caption block ${CLASSE_LINK_LEI}`}
+          >
+            {link.texto}
+          </a>
+        ))}
+      </div>
       {secao.detalhes && <DetalhesDivida detalhes={secao.detalhes} />}
     </section>
   );

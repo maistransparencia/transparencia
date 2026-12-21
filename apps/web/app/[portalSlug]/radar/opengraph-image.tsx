@@ -51,37 +51,37 @@ export default async function Image({
 
     const metrics: OGMetricItem[] = [
       {
-        label: "Total de Alertas",
+        label: "Total de avisos",
         value: String(totalAlertas),
         detail: "Histórico consolidado",
         variant: totalAlertas > 0 ? "warning" : "success",
       },
       {
-        label: "Alertas Críticos",
+        label: "Atenção especial",
         value: String(criticosCount),
-        detail: "Prioridade máxima",
+        detail: "Para conferir primeiro",
         variant: criticosCount > 0 ? "danger" : "default",
       },
       {
-        label: "Alertas de Atenção",
+        label: "Atenção",
         value: String(altosCount),
-        detail: "Desvios relevantes",
+        detail: "Para acompanhar",
         variant: "default",
       },
       {
-        label: "Exercícios com Alertas",
+        label: "Anos com avisos",
         value: String(anosCount),
-        detail: "Anos com ocorrências",
+        detail: "Desde o início da série",
         variant: "default",
       },
     ];
 
-    const badgeText = criticosCount > 0 ? "🚨 Alerta Crítico" : "Radar Cívico";
+    const badgeText = criticosCount > 0 ? "Atenção especial" : "Radar Cívico";
     const subtitle = (() => {
       if (criticosCount > 0) {
-        return `${criticosCount} anomalia(s) de severidade crítica identificada(s) nas contas municipais`;
+        return `${criticosCount} ${criticosCount === 1 ? "aviso" : "avisos"} de atenção especial nas contas da Prefeitura`;
       }
-      return "Histórico Consolidado de Controle Social e Alertas Fiscais";
+      return "Valores que fugiram do padrão da própria cidade";
     })();
 
     return new ImageResponse(
@@ -112,7 +112,7 @@ export default async function Image({
       <OGCardTemplate
         portalDisplayName="Portal da Transparência"
         pageTitle="Radar Cívico Municipal"
-        subtitle="Histórico de Alertas e Controle Social"
+        subtitle="Avisos sobre as contas da Prefeitura"
         badgeText="Radar Cívico"
         metrics={[
           {

@@ -42,7 +42,7 @@ const samplePosicao: SiconfiPosicaoFinanceiraDTO = {
 };
 
 describe("PrevidenciaSaldoCaixaCard", () => {
-  it("renderiza cabeçalho, selo de segregação constitucional com link para CF art. 167, XI e valores do RPPS", () => {
+  it("pergunta se o instituto tem dinheiro guardado e mostra o saldo e o mês", () => {
     render(
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={samplePosicao}
@@ -53,61 +53,70 @@ describe("PrevidenciaSaldoCaixaCard", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: /quanto o fundo de aposentadoria (tem|tinha) em caixa e aplicado em/i,
+        name: "O instituto tem dinheiro guardado?",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/segregado do caixa geral do município/i),
-    ).toBeInTheDocument();
-
-    const legalLink = screen.getByRole("link", { name: /CF art\. 167, XI/i });
-    expect(legalLink).toBeInTheDocument();
-    expect(legalLink).toHaveAttribute(
-      "href",
-      "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art167",
-    );
-    expect(legalLink).toHaveAttribute("target", "_blank");
-    expect(legalLink).toHaveAttribute("rel", "noopener noreferrer");
-
-    expect(screen.getByText("Total em Caixa e Aplicações")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Recursos Vinculados \(RPPS\)/i),
-    ).toBeInTheDocument();
     expect(screen.getByText("R$ 8,5 mi")).toBeInTheDocument();
-    expect(screen.getByText("+13.3% vs. 2023")).toBeInTheDocument();
-    expect(screen.getByText("SICONFI")).toBeInTheDocument();
+    expect(screen.getByText(/Em relação a 2023: \+13.3%/)).toBeInTheDocument();
     expect(screen.getByText(/posição:\s*dezembro\/2024/i)).toBeInTheDocument();
   });
 
-  it("a legenda segue a ordem e a cor dos segmentos da barra: livres primeiro", () => {
+  it("diz que o dinheiro é só das aposentadorias, com link para a Lei 9.717/1998, e sem barra livres x vinculados", () => {
     render(
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={samplePosicao}
         ano={2024}
       />,
     );
-    const barra = screen.getByRole("progressbar");
-    expect(barra).toHaveClass("gap-0.5");
-    const [segmentoLivre, segmentoVinculado] = Array.from(barra.children);
-    const rotuloLivres = screen.getByText(/Recursos Ordinários \/ Livres/);
-    const rotuloVinculados = screen.getByText(/Recursos Vinculados \(RPPS\)/);
-    // Na legenda, o rótulo dos livres vem antes do dos vinculados, como na barra.
-    expect(
-      rotuloLivres.compareDocumentPosition(rotuloVinculados) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    // E cada um leva a cor do seu segmento.
-    expect(rotuloLivres.previousElementSibling?.className).toContain(
-      segmentoLivre.className
-        .split(" ")
-        .find((c) => c.startsWith("bg-") && c !== "bg-track"),
+
+    const lei = screen.getByRole("link", {
+      name: /Lei 9\.717\/1998, art\. 1º, III/,
+    });
+    expect(lei).toHaveAttribute(
+      "href",
+      "https://www.planalto.gov.br/ccivil_03/leis/l9717.htm#art1iii",
     );
-    expect(rotuloVinculados.previousElementSibling?.className).toContain(
-      segmentoVinculado.className.split(" ").find((c) => c.startsWith("bg-")),
-    );
+    expect(screen.queryByText(/livres/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
-  it("renderiza variação percentual anual negativa corretamente", () => {
+  it("oferece o CSV como ação da linha de Fonte, não como menu", () => {
+    render(
+      <PrevidenciaSaldoCaixaCard
+        posicaoFinanceira={samplePosicao}
+        ano={2024}
+        portalSlug="porciuncula-rj"
+        fonte={{ source: "Siconfi", verifiedOn: "12/11/2026" }}
+      />,
+    );
+
+    const rodape = screen.getByTestId("card-rodape");
+    expect(rodape).toHaveTextContent("Fonte: Siconfi");
+    const csv = screen.getByRole("button", {
+      name: /Baixar o caixa do instituto de 2024/,
+    });
+    expect(rodape).toContainElement(csv);
+    expect(rodape).toHaveClass("border-t");
+    expect(
+      screen.queryByRole("button", { name: /opções|menu/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem portalSlug mostra só a Fonte, sem CSV", () => {
+    render(
+      <PrevidenciaSaldoCaixaCard
+        posicaoFinanceira={samplePosicao}
+        ano={2024}
+        fonte={{ source: "Siconfi" }}
+      />,
+    );
+    expect(screen.getByText("Fonte: Siconfi")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Baixar/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renderiza variação percentual anual negativa", () => {
     const posicaoQueda: SiconfiPosicaoFinanceiraDTO = {
       ...samplePosicao,
       previdencia: [
@@ -121,12 +130,10 @@ describe("PrevidenciaSaldoCaixaCard", () => {
     render(
       <PrevidenciaSaldoCaixaCard posicaoFinanceira={posicaoQueda} ano={2024} />,
     );
-    expect(screen.getAllByText("-8.5% vs. 2023").length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(screen.getByText(/Em relação a 2023: -8.5%/)).toBeInTheDocument();
   });
 
-  it("renderiza alerta de saldo a descoberto quando saldoDescobertoFlag for verdadeiro", () => {
+  it("trata saldo a descoberto como motivo para perguntar, sem acusar", () => {
     const posicaoComDescoberto: SiconfiPosicaoFinanceiraDTO = {
       ...samplePosicao,
       previdencia: [
@@ -142,21 +149,27 @@ describe("PrevidenciaSaldoCaixaCard", () => {
       <PrevidenciaSaldoCaixaCard
         posicaoFinanceira={posicaoComDescoberto}
         ano={2024}
+        previdenciaSigla="NATPREVI"
       />,
     );
 
     expect(
-      screen.getByText(/Aviso de Insuficiência Financeira no RPPS/i),
+      screen.getByText(/Em contas do NATPREVI, as saídas passaram/),
     ).toBeInTheDocument();
+    expect(screen.getByText(/não prova de erro/)).toBeInTheDocument();
   });
 
-  it("renderiza fallback pedagógico quando posicaoFinanceira for nula ou não tiver previdência", () => {
+  it("sem posição diz a causa e mantém a pergunta, sem R$ 0", () => {
     render(<PrevidenciaSaldoCaixaCard posicaoFinanceira={null} ano={2024} />);
 
     expect(
-      screen.getByText(
-        /aguardando homologação da remessa msc pelo tesouro nacional para o fundo previdenciário em 2024/i,
-      ),
+      screen.getByRole("heading", {
+        name: "O instituto tem dinheiro guardado?",
+      }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/o Tesouro Nacional não homologou o envio/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/R\$/)).not.toBeInTheDocument();
   });
 });

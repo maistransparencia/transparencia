@@ -10,7 +10,7 @@ import {
 import { ArrowRight, ChevronDown, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import posthog from "posthog-js";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { urlLegislacao } from "@/lib/constants/legislacao";
 import { FarmaciaAcoesCivicas } from "./farmacia-acoes-civicas";
 import { FarmaciaDisponibilidadeUnidades } from "./farmacia-disponibilidade-unidades";
@@ -51,6 +51,8 @@ export interface FarmaciaSentinelasProps {
   essenciais: FarmaciaSentinelaItem[];
   categorias: { codigo: string; rotulo: string }[];
   totalUnidadesAtivas: number;
+  /** Resumo do bloco (essenciais na lista), logo abaixo do título. */
+  resumo?: ReactNode;
 }
 
 function rotuloDoStatus(item: FarmaciaSentinelaItem): string {
@@ -58,7 +60,7 @@ function rotuloDoStatus(item: FarmaciaSentinelaItem): string {
     return item.rotuloSituacao;
   }
   if (item.status === "somente_combinacao") return "só em combinação";
-  return "não aparece no estoque";
+  return "não aparece na lista de estoque";
 }
 
 function RotuloDisponibilidade({
@@ -245,7 +247,7 @@ export function PedidoEsclarecimento({
         isOpen={aberto}
         onClose={fechar}
         title="Pedir esclarecimento"
-        subtitle={`${item.nomePrincipioAtivo} · ${item.rotuloSituacao ?? `não aparece no estoque${item.pedido.dataEstoque ? ` de ${fmtDate(item.pedido.dataEstoque)}` : ""}`}`}
+        subtitle={`${item.nomePrincipioAtivo} · ${item.rotuloSituacao ?? `não aparece na lista de estoque${item.pedido.dataEstoque ? ` de ${fmtDate(item.pedido.dataEstoque)}` : ""}`}`}
         subtitleClassName="line-clamp-2"
         badge={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -275,6 +277,7 @@ export function FarmaciaSentinelas({
   essenciais,
   categorias,
   totalUnidadesAtivas,
+  resumo,
 }: FarmaciaSentinelasProps) {
   const [categoria, setCategoria] = useState<string | null>(null);
 
@@ -288,15 +291,18 @@ export function FarmaciaSentinelas({
     <section aria-labelledby="farmacia-sentinelas-titulo">
       <div className="space-y-1">
         <SectionHeader
-          title="Remédios essenciais"
+          title="Os remédios essenciais aparecem na lista de estoque?"
           description={
             <>
               Em quantas das {fmtNumber(totalUnidadesAtivas)} unidades cada
-              remédio da lista nacional aparece no estoque. Clique para buscar.
+              remédio da lista nacional aparece na lista de estoque. Clique para
+              buscar.
             </>
           }
         />
       </div>
+
+      {resumo}
 
       <details className="group">
         <summary className="hover:text-ink flex min-h-11 cursor-pointer items-center gap-1 text-xs font-medium select-none">

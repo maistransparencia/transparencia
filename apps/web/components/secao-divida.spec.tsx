@@ -40,7 +40,7 @@ describe("SecaoDivida", () => {
       screen.getByRole("link", { name: /Res\. SF 40\/2001 art\. 3º II/ }),
     ).toHaveAttribute("target", "_blank");
     expect(
-      screen.getByText(/O percentual é cálculo nosso/),
+      screen.getByText(/Cálculo nosso: a dívida, já descontados/),
     ).toBeInTheDocument();
   });
 

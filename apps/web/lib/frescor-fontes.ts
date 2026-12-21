@@ -1,12 +1,14 @@
 import { type FrescorFonteDTO, getFrescorFontes } from "@transparencia/db";
 
-export interface SeloFonteViewModel {
+export interface FonteDaPaginaViewModel {
   descricao: string;
   /** Data da última coleta já formatada em pt-BR; nula quando a fonte não é monitorada. */
   dataVerificacao: string | null;
   /** Até quando vão os números da fonte, em linguagem comum; nulo quando a fonte não traz período. */
   dadosAte: string | null;
   aviso: string | null;
+  /** Peso do aviso: `grave` só para coleta atrasada por mais de 2 ciclos (calculado em `@transparencia/db`); os demais avisos são `leve`. Nulo sem aviso. */
+  gravidadeAviso: "leve" | "grave" | null;
   href: string;
 }
 
@@ -125,7 +127,7 @@ export function textoDadosAte(
 ): string {
   if (dadosAte) return dadosAte;
   if (dataVerificacao) {
-    return `Coletado em ${dataVerificacao}; a fonte não informa até que mês vão os dados`;
+    return `Verificado em ${dataVerificacao}; a fonte não informa até que mês vão os dados`;
   }
   return "Ainda não disponível";
 }
@@ -147,7 +149,7 @@ export function buildSourceSeal(
   frescor: FrescorFonteDTO[],
   fonte: string,
   portalSlug: string,
-): SeloFonteViewModel | null {
+): FonteDaPaginaViewModel | null {
   const linha = frescor.find((item) => item.fonte === fonte);
   if (!linha) return null;
   const dataVerificacao = formatVerificationDate(linha.ultimaColetaEm);
@@ -155,13 +157,22 @@ export function buildSourceSeal(
     linha.periodoMaisRecente,
     linha.granularidadePeriodo,
   );
+  const aviso =
+    warningForStatus(linha.situacao, dataVerificacao) ??
+    warningForDataStatus(linha.situacaoDado, dadosAte);
+  const gravidadeAviso = (() => {
+    if (!aviso) return null;
+    return linha.situacao === "coleta_atrasada" &&
+      linha.gravidadeAtraso === "grave"
+      ? "grave"
+      : "leve";
+  })();
   return {
     descricao: linha.descricaoDados,
     dataVerificacao,
     dadosAte,
-    aviso:
-      warningForStatus(linha.situacao, dataVerificacao) ??
-      warningForDataStatus(linha.situacaoDado, dadosAte),
+    aviso,
+    gravidadeAviso,
     href: `/${portalSlug}/como-atualizamos`,
   };
 }

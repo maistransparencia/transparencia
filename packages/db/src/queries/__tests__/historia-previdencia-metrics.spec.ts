@@ -46,6 +46,8 @@ describe("historia-previdencia-metrics (módulo canônico)", () => {
         totalPago: 650000,
         servidoresEfetivos: 120,
         servidoresTemporarios: 15,
+        servidoresContribuintesInstituto: 118,
+        mesReferenciaFolha: 12,
       });
 
       const resA = await getHistoriaPrevidenciaMetrics(PORTAL_A, 2025);
@@ -55,6 +57,8 @@ describe("historia-previdencia-metrics (módulo canônico)", () => {
       expect(resA?.totalAporteExigido).toBe(500000);
       expect(resA?.taxaAdimplenciaAporte).toBe(90);
       expect(resA?.romboPatronalNaoRepassado).toBe(50000);
+      expect(resA?.servidoresContribuintesInstituto).toBe(118);
+      expect(resA?.mesReferenciaFolha).toBe(12);
       expect(resA?.previdenciaHistoriaId).toBeDefined();
 
       // Isolamento: PORTAL_B deve ser null

@@ -582,7 +582,6 @@ describe("VisaoGeralPage", () => {
       "components/pipeline-execucao.tsx",
       "components/saldo-caixa-resumo-card.tsx",
       "components/cards-secundarios-visao-geral.tsx",
-      "components/obras-resumo-card.tsx",
       "components/educacao-resumo-card.tsx",
       "components/farmacia/farmacia-resumo-card.tsx",
     ];

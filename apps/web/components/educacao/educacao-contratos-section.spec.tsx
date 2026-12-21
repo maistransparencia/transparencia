@@ -131,9 +131,11 @@ describe("EducacaoContratosSection - cards por categoria", () => {
     expect(card.className).not.toMatch(/rounded/);
   });
 
-  it("as leis ficam numa linha Leis: com link oficial, fora da frase da descrição", () => {
+  it("as leis ficam na linha de fonte, abertas por Base legal:, com link oficial, fora da frase da descrição", () => {
     renderSecao(contratos);
-    const secao = screen.getByRole("region", { name: "Como o Fundo contrata" });
+    const secao = screen.getByRole("region", {
+      name: "Que serviços a educação tem contratados",
+    });
     const lei = within(secao).getByRole("link", {
       name: /Lei nº 11.947\/2009/,
     });
@@ -141,7 +143,8 @@ describe("EducacaoContratosSection - cards por categoria", () => {
     expect(lei).toHaveAttribute("rel", "noopener noreferrer");
     expect(lei.closest("header")).toBeNull();
     const linha = lei.closest("p") as HTMLElement;
-    expect(linha.textContent).toMatch(/^Leis:/);
+    expect(linha.textContent).toMatch(/^Base legal: Lei 11.947\/2009/);
+    expect(linha.textContent).not.toMatch(/Leis?:/);
     expect(linha.closest("section")).toHaveAttribute(
       "id",
       "contratos-educacao",

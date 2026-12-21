@@ -1,6 +1,7 @@
-import { Badge, type BadgeVariant } from "@transparencia/ui";
+import { Badge, type BadgeVariant, CardRodape } from "@transparencia/ui";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { LeiLink } from "@/components/lei-e-fonte";
 import type { FonteOficial } from "@/lib/constants/fontes-oficiais";
 
 export type DestaqueTom = "positivo" | "atencao" | "alerta" | "neutro";
@@ -77,22 +78,12 @@ export function DestaqueLinha({
           </div>
           <p className="text-mute2 mt-0.5 text-xs leading-snug sm:text-sm">
             {contexto}
-            {fonte && (
-              <>
-                {" "}
-                Fonte:{" "}
-                <a
-                  href={fonte.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-ink font-medium underline underline-offset-2"
-                >
-                  {fonte.nome}
-                </a>
-                .
-              </>
-            )}
           </p>
+          {fonte && (
+            <CardRodape
+              source={<LeiLink label={fonte.nome} url={fonte.url} />}
+            />
+          )}
         </div>
       </div>
       {(dado || acao) && (

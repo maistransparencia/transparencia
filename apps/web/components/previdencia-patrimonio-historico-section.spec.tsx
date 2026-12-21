@@ -74,34 +74,11 @@ const mockResumo: PrevidenciaPatrimonioHistoricoResumo = {
     romboPatronalNaoRepassado: 150000,
     deficitMedioMensal: 12500,
     hasRetencaoPatronal: true,
-    servidoresEfetivos: 420,
-    servidoresTemporariosComissionados: 180,
-    razaoTemporariosEfetivosPct: 42.86,
   },
 };
 
 describe("PrevidenciaPatrimonioHistoricoSection", () => {
-  it("renderiza o cabeçalho e os 3 KPI cards de pico, patrimônio atual e queima média", () => {
-    render(
-      <PrevidenciaPatrimonioHistoricoSection
-        resumo={mockResumo}
-        selectedYear={2026}
-      />,
-    );
-
-    expect(
-      screen.getByText(
-        "Evolução do Patrimônio Financeiro da Previdência (2021–2026)",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getAllByText("Pico Histórico").length).toBeGreaterThanOrEqual(
-      1,
-    );
-    expect(screen.getByText("Patrimônio atual")).toBeInTheDocument();
-    expect(screen.getByText("Queima média anual")).toBeInTheDocument();
-  });
-
-  it("renderiza os 3 cards do diagnóstico de causas estruturais com links para legislação oficial", () => {
+  it("pergunta se o dinheiro guardado cresce ou diminui, com o intervalo da série e sem acusação", () => {
     render(
       <PrevidenciaPatrimonioHistoricoSection
         resumo={mockResumo}
@@ -111,36 +88,40 @@ describe("PrevidenciaPatrimonioHistoricoSection", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "Diagnóstico de Sustentabilidade e Riscos Estruturais do RPPS",
+        name: "O dinheiro guardado está crescendo ou diminuindo?",
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "1. Déficit Atuarial e Aportes" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "2. Cota Patronal em Atraso" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "3. Diluição da Base de Efetivos" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^2021–2026:/)).toBeInTheDocument();
+    expect(screen.getByText(/Uma queda não prova erro/)).toBeInTheDocument();
+    expect(screen.getByText("Maior valor guardado")).toBeInTheDocument();
+    expect(screen.getByText("Último valor")).toBeInTheDocument();
+    expect(screen.getByText("Variação média por ano")).toBeInTheDocument();
+    expect(screen.queryByText(/queima/i)).not.toBeInTheDocument();
+  });
 
-    const lei9717Link = screen.getByRole("link", {
-      name: /Lei nº 9\.717\/1998/i,
-    });
-    expect(lei9717Link).toBeInTheDocument();
-    expect(lei9717Link).toHaveAttribute(
-      "href",
-      "https://www.planalto.gov.br/ccivil_03/leis/l9717.htm",
+  it("não traz mais o diagnóstico das causas, que fica em Para fiscalizar", () => {
+    const { container } = render(
+      <PrevidenciaPatrimonioHistoricoSection
+        resumo={mockResumo}
+        selectedYear={2026}
+      />,
     );
 
-    const art40Links = screen.getAllByRole("link", {
-      name: /Art\. 40 da CF\/88/i,
-    });
-    expect(art40Links.length).toBeGreaterThanOrEqual(1);
-    expect(art40Links[0]).toHaveAttribute(
-      "href",
-      "https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm#art40",
+    expect(container.querySelector("#patrimonio")).toBeInTheDocument();
+    expect(container.querySelector("#atuarial, #patronal")).toBeNull();
+    expect(screen.queryByText(/Diagnóstico/)).not.toBeInTheDocument();
+  });
+
+  it("renderiza a linha de fonte recebida no fim do bloco", () => {
+    render(
+      <PrevidenciaPatrimonioHistoricoSection
+        resumo={mockResumo}
+        selectedYear={2026}
+        rodape={<p>Fonte: Siconfi</p>}
+      />,
     );
+
+    expect(screen.getByText("Fonte: Siconfi")).toBeInTheDocument();
   });
 
   it("renderiza o banner de transparência metodológica com anos dinâmicos quando há inconsistência", () => {

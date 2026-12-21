@@ -8,6 +8,14 @@ import {
   getSiconfiPosicaoFinanceira,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
+import {
+  buildSourceSeal,
+  loadSourceFreshnessOrEmpty,
+} from "@/lib/frescor-fontes";
+import { respostaPrevidencia } from "@/lib/situacao-cidade";
+
+export const FONTE_PREVIDENCIA = "portal_municipal";
+export const FONTE_CAIXA_PREVIDENCIA = "siconfi_msc";
 
 export interface PrevidenciaSearchParams {
   ano?: string;
@@ -30,6 +38,50 @@ export function parsePrevidenciaContext(
   return {
     selectedYear,
     isCurrentYear: selectedYear === currentYear,
+  };
+}
+
+export interface ContribuintesInstituto {
+  ano: number;
+  total: number;
+  mesReferencia: number;
+  /** Folha do ano anterior, quando existe, para a régua de comparação. */
+  anoAnterior: { ano: number; total: number; mesReferencia: number } | null;
+}
+
+type MetricasContribuintes = {
+  servidoresContribuintesInstituto: number;
+  mesReferenciaFolha: number | null;
+} | null;
+
+/** Sem folha no ano ou sem ninguém no regime próprio, não há bloco (devolve null). */
+export function contribuintesDoInstituto(
+  ano: number,
+  atual: MetricasContribuintes,
+  anterior: MetricasContribuintes,
+): ContribuintesInstituto | null {
+  if (
+    !atual ||
+    atual.servidoresContribuintesInstituto <= 0 ||
+    atual.mesReferenciaFolha === null
+  ) {
+    return null;
+  }
+  const anoAnterior =
+    anterior &&
+    anterior.servidoresContribuintesInstituto > 0 &&
+    anterior.mesReferenciaFolha !== null
+      ? {
+          ano: ano - 1,
+          total: anterior.servidoresContribuintesInstituto,
+          mesReferencia: anterior.mesReferenciaFolha,
+        }
+      : null;
+  return {
+    ano,
+    total: atual.servidoresContribuintesInstituto,
+    mesReferencia: atual.mesReferenciaFolha,
+    anoAnterior,
   };
 }
 
@@ -56,6 +108,8 @@ async function fetchRawPrevidenciaData(
     cadprevParcelamentos,
     portalConfig,
     posicaoFinanceira,
+    frescorFontes,
+    previdenciaAnoAnterior,
   ] = await Promise.all([
     getHistoriaPrevidenciaMetrics(tenantSlug, context.selectedYear),
     getPrevidenciaEntidadesMetrics(tenantSlug, context.selectedYear),
@@ -64,6 +118,8 @@ async function fetchRawPrevidenciaData(
     getPrevidenciaCadprevMetrics(tenantSlug, context.selectedYear),
     getPortalConfig(tenantSlug),
     getSiconfiPosicaoFinanceira(tenantSlug, context.selectedYear),
+    loadSourceFreshnessOrEmpty(tenantSlug),
+    getHistoriaPrevidenciaMetrics(tenantSlug, context.selectedYear - 1),
   ]);
 
   const totalEmpenhado = previdenciaMetrics?.totalEmpenhado ?? 0;
@@ -79,8 +135,6 @@ async function fetchRawPrevidenciaData(
   const totalAmortizacaoDivida =
     previdenciaMetrics?.totalAmortizacaoDivida ?? 0;
   const totalCaspPlanoSaude = previdenciaMetrics?.totalCaspPlanoSaude ?? 0;
-  const servidoresEfetivos = previdenciaMetrics?.servidoresEfetivos ?? 0;
-  const servidoresTemporarios = previdenciaMetrics?.servidoresTemporarios ?? 0;
 
   const romboAporteNaoRepassado = Math.max(
     0,
@@ -144,14 +198,16 @@ async function fetchRawPrevidenciaData(
       deficitMedioMensal,
       totalAmortizacaoDivida,
       variacaoAmortizacaoPct,
-      servidoresEfetivos,
-      servidoresTemporariosComissionados: servidoresTemporarios,
-      razaoTemporariosEfetivosPct:
-        servidoresEfetivos > 0
-          ? (servidoresTemporarios / servidoresEfetivos) * 100
-          : 0,
     },
   };
+
+  const contribuintesInstituto = contribuintesDoInstituto(
+    context.selectedYear,
+    previdenciaMetrics,
+    previdenciaAnoAnterior,
+  );
+
+  const siglaInstituto = portalConfig?.previdencia?.sigla?.trim() || "RPPS";
 
   return {
     context,
@@ -159,6 +215,28 @@ async function fetchRawPrevidenciaData(
     previdencia,
     caprem: previdencia,
     posicaoFinanceira,
+    contribuintesInstituto,
+    /** Calculada aqui, no servidor: o view-model é importado por componente de cliente. */
+    resposta: respostaPrevidencia({
+      escopo: "aporte",
+      selectedYear: context.selectedYear,
+      isCurrentYear: context.isCurrentYear,
+      siglaInstituto,
+      totalAporteExigido,
+      totalAporteQuitado,
+      totalPago,
+      totalPagoAnoAnterior:
+        (previdenciaAnoAnterior?.totalPago ?? 0) > 0
+          ? (previdenciaAnoAnterior?.totalPago ?? null)
+          : null,
+    }),
+    seloFonte: buildSourceSeal(frescorFontes, FONTE_PREVIDENCIA, tenantSlug),
+    seloCaixa: buildSourceSeal(
+      frescorFontes,
+      FONTE_CAIXA_PREVIDENCIA,
+      tenantSlug,
+    ),
+    portalSlug: tenantSlug,
   };
 }
 

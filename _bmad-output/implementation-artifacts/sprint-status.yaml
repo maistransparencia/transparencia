@@ -42,7 +42,7 @@
 # - Retrospective appends its action items to action_items; sprint-status surfaces open ones
 
 generated: 2026-08-04T22:50:52-03:00
-last_updated: 2026-12-02
+last_updated: 2026-12-11
 project: transparencia
 project_key: NOKEY
 tracking_system: file-system
@@ -335,6 +335,27 @@ development_status:
   28-22-licitacao-derivada-dos-empenhos: done
   28-23-empenhos-do-processo-e-link-pncp-com-municipio: done
   epic-28-retrospective: optional
+
+  epic-29: in-progress
+  29-1-contrato-da-anatomia-e-piloto-em-saude-despesas-e-licitacoes: done
+  29-2-um-formato-de-fonte-em-todo-o-portal: done
+  29-3-licitacoes-lista-de-linhas-na-resposta-tabela-em-para-fiscalizar: done
+  29-4-pessoal-folha-de-pagamento: done
+  29-5-receitas: done
+  29-6-execucao-orcamentaria: done
+  29-7-educacao: done
+  29-8-obras: done
+  29-9-previdencia: done
+  29-10-emendas: done
+  29-11-farmacia-sus-e-radar-civico: done
+  29-12-saude-e-home-ajustes-finais: done
+  29-13-licitacoes-nas-cidades-sem-portal-proprio-as-5-maiores-no-corpo: done
+  29-14-home-card-de-licitacoes-e-contratos: done
+  29-15-receitas-emendas-parlamentares-com-o-numero-certo: done
+  29-16-topo-e-resposta-o-numero-que-responde-domina-a-pagina: done
+  29-17-previdencia-quantos-servidores-contribuem-para-o-instituto: done
+  29-18-farmacia-sus-acompanhar-a-troca-do-horus-pelo-esus-af: done
+  epic-29-retrospective: optional
 
   td-backlog: in-progress
   td-2-gasto-com-pessoal-pelo-numero-oficial-do-rgf: review

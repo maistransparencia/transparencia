@@ -1,8 +1,7 @@
 "use client";
 
-import { fmtNumber, ModalDialog } from "@transparencia/ui";
+import { CardRodape, fmtNumber, ModalDialog } from "@transparencia/ui";
 import type { AlunosRedeView } from "@/app/[portalSlug]/educacao/view-model";
-import { LinhaLeiEFonte } from "@/components/lei-e-fonte";
 
 export interface AlunosRedeModalProps {
   isOpen: boolean;
@@ -24,7 +23,7 @@ export function AlunosRedeModal({
       maxWidth="2xl"
       showShareButton={false}
       footer={
-        <LinhaLeiEFonte source={`Censo Escolar ${alunosRede.anoCenso}, INEP`} />
+        <CardRodape source={`Censo Escolar ${alunosRede.anoCenso}, INEP`} />
       }
     >
       <div className="space-y-6">

@@ -13,7 +13,7 @@ export const TEXTOS_DIVIDA = {
   rotuloMedidor: "Dívida",
   rotuloLimite: "Limite",
   notaPercentual:
-    "O percentual é cálculo nosso: a dívida, já descontados o caixa e os valores a receber, dividida pelo limite em reais. Fonte: Siconfi (RGF).",
+    "Cálculo nosso: a dívida, já descontados o caixa e os valores a receber, dividida pelo limite em reais.",
   notaAcima: "Merece atenção; vale conferir o relatório no Siconfi.",
   notaCredor: (
     periodo: string,
@@ -52,9 +52,9 @@ export const TEXTOS_DIVIDA = {
     naoInformado: "Não informado",
     /** Só no estado credor: evita a falsa tranquilidade de tratar todo o caixa como livre para pagar dívida. */
     avisoCaixaVinculado:
-      "Parte do caixa pode ter destino obrigatório, como saúde, educação e convênios, e não serve para pagar dívidas livremente.",
+      "Parte do caixa tem destino obrigatório (saúde, educação, convênios) e não paga dívida livremente.",
     linkDefinicao:
-      "Definição de dívida consolidada líquida: Res. SF 40/2001, art. 1º, §1º, V",
+      "Como a lei define a dívida consolidada líquida (Res. SF 40/2001, art. 1º, §1º, V)",
   },
   manchetes: {
     abaixoDoAlerta: (percentual: string) => `${percentual} do limite legal`,
@@ -76,7 +76,7 @@ export const TEXTOS_DIVIDA = {
   limiteMedidor: (percentual: string) =>
     `dívida de até ${percentual} da receita`,
   percentualDaReceita: (percentual: string) =>
-    `Cálculo nosso: a dívida líquida equivale a ${percentual} da receita corrente líquida dos últimos 12 meses.`,
+    `Cálculo nosso: a dívida líquida é ${percentual} da receita corrente líquida dos últimos 12 meses.`,
 } as const;
 
 /** Último RGF com a dívida consolidada líquida do ano, como o `@transparencia/db` entrega; a tela só escolhe o que mostrar. */

@@ -12,11 +12,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 
 export type SortColumn =
-  | "fornecedor"
-  | "objeto"
-  | "modalidade"
-  | "valorContrato"
-  | "periodo";
+  "fornecedor" | "objeto" | "modalidade" | "valorContrato" | "periodo";
 
 export interface ContratoSemLicitacaoItem {
   ano: number;

@@ -1,13 +1,7 @@
 import { cn } from "../utils/cn";
 
 export type BarraSegmentoTom =
-  | "brand"
-  | "ok"
-  | "warn"
-  | "danger"
-  | "ink"
-  | "faint"
-  | "mute";
+  "brand" | "ok" | "warn" | "danger" | "ink" | "faint" | "mute";
 
 const PREENCHIMENTO: Record<BarraSegmentoTom, string> = {
   brand: "bg-brand-fill",

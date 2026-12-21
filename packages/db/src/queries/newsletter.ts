@@ -3,9 +3,7 @@ import { sql } from "kysely";
 import { db, dbWrite } from "../client";
 
 export type NewsletterSubscriberStatus =
-  | "pendente"
-  | "confirmado"
-  | "cancelado";
+  "pendente" | "confirmado" | "cancelado";
 
 export interface NewsletterSubscriber {
   id: string;

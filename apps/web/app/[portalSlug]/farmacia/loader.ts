@@ -8,6 +8,11 @@ import {
   getPortalConfig,
 } from "@transparencia/db";
 import { createCachedDataLoader } from "@/lib/cache";
+import {
+  buildSourceSeal,
+  loadSourceFreshnessOrEmpty,
+} from "@/lib/frescor-fontes";
+import { respostaFarmacia } from "@/lib/situacao-cidade";
 import { getPostHogServer } from "@/posthog-server";
 import {
   FARMACIA_BUSCA_MINIMO_CARACTERES,
@@ -16,6 +21,12 @@ import {
   FARMACIA_INDICE_PASSO_ITENS,
   FARMACIA_INDICE_PASSO_LETRAS,
 } from "./view-model";
+
+/** Chave da fonte no catálogo de coleta (`seed_fontes_coleta`). */
+export const FONTE_FARMACIA = "farmacia_sus";
+
+/** A tela nunca diz que o remédio está "disponível": a descrição do catálogo é trocada pela do que a fonte mostra. */
+const DESCRICAO_FONTE_FARMACIA = "a lista de estoque das farmácias do SUS";
 
 export interface FarmaciaSearchParams {
   q?: string | string[];
@@ -91,39 +102,41 @@ async function fetchRawFarmaciaData(
 
   // Com busca por texto o índice só serve de navegação: não carrega listas.
   const buscaAtiva = context.busca.length >= FARMACIA_BUSCA_MINIMO_CARACTERES;
-  const [farmacia, portalConfig, indice, cobertura] = await Promise.all([
-    getFarmaciaSus(tenantSlug, {
-      busca: context.busca,
-      limiteUnidades: FARMACIA_LIMITE_UNIDADES_BUSCA,
-    }),
-    getPortalConfig(tenantSlug),
-    // O índice é opcional: falha dele não derruba a busca.
-    getFarmaciaIndiceAlfabetico(tenantSlug, {
-      letra: buscaAtiva ? undefined : context.letra,
-      limiteLetras: buscaAtiva ? 1 : context.letrasVisiveis,
-      limiteMedicamentosPorLetra: buscaAtiva
-        ? 1
-        : context.letra
-          ? context.itensVisiveis
-          : FARMACIA_INDICE_ITENS_POR_LETRA,
-    }).catch((erro: unknown) => {
-      getPostHogServer()?.captureException(erro as Error, {
-        properties: {
-          route: "farmacia:indice-az",
-        },
-      });
-      return null;
-    }),
-    // Só distingue "fora da base nacional" de falha passageira: falha dela cai no texto de falha.
-    getCoberturaPorSecao(tenantSlug).catch((erro: unknown) => {
-      getPostHogServer()?.captureException(erro as Error, {
-        properties: {
-          route: "farmacia:cobertura",
-        },
-      });
-      return [];
-    }),
-  ]);
+  const [farmacia, portalConfig, indice, cobertura, frescorFontes] =
+    await Promise.all([
+      getFarmaciaSus(tenantSlug, {
+        busca: context.busca,
+        limiteUnidades: FARMACIA_LIMITE_UNIDADES_BUSCA,
+      }),
+      getPortalConfig(tenantSlug),
+      // O índice é opcional: falha dele não derruba a busca.
+      getFarmaciaIndiceAlfabetico(tenantSlug, {
+        letra: buscaAtiva ? undefined : context.letra,
+        limiteLetras: buscaAtiva ? 1 : context.letrasVisiveis,
+        limiteMedicamentosPorLetra: buscaAtiva
+          ? 1
+          : context.letra
+            ? context.itensVisiveis
+            : FARMACIA_INDICE_ITENS_POR_LETRA,
+      }).catch((erro: unknown) => {
+        getPostHogServer()?.captureException(erro as Error, {
+          properties: {
+            route: "farmacia:indice-az",
+          },
+        });
+        return null;
+      }),
+      // Só distingue "fora da base nacional" de falha passageira: falha dela cai no texto de falha.
+      getCoberturaPorSecao(tenantSlug).catch((erro: unknown) => {
+        getPostHogServer()?.captureException(erro as Error, {
+          properties: {
+            route: "farmacia:cobertura",
+          },
+        });
+        return [];
+      }),
+      loadSourceFreshnessOrEmpty(tenantSlug),
+    ]);
 
   // Sentinelas só fazem sentido quando há estoque vigente (estado conforme).
   // O bloco é opcional: falha dele não derruba a busca.
@@ -149,13 +162,32 @@ async function fetchRawFarmaciaData(
       ? await getFarmaciaLotesAVencer(tenantSlug).catch(() => null)
       : null;
 
+  const foraDaBaseNacional = farmaciaForaDaBaseNacional(cobertura);
+  // A Resposta é calculada aqui, no servidor: os componentes de cliente só a repassam.
+  const seloFonte = buildSourceSeal(frescorFontes, FONTE_FARMACIA, tenantSlug);
+  const resposta = respostaFarmacia({
+    status: farmacia.status,
+    foraDaBaseNacional:
+      foraDaBaseNacional && farmacia.status === "indisponivel",
+    dataAtualizacao: farmacia.dataPosicaoMaisRecente ?? farmacia.dataColeta,
+    busca: context.busca,
+    buscaMinimoCaracteres: FARMACIA_BUSCA_MINIMO_CARACTERES,
+    totalUnidadesAtivas: sentinelas.totalUnidadesAtivas,
+    totalUnidadesComBusca: farmacia.totalUnidades,
+  });
+
   return {
+    resposta,
+    seloFonte: seloFonte && {
+      ...seloFonte,
+      descricao: DESCRICAO_FONTE_FARMACIA,
+    },
     portalSlug: tenantSlug,
     portalName: portalConfig?.displayName ?? "",
     portalUf: portalConfig?.uf ?? "",
     context,
     farmacia,
-    foraDaBaseNacional: farmaciaForaDaBaseNacional(cobertura),
+    foraDaBaseNacional,
     indice,
     sentinelas,
     lotesAVencer,

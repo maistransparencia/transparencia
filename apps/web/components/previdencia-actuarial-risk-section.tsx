@@ -1,14 +1,13 @@
 "use client";
 
-import { DenseTable, SectionHeader } from "@transparencia/ui";
-
-export interface AnnualActuarialTrend {
-  ano: number;
-  aporteExigido: number;
-  aporteQuitado: number;
-  taxaAdimplencia: number;
-  amortizacaoDivida: number;
-}
+import {
+  DenseTable,
+  fmtCurrency,
+  fmtDate,
+  SectionHeader,
+} from "@transparencia/ui";
+import type { ReactNode } from "react";
+import { toSentenceCase } from "@/lib/sentence-case";
 
 export interface CadprevParcelamentoItem {
   numeroCadprev: string;
@@ -21,124 +20,101 @@ export interface CadprevParcelamentoItem {
 
 export interface PrevidenciaActuarialRiskSectionProps {
   ano: number;
-  trend?: AnnualActuarialTrend[];
   cadprev?: CadprevParcelamentoItem[];
   className?: string;
   previdenciaSigla?: string;
+  /** Linha de fonte no fim do bloco. */
+  rodape?: ReactNode;
 }
 
+const COLUNAS_CADPREV = [
+  {
+    header: "Registro CADPREV",
+    accessorKey: "numeroCadprev" as const,
+  },
+  {
+    header: "Objeto do parcelamento",
+    accessorKey: "descricao" as const,
+    className: "max-w-sm",
+  },
+  {
+    header: "Reservado",
+    accessorKey: "empenhado" as const,
+    align: "right" as const,
+    format: "currency" as const,
+  },
+  {
+    header: "Pago",
+    accessorKey: "pago" as const,
+    align: "right" as const,
+    format: "currency" as const,
+  },
+];
+
+/** Acordos de parcelamento de dívida da Prefeitura com o instituto (CADPREV). A série atuarial fica em "Para fiscalizar". */
 export function PrevidenciaActuarialRiskSection({
   ano,
-  trend = [],
   cadprev = [],
   className,
   previdenciaSigla = "RPPS",
+  rodape,
 }: PrevidenciaActuarialRiskSectionProps) {
-  const trendCols = [
-    { header: "Exercício", accessorKey: "ano" as const },
-    {
-      header: "Aporte exigido",
-      accessorKey: "aporteExigido" as const,
-      align: "right" as const,
-      format: "currency" as const,
-    },
-    {
-      header: "Aporte pago",
-      accessorKey: "aporteQuitado" as const,
-      align: "right" as const,
-      format: "currency" as const,
-    },
-    {
-      header: "Adimplência",
-      accessorKey: "taxaAdimplencia" as const,
-      align: "right" as const,
-      format: "percent" as const,
-    },
-    {
-      header: "Dívida amortizada",
-      accessorKey: "amortizacaoDivida" as const,
-      align: "right" as const,
-      format: "currency" as const,
-    },
-  ];
-
-  const cadprevCols = [
-    {
-      header: "Registro CADPREV",
-      accessorKey: "numeroCadprev" as const,
-    },
-    {
-      header: "Objeto do parcelamento",
-      accessorKey: "descricao" as const,
-      className: "max-w-sm",
-    },
-    {
-      header: "Empenhado",
-      accessorKey: "empenhado" as const,
-      align: "right" as const,
-      format: "currency" as const,
-    },
-    {
-      header: "Pago / Quitado",
-      accessorKey: "pago" as const,
-      align: "right" as const,
-      format: "currency" as const,
-    },
-  ];
-
-  const anosDaSerie = trend.map((ponto) => ponto.ano);
-  const anoMin = Math.min(...anosDaSerie);
-  const anoMax = Math.max(...anosDaSerie);
-  const intervaloDaSerie =
-    anoMin === anoMax ? `${anoMin}` : `${anoMin}–${anoMax}`;
-
   return (
-    <section id="cadprev" className={`space-y-6 ${className || ""}`}>
+    <section id="cadprev" className={`space-y-4 ${className || ""}`}>
       <SectionHeader
-        title={`Quanto a Prefeitura pagou em ${ano} de dívidas parceladas com o fundo de aposentadoria?`}
-        description="Acordos em que a Prefeitura parcelou dívidas previdenciárias com o fundo de aposentadoria, registrados no CADPREV (Ministério da Previdência), e o cumprimento histórico dos aportes atuariais."
+        title="A Prefeitura tem dívidas parceladas com o instituto?"
+        description="São acordos em que a Prefeitura se comprometeu a pagar, em parcelas, valores que devia ao instituto. Ficam registrados no CADPREV, do Ministério da Previdência."
       />
-
-      {/* Tabela de Acordos de Confissão e Parcelamento no CADPREV */}
-      <div className="space-y-3">
+      <div className="space-y-2">
         {cadprev.length > 0 ? (
           <DenseTable
             data={cadprev}
-            columns={cadprevCols}
+            columns={COLUNAS_CADPREV}
             searchableKeys={["numeroCadprev", "descricao"]}
             exportFilename={`cadprev-parcelamentos-${ano}.csv`}
+            hideCsvOnMobile
+            renderMobileRow={(item) => ({
+              resumo: (
+                <div className="space-y-0.5">
+                  <strong>Registro {item.numeroCadprev}</strong>
+                  <span className="block">
+                    {toSentenceCase(item.descricao)}
+                  </span>
+                  <dl className="grid grid-cols-2 gap-3">
+                    <div className="text-right">
+                      <dt className="caption">Reservado</dt>
+                      <dd className="numeric">{fmtCurrency(item.empenhado)}</dd>
+                    </div>
+                    <div className="text-right">
+                      <dt className="caption">Pago</dt>
+                      <dd className="numeric">{fmtCurrency(item.pago)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              ),
+              detalhes: (
+                <div className="space-y-1 pr-6">
+                  {item.elemento ? (
+                    <p className="caption">Elemento: {item.elemento}</p>
+                  ) : null}
+                  {item.dataEmpenho ? (
+                    <p className="caption">
+                      Data do empenho: {fmtDate(item.dataEmpenho)}
+                    </p>
+                  ) : null}
+                </div>
+              ),
+            })}
           />
         ) : (
-          <div className="border-line text-mute border-y py-4 text-center text-xs">
-            Nenhum termo de parcelamento ou confissão de dívida registrado no
-            CADPREV em {ano}.
-          </div>
+          <p>Nenhum acordo de parcelamento registrado em {ano}.</p>
         )}
-        <p className="text-mute text-xs">
-          Não inclui multas ou penalidades tributárias pagas a outros credores
-          (ex: Receita Federal), mesmo quando relacionadas à contribuição
-          previdenciária — apenas acordos formais junto ao {previdenciaSigla}.
+        <p className="caption">
+          Só entram acordos formais com o {previdenciaSigla}, não multas pagas a
+          outros credores, como a Receita Federal.
         </p>
       </div>
-
-      {/* Tabela Histórica da Adimplência do Aporte Atuarial */}
-      {trend.length > 0 && (
-        <div className="space-y-3">
-          <h3>
-            {`Evolução Histórica da Cobertura Atuarial e Resgate de Dívidas (${intervaloDaSerie})`}
-          </h3>
-          <p className="text-mute text-xs">
-            O aporte exigido é uma estimativa: segue o cálculo atuarial do
-            fundo, não é um valor medido. O aporte efetuado é o que foi
-            realmente pago.
-          </p>
-          <DenseTable
-            data={trend}
-            columns={trendCols}
-            enableExportCsv={false}
-          />
-        </div>
-      )}
+      {rodape}
     </section>
   );
 }

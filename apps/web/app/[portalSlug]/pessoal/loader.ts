@@ -11,6 +11,7 @@ import {
 } from "@transparencia/db";
 import { notFound } from "next/navigation";
 import { createCachedDataLoader } from "@/lib/cache";
+import { loadSourceFreshnessOrEmpty } from "@/lib/frescor-fontes";
 
 export interface PessoalSearchParams {
   ano?: string;
@@ -89,6 +90,7 @@ async function fetchRawPessoalData(
     totalDivergencias,
     servidoresDivergentes,
     portalConfig,
+    frescorFontes,
   ] = await Promise.all([
     getFolhaVsServicosMetrics({
       years: [selectedYear, previousYear],
@@ -106,14 +108,17 @@ async function fetchRawPessoalData(
       empresaIds,
     }),
     getPortalConfig(tenantSlug),
+    loadSourceFreshnessOrEmpty(tenantSlug),
   ]);
 
   return {
+    portalSlug: tenantSlug,
     context: {
       ...context,
       previousYear,
     },
     portalConfig,
+    frescorFontes,
     folhaData,
     pctChefias,
     prevPctChefias,

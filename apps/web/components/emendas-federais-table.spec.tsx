@@ -29,8 +29,7 @@ const FINALIDADE_TRANSFERENCIA_ESPECIAL =
   "Repasse direto, sem destino fixado. A Prefeitura informa o uso depois, no plano de trabalho.";
 const FINALIDADE_AINDA_NAO_REGISTRADA =
   "Uso ainda não registrado. Aparece quando a emenda começa a ser executada.";
-const LINK_STF =
-  "https://portal.stf.jus.br/noticias/verNoticiaDetalhe.asp?idConteudo=499330&ori=1";
+const LINK_STF = "https://legis.senado.leg.br/norma/36822451";
 
 const props = {
   rotuloRecebido: "Recebido pela Prefeitura e pelos fundos municipais",
@@ -88,6 +87,19 @@ describe("EmendasFederaisTable autor e detalhe", () => {
     expect(screen.getAllByText("Marcos Soares").length).toBeGreaterThan(0);
   });
 
+  it("sem mês de recebimento, o detalhe não mostra a linha do último repasse", () => {
+    render(
+      <EmendasFederaisTable
+        emendas={[
+          linha({ codigoEmenda: "203100000002", ultimoMesRecebimento: null }),
+        ]}
+        {...props}
+      />,
+    );
+    fireEvent.click(screen.getAllByText("203100000002")[0] as HTMLElement);
+    expect(screen.queryByText("Último repasse recebido em")).toBeNull();
+  });
+
   it("sem modal: o detalhe expande na própria linha com autor, ano, pago e a ausência de quem recebeu", () => {
     render(
       <EmendasFederaisTable
@@ -99,6 +111,10 @@ describe("EmendasFederaisTable autor e detalhe", () => {
     fireEvent.click(screen.getAllByText("203100000001")[0] as HTMLElement);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getAllByText("Ano da emenda").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("Último repasse recebido em").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText("03/2031").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Pago segundo a União").length).toBeGreaterThan(
       0,
     );
@@ -193,25 +209,25 @@ describe("EmendasFederaisTable textos de ausência por tipo", () => {
     expect(screen.getAllByText(texto).length).toBeGreaterThan(0);
   });
 
-  it("emenda de relator explica que não identifica quem pediu e leva ao Supremo em outra aba", () => {
+  it("emenda de relator explica que não identifica quem pediu e leva ao acórdão em outra aba", () => {
     render(<EmendasFederaisTable emendas={[semAutor("relator")]} {...props} />);
 
     const link = screen.getAllByRole("link", {
-      name: /Supremo Tribunal Federal/,
+      name: /acórdão da ADPF 854/,
     })[0] as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe(LINK_STF);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     expect(document.body.textContent).toContain(
-      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional por falta de transparência.",
+      "Esse tipo de emenda não identifica quem pediu o dinheiro. Em 2022, o Supremo Tribunal Federal julgou esse modelo inconstitucional, entre outros motivos por falta de transparência (acórdão da ADPF 854",
     );
   });
 
-  it("só a emenda de relator tem link do Supremo", () => {
+  it("só a emenda de relator tem link do acórdão", () => {
     render(
       <EmendasFederaisTable emendas={[semAutor("comissao")]} {...props} />,
     );
-    expect(screen.queryByRole("link", { name: /Supremo/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /ADPF 854/ })).toBeNull();
   });
 
   it("finalidade sem registro: repasse direto para a transferência especial e uso ainda não registrado para os demais", () => {

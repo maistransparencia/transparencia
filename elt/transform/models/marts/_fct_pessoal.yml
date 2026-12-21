@@ -52,6 +52,11 @@ models:
         data_type: text
       - name: matricula
         data_type: text
+        description: "Matrícula do servidor. Nula conta linha a linha nas contagens de pessoas (ex.: servidores_contribuintes_instituto); o aviso sinaliza tenant com matrícula ausente."
+        tests:
+          - not_null:
+              config:
+                severity: warn
       - name: categoria_regime
         data_type: text
       - name: regime_previdenciario

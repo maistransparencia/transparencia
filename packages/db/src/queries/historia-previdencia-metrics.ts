@@ -20,6 +20,9 @@ export interface HistoriaPrevidenciaMetricsDTO {
   totalPago: number;
   servidoresEfetivos: number;
   servidoresTemporarios: number;
+  servidoresContribuintesInstituto: number;
+  /** Mês da folha usado na contagem de servidores; null quando o ano não tem folha. */
+  mesReferenciaFolha: number | null;
 }
 
 /**
@@ -59,6 +62,13 @@ export async function getHistoriaPrevidenciaMetrics(
     totalPago: Number(result.total_pago ?? 0),
     servidoresEfetivos: Number(result.servidores_efetivos ?? 0),
     servidoresTemporarios: Number(result.servidores_temporarios ?? 0),
+    servidoresContribuintesInstituto: Number(
+      result.servidores_contribuintes_instituto ?? 0,
+    ),
+    mesReferenciaFolha:
+      result.mes_referencia_folha == null
+        ? null
+        : Number(result.mes_referencia_folha),
   } satisfies HistoriaPrevidenciaMetricsDTO;
 }
 

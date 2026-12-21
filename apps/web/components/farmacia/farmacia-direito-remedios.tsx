@@ -1,5 +1,4 @@
-import { SectionHeader } from "@transparencia/ui";
-import { LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { CardRodape, SectionHeader } from "@transparencia/ui";
 
 const LEI_ORGANICA_SAUDE = {
   label: "Lei 8.080/1990, arts. 6º e 7º",
@@ -40,7 +39,7 @@ export function FarmaciaDireitoRemedios() {
             da cidade onde quer retirar.
           </p>
         </section>
-        <LinhaLeiEFonte laws={[LEI_ORGANICA_SAUDE, DECRETO_ACESSO]} />
+        <CardRodape laws={[LEI_ORGANICA_SAUDE, DECRETO_ACESSO]} />
       </div>
     </section>
   );

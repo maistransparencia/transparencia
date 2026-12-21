@@ -1,4 +1,4 @@
-import { corDoGrafico } from "@transparencia/ui";
+import { corDoGrafico, getPartialYearPeriod } from "@transparencia/ui";
 import type { loadPrevidenciaData } from "./loader";
 
 export type PrevidenciaRawData = Awaited<
@@ -40,10 +40,6 @@ export interface PrevidenciaPatrimonioHistoricoDiagnostico {
   romboPatronalNaoRepassado: number;
   deficitMedioMensal: number;
   hasRetencaoPatronal: boolean;
-
-  servidoresEfetivos: number;
-  servidoresTemporariosComissionados: number;
-  razaoTemporariosEfetivosPct: number;
 }
 
 export interface PrevidenciaPatrimonioHistoricoResumo {
@@ -316,19 +312,6 @@ export function buildPrevidenciaViewModel(raw: PrevidenciaRawData) {
     Math.max(0, totalLiquidadoPatronal - totalPagoPatronal);
   const deficitMedioMensal = risk?.deficitMedioMensal ?? 0;
 
-  const servidoresEfetivos = risk?.servidoresEfetivos ?? 0;
-  const servidoresTemporariosComissionados =
-    risk?.servidoresTemporariosComissionados ?? 0;
-  const razaoTemporariosEfetivosPct = (() => {
-    if (risk?.razaoTemporariosEfetivosPct !== undefined) {
-      return risk.razaoTemporariosEfetivosPct;
-    }
-    if (servidoresEfetivos > 0) {
-      return (servidoresTemporariosComissionados / servidoresEfetivos) * 100;
-    }
-    return 0;
-  })();
-
   const patrimonioHistoricoResumo: PrevidenciaPatrimonioHistoricoResumo = {
     ...patrimonioBase,
     diagnostico: {
@@ -343,9 +326,6 @@ export function buildPrevidenciaViewModel(raw: PrevidenciaRawData) {
       romboPatronalNaoRepassado,
       deficitMedioMensal,
       hasRetencaoPatronal: romboPatronalNaoRepassado > 0,
-      servidoresEfetivos,
-      servidoresTemporariosComissionados,
-      razaoTemporariosEfetivosPct,
     },
   };
 
@@ -354,13 +334,23 @@ export function buildPrevidenciaViewModel(raw: PrevidenciaRawData) {
     natureza: naturezaFormatada,
   };
 
+  const partialPeriod = getPartialYearPeriod(
+    raw.portalConfig?.dataExtracaoDate ?? raw.portalConfig?.dataExtracao,
+  );
+
   return {
+    portalSlug: raw.portalSlug,
     selectedYear: raw.context.selectedYear,
     isCurrentYear: raw.context.isCurrentYear,
+    partialPeriod,
+    resposta: raw.resposta,
+    seloFonte: raw.seloFonte,
+    seloCaixa: raw.seloCaixa,
     portalConfig: raw.portalConfig,
     previdenciaSigla,
     previdenciaNome,
     posicaoFinanceira: raw.posicaoFinanceira,
+    contribuintesInstituto: raw.contribuintesInstituto,
     previdencia: formattedData,
     caprem: formattedData,
     naturezaCols,

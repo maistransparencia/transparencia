@@ -14,6 +14,8 @@ function makeRaw(overrides: Record<string, unknown> = {}): RawData {
     },
     items: [],
     funcionalData: [],
+    execucaoAnoAnterior: { anoAnterior: 2023, percentualPago: null },
+    frescorFontes: [],
     summary: {
       totalDotacao: 1000,
       totalEmpenhado: 800,
@@ -36,7 +38,8 @@ describe("buildOrcamentoViewModel", () => {
 
   it("calcula os percentuais de execução relativos à dotação", () => {
     const vm = buildOrcamentoViewModel(makeRaw());
-    expect(vm.percentualPago).toBe(60);
+    expect(vm.resposta.percentual).toBe(60);
+    expect(vm.resposta.percentualTexto).toBe("60,0%");
   });
 
   it("evita divisão por zero quando a dotação é zero", () => {
@@ -51,7 +54,8 @@ describe("buildOrcamentoViewModel", () => {
         },
       }),
     );
-    expect(vm.percentualPago).toBe(0);
+    expect(vm.resposta.percentual).toBe(0);
+    expect(vm.resposta.temOrcamento).toBe(false);
   });
 
   it("agrupa funcionalData por função somando pago (ou empenhado como fallback)", () => {

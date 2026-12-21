@@ -126,7 +126,7 @@ export function RadarDigestEmail({
   const resolvedSubtitle =
     portalSubtitle || `Boletim Cívico Municipal • Exercício ${ano}`;
 
-  const previewText = `🚨 Radar ${municipioNome}: Balanço fiscal, contratos e opacidade (${ano})`;
+  const previewText = `Radar ${municipioNome}: balanço fiscal, contratos e despesas em itens genéricos (${ano})`;
 
   const cleanBaseUrl = portalBaseUrl.replace(/\/+$/, "");
   const despesasUrl = `${cleanBaseUrl}/${portalSlug}/despesas?utm_source=radar_digest&utm_medium=email&utm_campaign=radar_municipal`;
@@ -165,7 +165,7 @@ export function RadarDigestEmail({
             </Text>
             <Text style={paragraphStyle}>
               Confira os destaques mais recentes das contas públicas, balanço
-              orçamentário, índice de opacidade fiscal e principais contratos
+              orçamentário, despesas em itens genéricos e principais contratos
               processados pelo nosso pipeline cívico automatizado.
             </Text>
           </Section>
@@ -224,7 +224,7 @@ export function RadarDigestEmail({
           {/* Card: Termômetro de Opacidade Fiscal */}
           <Section style={cardSection}>
             <Heading as="h3" style={cardHeading}>
-              🔍 Termômetro de Opacidade Orçamentária
+              🔍 Despesas em itens genéricos
             </Heading>
             {metrics.opacidade ? (
               <>
@@ -249,7 +249,7 @@ export function RadarDigestEmail({
                   <strong>
                     {formatCurrency(metrics.opacidade.pagoResidual99)}
                   </strong>
-                  . Desvios sensíveis que requerem acompanhamento:{" "}
+                  . Parte que merece uma olhada:{" "}
                   <strong>
                     {formatCurrency(metrics.opacidade.pagoDesvioSensivel99)}
                   </strong>
@@ -292,7 +292,8 @@ export function RadarDigestEmail({
               </>
             ) : (
               <Text style={emptyText}>
-                Dados de opacidade contábil não disponíveis para este exercício.
+                Dados de despesas em itens genéricos não disponíveis para este
+                exercício.
               </Text>
             )}
           </Section>
@@ -308,7 +309,9 @@ export function RadarDigestEmail({
                   <tr>
                     <th style={thStyle}>Fornecedor / Objeto</th>
                     <th style={thStyle}>Status</th>
-                    <th style={thStyleRight}>Total Pago</th>
+                    <th style={thStyleRight}>
+                      Pago no ano (inclui contas de anos anteriores)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

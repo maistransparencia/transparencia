@@ -3,10 +3,10 @@
 import type { EtapaEnsino } from "@transparencia/db";
 import {
   AlertBox,
+  CardRodape,
   corDoGrafico,
   Indicator,
   IndicatorPanel,
-  ModalDialog,
   SegmentedButton,
 } from "@transparencia/ui";
 import { useState } from "react";
@@ -24,10 +24,14 @@ import type {
   IdebEtapaHistorico,
   IdebHistoricoPonto,
 } from "@/app/[portalSlug]/educacao/view-model";
-import { LeiLink, LinhaLeiEFonte } from "@/components/lei-e-fonte";
+import { LeiLink } from "@/components/lei-e-fonte";
 import { FONTES_OFICIAIS } from "@/lib/constants/fontes-oficiais";
-import { FraseClassificacao } from "./educacao-textos";
-import { VerDetalhesLink } from "./ver-detalhes-link";
+import {
+  descreverVariacaoPontos,
+  FraseClassificacao,
+  formatarNota,
+  VariacaoAoLado,
+} from "./educacao-textos";
 
 export interface EducacaoHistoricoSectionProps {
   historico: {
@@ -58,6 +62,30 @@ const formatarSaeb = (valor: number | null) =>
   valor === null
     ? "—"
     : valor.toLocaleString("pt-BR", { minimumFractionDigits: 1 });
+
+const ETAPAS: Array<{ etapa: EtapaEnsino; nome: string }> = [
+  { etapa: "anosIniciais", nome: "Anos iniciais (1º ao 5º)" },
+  { etapa: "anosFinais", nome: "Anos finais (6º ao 9º)" },
+];
+
+const formatarMedia = (valor: number | null) =>
+  valor === null ? null : formatarNota(valor);
+
+/** Variação da prova entre o ciclo anterior e o atual, com sinal em palavra e o ano de comparação. */
+function tendenciaSaeb(
+  atual: number | null,
+  anterior: IdebHistoricoPonto | undefined,
+  valorAnterior: number | null | undefined,
+) {
+  if (atual === null || anterior === undefined || !valorAnterior) {
+    return undefined;
+  }
+  const pontos = Math.round((atual - valorAnterior) * 10) / 10;
+  return {
+    value: `${descreverVariacaoPontos(pontos)} desde ${anterior.ano}`,
+    isPositive: pontos === 0 ? undefined : pontos > 0,
+  };
+}
 
 function CustomIdebTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
@@ -131,7 +159,6 @@ export function EducacaoHistoricoSection({
   initialEtapa = "anosIniciais",
 }: EducacaoHistoricoSectionProps) {
   const [activeEtapa, setActiveEtapa] = useState<EtapaEnsino>(initialEtapa);
-  const [detalhesAberto, setDetalhesAberto] = useState(false);
 
   const currentHistorico =
     activeEtapa === "anosIniciais"
@@ -144,29 +171,59 @@ export function EducacaoHistoricoSection({
       : aprendizado.anosFinais;
   const chartData = currentHistorico.pontos;
   const pontoMaisRecente = currentHistorico.pontoMaisRecente;
+  const pontoAnterior =
+    pontoMaisRecente === null
+      ? undefined
+      : chartData[chartData.indexOf(pontoMaisRecente) - 1];
+  const mediasDoAno = (() => {
+    if (pontoMaisRecente === null) return null;
+    const partes = [
+      [currentHistorico.mediaEstadualLabel, pontoMaisRecente.mediaEstadual],
+      [currentHistorico.mediaNacionalLabel, pontoMaisRecente.mediaNacional],
+    ].flatMap(([rotulo, valor]) => {
+      const nota = formatarMedia(valor as number | null);
+      return nota === null ? [] : [`${rotulo}: ${nota}`];
+    });
+    return partes.length === 0
+      ? null
+      : `Em ${pontoMaisRecente.ano}, ${partes.join("; ")}.`;
+  })();
 
   return (
     <div className="space-y-4">
       {/* Container do Gráfico Recharts: o seletor de etapa pertence ao gráfico, ao lado do título */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <fieldset className="flex min-w-0 flex-wrap items-center gap-2">
-            <legend className="sr-only">Etapa de ensino do gráfico</legend>
-            <SegmentedButton
-              onClick={() => setActiveEtapa("anosIniciais")}
-              active={activeEtapa === "anosIniciais"}
-              size="md"
-            >
-              Anos Iniciais
-            </SegmentedButton>
-            <SegmentedButton
-              onClick={() => setActiveEtapa("anosFinais")}
-              active={activeEtapa === "anosFinais"}
-              size="md"
-            >
-              Anos Finais
-            </SegmentedButton>
-          </fieldset>
+        <div
+          role="tablist"
+          aria-label="Etapa de ensino"
+          className="border-line grid grid-cols-2 border-b"
+        >
+          {ETAPAS.map(({ etapa, nome }) => {
+            const dados = aprendizado[etapa];
+            const ativa = activeEtapa === etapa;
+            return (
+              <SegmentedButton
+                key={etapa}
+                variant="tabs"
+                size="md"
+                active={ativa}
+                onClick={() => setActiveEtapa(etapa)}
+                className="-mb-px px-0 pr-2 text-left"
+                data-testid={`aba-ideb-${etapa}`}
+              >
+                <span className="block text-sm">{nome}</span>
+                <span
+                  className={`stat-value-sm block ${ativa ? "" : "text-mute"}`}
+                >
+                  {dados.notaIdeb === null ? "—" : formatarNota(dados.notaIdeb)}
+                  <VariacaoAoLado
+                    variacao={dados.variacaoPontos}
+                    texto={formatarNota(Math.abs(dados.variacaoPontos ?? 0))}
+                  />
+                </span>
+              </SegmentedButton>
+            );
+          })}
         </div>
 
         <div className="text-mute flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
@@ -285,80 +342,69 @@ export function EducacaoHistoricoSection({
             </span>
           </AlertBox>
         )}
+      </div>
 
-        <LinhaLeiEFonte
-          source={
+      {pontoMaisRecente && (
+        <section
+          aria-label="O que está por trás da nota"
+          className="space-y-3"
+          data-testid="ideb-detalhes"
+        >
+          <h3>{`O que está por trás da nota dos ${activeEtapa === "anosIniciais" ? "anos iniciais" : "anos finais"}?`}</h3>
+          <IndicatorPanel columns={3} twoColumnsOnMobile size="sm">
+            <Indicator
+              label="Português"
+              value={formatarSaeb(pontoMaisRecente.saebLinguaPortuguesa)}
+              note={`prova do Saeb ${pontoMaisRecente.ano}`}
+              trend={tendenciaSaeb(
+                pontoMaisRecente.saebLinguaPortuguesa,
+                pontoAnterior,
+                pontoAnterior?.saebLinguaPortuguesa,
+              )}
+            />
+            <Indicator
+              label="Matemática"
+              value={formatarSaeb(pontoMaisRecente.saebMatematica)}
+              note={`prova do Saeb ${pontoMaisRecente.ano}`}
+              trend={tendenciaSaeb(
+                pontoMaisRecente.saebMatematica,
+                pontoAnterior,
+                pontoAnterior?.saebMatematica,
+              )}
+            />
+            <Indicator
+              label="Aprovação"
+              value={
+                pontoMaisRecente.taxaAprovacao === null
+                  ? "—"
+                  : `${pontoMaisRecente.taxaAprovacao.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}%`
+              }
+              note={`alunos aprovados em ${pontoMaisRecente.ano}`}
+              className="col-span-2 md:col-span-1"
+            />
+          </IndicatorPanel>
+          <div className="caption space-y-1">
+            <p>O Ideb junta as notas das provas com a aprovação dos alunos.</p>
+            {mediasDoAno && <p>{mediasDoAno}</p>}
+          </div>
+        </section>
+      )}
+
+      <CardRodape
+        source={
+          <>
             <LeiLink
               label="Painel do IDEB, INEP"
               url={FONTES_OFICIAIS.ideb.url}
             />
-          }
-        />
-      </div>
-
-      <div>
-        <VerDetalhesLink
-          context="IDEB"
-          onClick={() => setDetalhesAberto(true)}
-        />
-      </div>
-
-      <ModalDialog
-        isOpen={detalhesAberto}
-        onClose={() => setDetalhesAberto(false)}
-        title="Detalhes do IDEB"
-        subtitle={currentHistorico.label}
-        maxWidth="3xl"
-        showShareButton={false}
-        footer={
-          <LinhaLeiEFonte
-            source={
-              <LeiLink
-                label="INEP: Nota Informativa do Ideb"
-                url={NOTA_INFORMATIVA_IDEB_URL}
-              />
-            }
-          />
+            {" · "}
+            <LeiLink
+              label="Nota Informativa do Ideb, INEP"
+              url={NOTA_INFORMATIVA_IDEB_URL}
+            />
+          </>
         }
-      >
-        <div className="space-y-6">
-          {pontoMaisRecente && (
-            <IndicatorPanel columns={3} size="sm">
-              <Indicator
-                label="SAEB — Língua Portuguesa"
-                value={formatarSaeb(pontoMaisRecente.saebLinguaPortuguesa)}
-                note={`nota na prova do Saeb · ${pontoMaisRecente.ano}`}
-              />
-              <Indicator
-                label="SAEB — Matemática"
-                value={formatarSaeb(pontoMaisRecente.saebMatematica)}
-                note={`nota na prova do Saeb · ${pontoMaisRecente.ano}`}
-              />
-              <Indicator
-                label="Taxa de aprovação escolar"
-                value={
-                  pontoMaisRecente.taxaAprovacao === null
-                    ? "—"
-                    : `${pontoMaisRecente.taxaAprovacao.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}%`
-                }
-                note="alunos aprovados no ano"
-              />
-            </IndicatorPanel>
-          )}
-
-          <section
-            aria-label="Como ler as médias do IDEB"
-            className="space-y-3"
-          >
-            <h3>Como ler as médias do IDEB</h3>
-            <p className="text-mute text-sm">
-              A média estadual é a nota da rede pública do estado, e a média
-              nacional é a da rede pública do país. Compare a nota do município
-              com as duas.
-            </p>
-          </section>
-        </div>
-      </ModalDialog>
+      />
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function DespesasFornecedoresSection({
                 <span className="text-ink text-sm font-medium">
                   {fornecedor.nome}
                   <span className="caption ml-2 tabular-nums">
-                    {fmtPercent(fornecedor.percentualTotalPago)}
+                    {fmtPercent(fornecedor.percentualTotalPago, 1)}
                   </span>
                 </span>
                 <span className="text-ink flex items-center gap-2 text-right text-sm tabular-nums">
