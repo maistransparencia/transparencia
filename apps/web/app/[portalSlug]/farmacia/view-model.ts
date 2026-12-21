@@ -77,10 +77,7 @@ const ROTULOS_GRUPO_TERAPEUTICO: Record<string, string> = {
 export type SituacaoPedido = "sem_registro" | "somente_vencido";
 
 export type StatusEssencial =
-  | "no_estoque"
-  | "somente_vencido"
-  | "somente_combinacao"
-  | "sem_registro";
+  "no_estoque" | "somente_vencido" | "somente_combinacao" | "sem_registro";
 
 export const ROTULO_SEM_LOTE_VALIDO = "Sem lote dentro da validade na lista";
 export const AVISO_RELACIONADO_VALIDO = "Há um parecido com lote válido";

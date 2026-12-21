@@ -22,16 +22,10 @@ export const DIAS_POR_CICLO_DA_FREQUENCIA: Readonly<Record<string, number>> = {
 export const CICLOS_DE_ATRASO_GRAVE = 2;
 
 export type SituacaoDado =
-  | "dado_recente"
-  | "dado_defasado"
-  | "periodo_nao_disponivel";
+  "dado_recente" | "dado_defasado" | "periodo_nao_disponivel";
 
 export type GranularidadePeriodo =
-  | "dia"
-  | "mes"
-  | "bimestre"
-  | "quadrimestre"
-  | "semestre";
+  "dia" | "mes" | "bimestre" | "quadrimestre" | "semestre";
 
 export interface FrescorFonteDTO {
   fonte: string;

@@ -2,9 +2,7 @@ import { sql } from "kysely";
 import { db } from "../client";
 
 export type CategoriaFavorecidoEmenda =
-  | "ente_municipal"
-  | "empresario_individual"
-  | "fornecedor";
+  "ente_municipal" | "empresario_individual" | "fornecedor";
 
 /** Quem recebeu, somando os meses de uma emenda; só pessoa jurídica (pessoa física não entra no mart). */
 export interface FavorecidoEmendaDTO {
