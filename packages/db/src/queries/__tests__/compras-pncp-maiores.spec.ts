@@ -73,6 +73,19 @@ describe("getMaioresComprasPncp", () => {
           estimado: 0,
           publicacao: "2033-07-02",
         }),
+        // Maiores que todas, mas fora do ranking pela situação; entram só na contagem.
+        compra({
+          controle: "anulada-enorme",
+          estimado: 99000000,
+          publicacao: "2033-08-01",
+          situacao: "anulada",
+        }),
+        compra({
+          controle: "revogada-enorme",
+          estimado: 98000000,
+          publicacao: "2033-08-02",
+          situacao: "revogada",
+        }),
         compra({
           controle: "outro-ano",
           ano: 2032,
@@ -117,6 +130,17 @@ describe("getMaioresComprasPncp", () => {
     const todas = await controles(20);
     expect(todas).not.toContain("anulada-enorme");
     expect(todas).not.toContain("revogada-enorme");
+    // As duas existem no ano (a contagem as inclui); sem o filtro de situação liderariam o ranking.
+    const existentes = await db
+      .selectFrom("fct_pncp_compras")
+      .select("numero_controle_pncp")
+      .where("portal_slug", "=", PORTAL)
+      .where("numero_controle_pncp", "in", [
+        "anulada-enorme",
+        "revogada-enorme",
+      ])
+      .execute();
+    expect(existentes).toHaveLength(2);
   });
 
   it("conta as compras do ano do município, de qualquer situação e valor", async () => {
