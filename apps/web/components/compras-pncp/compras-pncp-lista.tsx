@@ -325,6 +325,30 @@ export function ComprasPncpLista({
         data={compras}
         columns={columns}
         rowKey="numeroControlePncp"
+        // No celular cada compra vira um resumo (objeto, valor, data); o resto abre na linha expandida.
+        renderMobileRow={(compra) => ({
+          resumo: (
+            <div className="space-y-1">
+              <p className="text-ink line-clamp-2">
+                {compra.objeto ?? NO_VALUE}
+              </p>
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="numeric text-ink font-bold">
+                  {compra.valorEstimado && compra.valorEstimado > 0
+                    ? fmtCurrency(compra.valorEstimado)
+                    : SEM_VALOR_DIVULGADO}
+                </span>
+                <span className="caption numeric shrink-0">
+                  {purchaseDate(compra)}
+                </span>
+              </p>
+              <p className="caption">
+                {compra.numeroExibicao} · {compra.modalidadeRotulo}
+              </p>
+            </div>
+          ),
+          detalhes: null,
+        })}
         renderExpandedRow={(compra) => (
           <CompraExpandida
             compra={compra}

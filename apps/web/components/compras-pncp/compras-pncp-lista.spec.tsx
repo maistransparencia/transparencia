@@ -193,7 +193,18 @@ describe("ComprasPncpLista", () => {
     expect(screen.getAllByText(objeto, { exact: true }).length).toBeGreaterThan(
       0,
     );
-    expect(screen.getByText("Sala de Disputa")).toBeInTheDocument();
+    // A linha aberta aparece nas duas versões (celular e tabela); o CSS esconde uma.
+    expect(screen.getAllByText("Sala de Disputa").length).toBeGreaterThan(0);
+  });
+
+  it("tabela: no celular cada compra tem resumo com objeto, valor e data", () => {
+    desenhar({
+      compras: linhas(makeCompra({ objeto: "Compra de merenda escolar" })),
+    });
+    const resumo = screen
+      .getAllByText("Compra de merenda escolar")
+      .find((el) => el.closest(".sm\\:hidden"));
+    expect(resumo).toBeDefined();
   });
 
   it("nenhum texto usa 'inexequível'", () => {
