@@ -15,14 +15,14 @@
   },
   "dependencies": {
     "dotenv": "18.0.10",
-    "kysely": "0.29.9",
+    "kysely": "0.29.10",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "tsx": "4.23.16",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
